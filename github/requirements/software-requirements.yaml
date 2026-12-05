@@ -7,109 +7,109 @@ level: r5
 documents: [github/requirements/software-requirements.md]
 requirements:
 - object_key: SR_1
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: configuration
   object_text: take the configuration from the file named on the command line, the access to the
     system from the command line, and the token from the environment variable GITHUB_TOKEN
     where the command line names no password
   source_ids:
-  - ARC_78@3.1.1
+  - ARC_78@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_2
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: configuration
   object_text: say as an error, before any file is read, a repository the configuration names no
     project for, a subsystem it does not name in that repository, and a repository of
     several subsystems read without naming one
   source_ids:
-  - ARC_85@2.1.1
+  - ARC_85@3.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_3
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: configuration
   object_text: read each tag of a repository of a subsystem as a library, delivered into the
     release the configuration names for it
   source_ids:
-  - ARC_79@3.1.1
+  - ARC_79@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_4
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: configuration
   object_text: read of a repository of several subsystems only the files below the folder the
     configuration gives the subsystem named
   source_ids:
-  - ARC_58@3.1.1
+  - ARC_58@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_5
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: baselines
   object_text: list the tags of a repository, each with the commit it names and the date of that
     commit, oldest first by that date
   source_ids:
-  - ARC_57@3.1.1
+  - ARC_57@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_6
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: baselines
   object_text: read the tag named, every tag, oldest first, where the name is *, or the branch
     named at its newest commit, dated when it is read
   source_ids:
-  - ARC_57@3.1.1
+  - ARC_57@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_7
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: baselines
   object_text: say a tag the repository does not hold as an error, with the owner and the repository
   source_ids:
-  - ARC_61@3.1.1
+  - ARC_61@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_8
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: baselines
   object_text: name a tag - its name, its commit and its date - and, for a library, the release it is
     delivered into, before the first of its files
   source_ids:
-  - ARC_62@3.1.1
+  - ARC_62@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_9
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: files
   object_text: list every file of the tree of the commit a tag or a branch names, with its path below
     the tag or the branch, e.g. /tag/P048/README.md
   source_ids:
-  - ARC_58@3.1.1
+  - ARC_58@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
@@ -128,13 +128,13 @@ requirements:
   verification_method:
   - test
 - object_key: SR_11
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: files
   object_text: hand each file with its path, its kind in the extension of the path, its content and
     its revision - the commit that last changed it up to the tag or the branch read - the
     system named GITHUB/owner/repository
   source_ids:
-  - ARC_63@3.1.1
+  - ARC_63@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
@@ -152,70 +152,70 @@ requirements:
   verification_method:
   - test
 - object_key: SR_13
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: files
   object_text: say to every package when the last tag or the branch is read, so that it makes what
     spans several files - a link - after the last
   source_ids:
-  - ARC_64@3.1.1
+  - ARC_64@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_14
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: access
   object_text: send the system only requests that read, GET
   source_ids:
-  - ARC_60@3.1.1
+  - ARC_60@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_15
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: access
   object_text: say a request the system answers with an error with its url, its status and the first
     200 characters of the answer
   source_ids:
-  - ARC_61@3.1.1
+  - ARC_61@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_16
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: access
   object_text: ask a request the system answers with 401 or 5xx again, three times in all, waiting
     one second longer each time
   source_ids:
-  - ARC_61@3.1.1
+  - ARC_61@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_17
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: access
   object_text: end with an error, after the last tag, where a tag or a package failed
   source_ids:
-  - ARC_61@3.1.1
+  - ARC_61@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_18
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: configuration
   object_text: say a tag of a repository of a subsystem that the configuration names in no release as
     an error, with the tag and the subsystem, and read none of its files
   source_ids:
-  - ARC_79@3.1.1
+  - ARC_79@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
