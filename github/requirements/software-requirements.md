@@ -19,6 +19,11 @@ connector-github reads a repository over the REST API of GitHub, not with git it
 the tags, the tree of a commit, and a file by its blob, one request each. So it holds no copy of the
 repository, and it fetches only the files a package wants.
 
+It follows the [REST API of GitHub](https://docs.github.com/rest) in the version GitHub chooses
+where a request names none, 2022-11-28 today. GitHub names that version in each answer, and a
+GitHub Enterprise Server names its own version as well; connector-github gives both for a log
+(SR_19).
+
 That API gives no count of what a tree holds apart from the tree itself. connector-github therefore
 has no count of its own and does not meet ARC_59; the data set it hands over is unverified (ARCD_2).
 

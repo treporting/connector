@@ -221,3 +221,16 @@ requirements:
   status: draft
   verification_method:
   - test
+- object_key: SR_19
+  object_version: '1.1.1'
+  component: access
+  object_text: give, whenever asked for, the version of the server and of the REST API the system
+    answers with, written server=x.y.z, rest-api=yyyy-mm-dd, e.g. server=3.12.0, rest-api=2022-11-28,
+    server left empty where the system has none, as github.com, so that a log can name them
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+  rationale: a log of a run names the versions of GitHub the data were read with; no requirement of
+    the architecture asks for it
