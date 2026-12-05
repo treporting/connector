@@ -7,13 +7,13 @@ documents:
 - name: README.md
   type: document
   object_version: '2.1.1'
-  object_hash: 'd87bcf6'
-  status: draft
+  object_hash: 'e637459'
+  status: approved
   verification_method: [review]
 - name: github/requirements/software-requirements.md
   type: explanation
   level: r5
   object_version: '1.1.1'
-  object_hash: '776a649'
-  status: draft
+  object_hash: 'e0540a2'
+  status: approved
   verification_method: [review]
