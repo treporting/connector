@@ -1,9 +1,9 @@
 # Software requirements of connector-github (r5)
 
 What connector-github has to do, each requirement one behaviour that a test can verify. A
-requirement names as uplink one requirement of the architecture (r3) on connector-SYSTEM (ARC_6),
-over the system access (ARC_14), the files towards extractor-trace (ARC_15) or the configuration of
-the customer (ARC_20). These lie in
+requirement names as uplink a requirement of the architecture (r3) on connector-SYSTEM (ARC_6),
+over the system access (ARC_14), the files towards extractor-trace (ARC_15), the content towards
+reporter-connector (ARC_297) or the configuration of the customer (ARC_20). These lie in
 [specs-and-deploy-product](https://github.com/treporting/specs-and-deploy-product), in
 `architecture/system-architecture.yaml`. The document is written for whoever builds and tests
 connector-github.
@@ -27,8 +27,16 @@ GitHub Enterprise Server names its own version as well; connector-github gives b
 That API gives no count of what a tree holds apart from the tree itself. connector-github therefore
 has no count of its own and does not meet ARC_59; the data set it hands over is unverified (ARCD_2).
 
+## Users
+
+The users of the whole system are too many - on github.com all of GitHub - and the access may not
+list them. Which users connector-github sees depends on the rights of its access throughout. So
+there are two lists side by side, the members of the organizations (SR_26) and the authors of the
+commits (SR_27), each asked for on its own; either may stay empty where the access may not see it.
+
 ## Change history
 
 | Version | Date | Change | Reason | By |
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-05 | - | #3 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 2.1.1 | 2026-12-05 | the content towards reporter-connector; section Users | #7 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
