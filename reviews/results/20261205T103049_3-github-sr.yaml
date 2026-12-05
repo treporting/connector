@@ -9,11 +9,11 @@ status: open
 created_by: Mathias Fischer
 created_at: '2026-12-05T10:30:49+01:00'
 criteria: reviews/criteria-r5.yaml
-criteria_revision: 'b951f53'
+criteria_revision: 'f789103'
 results:
 - object_key: RR_1
   target_ids: [SR_1]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -29,7 +29,7 @@ results:
   verdict: passed
 - object_key: RR_2
   target_ids: [SR_2]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -45,7 +45,7 @@ results:
   verdict: passed
 - object_key: RR_3
   target_ids: [SR_3]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -61,7 +61,7 @@ results:
   verdict: passed
 - object_key: RR_4
   target_ids: [SR_4]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -77,7 +77,7 @@ results:
   verdict: passed
 - object_key: RR_5
   target_ids: [SR_5]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -93,7 +93,7 @@ results:
   verdict: passed
 - object_key: RR_6
   target_ids: [SR_6]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -109,7 +109,7 @@ results:
   verdict: passed
 - object_key: RR_7
   target_ids: [SR_7]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -125,7 +125,7 @@ results:
   verdict: passed
 - object_key: RR_8
   target_ids: [SR_8]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -141,7 +141,7 @@ results:
   verdict: passed
 - object_key: RR_9
   target_ids: [SR_9]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -157,7 +157,7 @@ results:
   verdict: passed
 - object_key: RR_10
   target_ids: [SR_10]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -173,7 +173,7 @@ results:
   verdict: passed
 - object_key: RR_11
   target_ids: [SR_11]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -189,7 +189,7 @@ results:
   verdict: passed
 - object_key: RR_12
   target_ids: [SR_12]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -205,7 +205,7 @@ results:
   verdict: passed
 - object_key: RR_13
   target_ids: [SR_13]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -221,7 +221,7 @@ results:
   verdict: passed
 - object_key: RR_14
   target_ids: [SR_14]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -237,7 +237,7 @@ results:
   verdict: passed
 - object_key: RR_15
   target_ids: [SR_15]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -253,7 +253,7 @@ results:
   verdict: passed
 - object_key: RR_16
   target_ids: [SR_16]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -269,7 +269,7 @@ results:
   verdict: passed
 - object_key: RR_17
   target_ids: [SR_17]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
@@ -285,7 +285,7 @@ results:
   verdict: passed
 - object_key: RR_18
   target_ids: [SR_18]
-  revision: 'b951f53'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed

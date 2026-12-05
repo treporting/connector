@@ -13,7 +13,7 @@ criteria_revision: '16a99ac'
 results:
 - object_key: RR_1
   target_ids: [README.md]
-  revision: 'd8aa337'
+  revision: 'f789103'
   criteria:
     RC_1: passed
     RC_2: passed
