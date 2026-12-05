@@ -1,0 +1,29 @@
+# Software requirements of connector-github (r5)
+
+What connector-github has to do, each requirement one behaviour that a test can verify. A
+requirement names as uplink one requirement of the architecture (r3) on connector-SYSTEM (ARC_6),
+over the system access (ARC_14), the files towards extractor-trace (ARC_15) or the configuration of
+the customer (ARC_20). These lie in
+[specs-and-deploy-product](https://github.com/treporting/specs-and-deploy-product), in
+`architecture/system-architecture.yaml`. The document is written for whoever builds and tests
+connector-github.
+
+The requirements themselves - ids `SR_n` - are in
+[software-requirements.yaml](software-requirements.yaml), in the format of
+[formats.md](https://github.com/treporting/specs-and-deploy-process/blob/main/formats.md); this file
+holds what explains them.
+
+## The REST API of GitHub
+
+connector-github reads a repository over the REST API of GitHub, not with git itself: it asks for
+the tags, the tree of a commit, and a file by its blob, one request each. So it holds no copy of the
+repository, and it fetches only the files a package wants.
+
+That API gives no count of what a tree holds apart from the tree itself. connector-github therefore
+has no count of its own and does not meet ARC_59; the data set it hands over is unverified (ARCD_2).
+
+## Change history
+
+| Version | Date | Change | Reason | By |
+|---|---|---|---|---|
+| 1.1.1 | 2026-12-05 | - | #3 | Claude Opus 5.5, author; Mathias Fischer, reviewer |

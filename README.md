@@ -1,9 +1,10 @@
 # connector
 
-The connectors of treporting, the product: one per system, each a folder of this repo, such as `git`
-for connector-git, with its software requirements, its tests and its code. A connector lists and
-fetches what its system holds and counts it by a query of its own (ARC_6). It is written for whoever
-specifies, reviews or builds a connector, and for the auditor who looks for the evidence.
+The connectors of treporting, the product: one per system, each a folder of this repo, such as
+`github` for connector-github, with its software requirements, its tests and its code. A connector
+lists and fetches what its system holds and counts it by a query of its own (ARC_6). It is written
+for whoever specifies, reviews or builds a connector, and for the auditor who looks for the
+evidence.
 
 | File | What |
 |---|---|
