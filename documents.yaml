@@ -6,8 +6,8 @@ type: documents
 documents:
 - name: README.md
   type: document
-  object_version: '2.1.1'
-  object_hash: 'e637459'
+  object_version: '3.1.1'
+  object_hash: 'fdffdad'
   status: approved
   verification_method: [review]
 - name: github/requirements/software-requirements.md
@@ -15,5 +15,12 @@ documents:
   level: r5
   object_version: '2.1.1'
   object_hash: 'fb68bf7'
+  status: approved
+  verification_method: [review]
+- name: reporter/requirements/software-requirements.md
+  type: explanation
+  level: r5
+  object_version: '1.1.1'
+  object_hash: '3ef206a'
   status: approved
   verification_method: [review]
