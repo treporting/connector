@@ -24,3 +24,10 @@ documents:
   object_hash: '3ef206a'
   status: approved
   verification_method: [review]
+- name: viewer/requirements/software-requirements.md
+  type: explanation
+  level: r5
+  object_version: '1.1.1'
+  object_hash: 'd973a8a'
+  status: draft
+  verification_method: [review]

@@ -1,0 +1,97 @@
+# Software requirements of viewer-connector (ARC_294), r5: from the requirements of the
+# architecture on the viewer of the connectors. What explains them is in software-requirements.md.
+# Format: formats.md of specs-and-deploy-process
+schema: schemas/software-requirements.schema.json
+type: requirements
+level: r5
+documents: [viewer/requirements/software-requirements.md]
+requirements:
+- object_key: SR_1
+  object_version: '1.1.1'
+  component: content
+  object_text: show the organizations of the source system chosen
+  source_ids:
+  - ARC_306@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_2
+  object_version: '1.1.1'
+  component: content
+  object_text: show the repositories of an organization chosen
+  source_ids:
+  - ARC_306@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_3
+  object_version: '1.1.1'
+  component: content
+  object_text: show the branches and the tags of a repository chosen
+  source_ids:
+  - ARC_306@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_4
+  object_version: '1.1.1'
+  component: content
+  object_text: show the files of a branch or tag chosen, each with its path in the repository
+  source_ids:
+  - ARC_306@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_5
+  object_version: '1.1.1'
+  component: file
+  object_text: show the content of a file chosen, at a branch or tag
+  source_ids:
+  - ARC_307@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_6
+  object_version: '1.1.1'
+  component: commits
+  object_text: show the commits of a branch chosen, each with its author, its date and the files it
+    changed
+  source_ids:
+  - ARC_308@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_7
+  object_version: '1.1.1'
+  component: users
+  object_text: show the members of what is chosen, e.g. an organization or a repository
+  source_ids:
+  - ARC_309@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_8
+  object_version: '1.1.1'
+  component: users
+  object_text: show the authors of the commits of a repository chosen
+  source_ids:
+  - ARC_309@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
