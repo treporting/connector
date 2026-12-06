@@ -1,0 +1,97 @@
+# Software requirements of reporter-connector (ARC_295), r5: from the requirements of the
+# architecture on the reporter of the connectors. What explains them is in software-requirements.md.
+# Format: formats.md of specs-and-deploy-process
+schema: schemas/software-requirements.schema.json
+type: requirements
+level: r5
+documents: [reporter/requirements/software-requirements.md]
+requirements:
+- object_key: SR_1
+  object_version: '1.1.1'
+  component: content
+  object_text: answer the organizations of the source system a request names
+  source_ids:
+  - ARC_302@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_2
+  object_version: '1.1.1'
+  component: content
+  object_text: answer the repositories of an organization
+  source_ids:
+  - ARC_302@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_3
+  object_version: '1.1.1'
+  component: content
+  object_text: answer the branches and the tags of a repository
+  source_ids:
+  - ARC_302@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_4
+  object_version: '1.1.1'
+  component: content
+  object_text: answer the files of a branch or tag, each with its path in the repository
+  source_ids:
+  - ARC_302@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_5
+  object_version: '1.1.1'
+  component: file
+  object_text: answer the content of a file chosen, at a branch or tag
+  source_ids:
+  - ARC_303@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_6
+  object_version: '1.1.1'
+  component: commits
+  object_text: answer the commits of a branch, each with its author, its date and the files it
+    changed
+  source_ids:
+  - ARC_304@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_7
+  object_version: '1.1.1'
+  component: users
+  object_text: answer the members of what is chosen, e.g. an organization or a repository
+  source_ids:
+  - ARC_305@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_8
+  object_version: '1.1.1'
+  component: users
+  object_text: answer the authors of the commits of a repository chosen
+  source_ids:
+  - ARC_305@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
