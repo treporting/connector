@@ -31,8 +31,9 @@ has no count of its own and does not meet ARC_59; the data set it hands over is 
 
 The users of the whole system are too many - on github.com all of GitHub - and the access may not
 list them. Which users connector-github sees depends on the rights of its access throughout. So
-there are two lists side by side, the members of the organizations (SR_26) and the authors of the
-commits (SR_27), each asked for on its own; either may stay empty where the access may not see it.
+there are two lists side by side, the members of what is chosen, e.g. an organization or a
+repository (SR_26), and the authors of the commits of a repository chosen (SR_27), each asked for on
+its own; either may stay empty where the access may not see it.
 
 ## Change history
 
