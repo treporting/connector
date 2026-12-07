@@ -1,0 +1,44 @@
+# Software requirements of connector-svn (r5)
+
+What connector-svn has to do, each requirement one behaviour that a test can verify. A requirement
+names as uplink a requirement of the architecture (r3) on connector-SYSTEM (ARC_6), over the system
+access (ARC_14), the files towards extractor-trace (ARC_15), the content towards reporter-connector
+and extractor-trace (ARC_297) or the configuration of the customer (ARC_20). These lie in
+[specs-and-deploy-product](https://github.com/treporting/specs-and-deploy-product), in
+`architecture/system-architecture.yaml`. The document is written for whoever builds and tests
+connector-svn.
+
+The requirements themselves - ids `SR_n` - are in
+[software-requirements.yaml](software-requirements.yaml), in the format of
+[formats.md](https://github.com/treporting/specs-and-deploy-process/blob/main/formats.md); this file
+holds what explains them.
+
+## WebDAV
+
+connector-svn reads a repository over the HTTP protocol of SVN, WebDAV, not with a working copy. So
+it holds no copy of the repository, and it fetches only the files a package wants.
+
+## Libraries
+
+A revision of SVN holds the whole repository. A directory at a revision groups the files below it
+(definitions.md of specs-and-deploy-process, section Baseline). A copy into `tags` or into a
+separate folder can name such a group; an external delivery list can name it too. SVN itself does
+not say which group is a library. So the configuration names each library as a directory at a
+revision (SR_2).
+
+## Properties
+
+SVN keeps properties on a file, each a name and a value. The customer sets the names, e.g. a status
+or a person responsible. connector-svn hands them as SVN holds them (SR_22); what a name means is
+mapped later, by the configuration of the customer.
+
+## Users
+
+SVN keeps no members of a repository. The users connector-svn lists are the authors of its
+revisions (SR_21).
+
+## Change history
+
+| Version | Date | Change | Reason | By |
+|---|---|---|---|---|
+| 1.1.1 | 2026-12-07 | - | #15 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
