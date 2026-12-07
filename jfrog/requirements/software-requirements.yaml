@@ -1,0 +1,277 @@
+# Software requirements of connector-jfrog (ARC_6), r5: from the requirements of the
+# architecture on connector-SYSTEM. What explains them is in software-requirements.md.
+# Format: formats.md of specs-and-deploy-process
+schema: schemas/software-requirements.schema.json
+type: requirements
+level: r5
+documents: [jfrog/requirements/software-requirements.md]
+requirements:
+- object_key: SR_1
+  object_version: '1.1.1'
+  component: configuration
+  object_text: take the configuration from the file named on the command line, the access to the
+    system - its url and its user - from the command line, and the password from the environment
+    variable JFROG_PASSWORD where the command line names none
+  source_ids:
+  - ARC_78@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_2
+  object_version: '1.1.1'
+  component: configuration
+  object_text: read per library the folder the configuration names for it, e.g.
+    libs-release/library/1.2.3, as that library, delivered into the release the configuration names
+    for it
+  source_ids:
+  - ARC_79@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_3
+  object_version: '1.1.1'
+  component: configuration
+  object_text: say as an error, before any file is read, a library the configuration names no
+    release for
+  source_ids:
+  - ARC_85@3.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_4
+  object_version: '1.1.1'
+  component: baselines
+  object_text: list the libraries the configuration names, each with its folder and the date the
+    folder was created, oldest first by that date
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_5
+  object_version: '1.1.1'
+  component: baselines
+  object_text: read the library named, or every library, oldest first, where the name is *
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_6
+  object_version: '1.1.1'
+  component: baselines
+  object_text: say a folder the system does not hold as an error, with its url
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_7
+  object_version: '1.1.1'
+  component: baselines
+  object_text: name a library - its name, its folder and its date - and the release it is delivered
+    into, before the first of its files
+  source_ids:
+  - ARC_62@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_8
+  object_version: '1.1.1'
+  component: files
+  object_text: list every file below the folder of a library, with its path below that folder
+  source_ids:
+  - ARC_58@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_9
+  object_version: '1.1.1'
+  component: files
+  object_text: fetch the content of a file only when a package wants it, asked before, and once
+    however many packages want it
+  source_ids:
+  - ARC_84@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_10
+  object_version: '1.1.1'
+  component: files
+  object_text: hand each file with its path, its kind in the extension of the path, its content and
+    its identity - the date of its last change - the system named JFROG/url of the system
+  source_ids:
+  - ARC_63@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_11
+  object_version: '1.1.1'
+  component: files
+  object_text: hand the content of a file as the system holds it, byte for byte
+  source_ids:
+  - ARC_83@2.1.1
+  - ARC_299@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_12
+  object_version: '1.1.1'
+  component: files
+  object_text: say to every package when the last library is read, so that it makes what spans
+    several files - a link - after the last
+  source_ids:
+  - ARC_64@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_13
+  object_version: '1.1.1'
+  component: access
+  object_text: send the system only GET requests
+  source_ids:
+  - ARC_60@5.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_14
+  object_version: '1.1.1'
+  component: access
+  object_text: fetch a file without changing its download statistics
+  source_ids:
+  - ARC_60@5.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_15
+  object_version: '1.1.1'
+  component: access
+  object_text: say a request the system answers with an error with its url, its status and the first
+    200 characters of the answer
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_16
+  object_version: '1.1.1'
+  component: access
+  object_text: ask a request the system answers with 401 or 5xx again, three times in all, waiting
+    one second longer each time
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_17
+  object_version: '1.1.1'
+  component: access
+  object_text: end with an error, after the last library, where a library or a package failed
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_18
+  object_version: '1.1.1'
+  component: access
+  object_text: ask the system whether it answers - ping - before the first library, and end with an
+    error where it does not
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_19
+  object_version: '1.1.1'
+  component: access
+  object_text: log in with the user and the password, basic
+  source_ids:
+  - ARC_310@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_20
+  object_version: '1.1.1'
+  component: content
+  object_text: list the repositories of the system, each with its key, its kind and its package type
+  source_ids:
+  - ARC_298@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_21
+  object_version: '1.1.1'
+  component: content
+  object_text: list the folders and files of a folder, each with its path, its kind, the date of its
+    last change and who made it
+  source_ids:
+  - ARC_298@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_22
+  object_version: '1.1.1'
+  component: content
+  object_text: read the content of a file named by its path
+  source_ids:
+  - ARC_299@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_23
+  object_version: '1.1.1'
+  component: files
+  object_text: read the properties of a file or folder, each with its name and its values, as the
+    system holds them
+  source_ids:
+  - ARC_311@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
