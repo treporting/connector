@@ -3,8 +3,8 @@
 What connector-github has to do, each requirement one behaviour that a test can verify. A
 requirement names as uplink a requirement of the architecture (r3) on connector-SYSTEM (ARC_6),
 over the system access (ARC_14), the files towards extractor-trace (ARC_15), the content towards
-reporter-connector (ARC_297) or the configuration of the customer (ARC_20). These lie in
-[specs-and-deploy-product](https://github.com/treporting/specs-and-deploy-product), in
+reporter-connector and extractor-trace (ARC_297) or the configuration of the customer (ARC_20).
+These lie in [specs-and-deploy-product](https://github.com/treporting/specs-and-deploy-product), in
 `architecture/system-architecture.yaml`. The document is written for whoever builds and tests
 connector-github.
 
@@ -41,3 +41,4 @@ its own; either may stay empty where the access may not see it.
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-05 | - | #3 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
 | 2.1.1 | 2026-12-05 | the content towards reporter-connector; section Users | #7 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 3.1.1 | 2026-12-07 | the content towards extractor-trace too | #13 | Claude Opus 5.5, author; Mathias Fischer, reviewer |

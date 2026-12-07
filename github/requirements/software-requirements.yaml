@@ -141,12 +141,12 @@ requirements:
   verification_method:
   - test
 - object_key: SR_12
-  object_version: '1.2.1'
+  object_version: '1.3.1'
   component: files
   object_text: hand the content of a file as the system holds it, byte for byte
   source_ids:
   - ARC_83@2.1.1
-  - ARC_299@1.1.1
+  - ARC_299@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
@@ -236,89 +236,89 @@ requirements:
   rationale: a log of a run names the versions of GitHub the data were read with; no requirement of
     the architecture asks for it
 - object_key: SR_20
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: list the organizations the access sees
   source_ids:
-  - ARC_298@1.1.1
+  - ARC_298@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_21
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: list the repositories of an organization
   source_ids:
-  - ARC_298@1.1.1
+  - ARC_298@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_22
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: list the branches and the tags of a repository
   source_ids:
-  - ARC_298@1.1.1
+  - ARC_298@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_23
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: list the files of a branch or tag, each with its path in the repository
   source_ids:
-  - ARC_298@1.1.1
+  - ARC_298@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_24
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: fetch the content of a file named by its path, at a branch or tag
   source_ids:
-  - ARC_299@1.1.1
+  - ARC_299@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_25
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: list the commits of a branch, each with its SHA, its author, its date and the paths of
     the files it changed
   source_ids:
-  - ARC_300@1.1.1
+  - ARC_300@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_26
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: list the members of what is chosen, e.g. an organization or a repository
   source_ids:
-  - ARC_301@1.1.1
+  - ARC_301@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_27
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: list the authors of the commits of a repository chosen
   source_ids:
-  - ARC_301@1.1.1
+  - ARC_301@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
