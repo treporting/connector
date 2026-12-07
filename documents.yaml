@@ -14,15 +14,15 @@ documents:
   type: explanation
   level: r5
   object_version: '3.1.1'
-  object_hash: 'fb68bf7'
-  status: draft
+  object_hash: '09a75ca'
+  status: approved
   verification_method: [review]
 - name: reporter/requirements/software-requirements.md
   type: explanation
   level: r5
   object_version: '2.1.1'
-  object_hash: '3ef206a'
-  status: draft
+  object_hash: '954dd70'
+  status: approved
   verification_method: [review]
 - name: viewer/requirements/software-requirements.md
   type: explanation
