@@ -22,7 +22,7 @@ requirements:
 - object_key: SR_2
   object_version: '1.1.1'
   component: configuration
-  object_text: read per library the directory at a revision the configuration names for it, e.g.
+  object_text: read per library the folder at a revision the configuration names for it, e.g.
     trunk@1234 or tags/library-1.2.3@1240, as that library, delivered into the release the
     configuration names for it
   source_ids:
@@ -47,10 +47,10 @@ requirements:
 - object_key: SR_4
   object_version: '1.1.1'
   component: baselines
-  object_text: list the libraries the configuration names, each with its directory, its revision and
+  object_text: list the libraries the configuration names, each with its folder, its revision and
     the date of that revision, oldest first by that date
   source_ids:
-  - ARC_57@5.1.1
+  - ARC_57@6.1.1
   priority: 'medium'
   safety: ''
   status: draft
@@ -61,7 +61,7 @@ requirements:
   component: baselines
   object_text: read the library named, or every library, oldest first, where the name is *
   source_ids:
-  - ARC_57@5.1.1
+  - ARC_57@6.1.1
   priority: 'medium'
   safety: ''
   status: draft
@@ -70,7 +70,7 @@ requirements:
 - object_key: SR_6
   object_version: '1.1.1'
   component: baselines
-  object_text: say a directory the repository does not hold at the revision named as an error, with
+  object_text: say a folder the repository does not hold at the revision named as an error, with
     the url and the revision
   source_ids:
   - ARC_61@4.1.1
@@ -82,7 +82,7 @@ requirements:
 - object_key: SR_7
   object_version: '1.1.1'
   component: baselines
-  object_text: name a library - its name, its directory, its revision and its date - and the release
+  object_text: name a library - its name, its folder, its revision and its date - and the release
     it is delivered into, before the first of its files
   source_ids:
   - ARC_62@4.1.1
@@ -94,8 +94,8 @@ requirements:
 - object_key: SR_8
   object_version: '1.1.1'
   component: files
-  object_text: list every file below the directory of a library at its revision, with its path below
-    that directory
+  object_text: list every file below the folder of a library at its revision, with its path below
+    that folder
   source_ids:
   - ARC_58@4.1.1
   priority: 'medium'
@@ -212,10 +212,10 @@ requirements:
 - object_key: SR_18
   object_version: '1.1.1'
   component: content
-  object_text: list the directories and files of a directory at a revision, each with its path, its
+  object_text: list the folders and files of a folder at a revision, each with its path, its
     kind, its revision and its author
   source_ids:
-  - ARC_298@3.1.1
+  - ARC_298@4.1.1
   priority: 'medium'
   safety: ''
   status: draft
@@ -235,7 +235,7 @@ requirements:
 - object_key: SR_20
   object_version: '1.1.1'
   component: content
-  object_text: list the revisions of a directory, each with its number, its author, its date and the
+  object_text: list the revisions of a folder, each with its number, its author, its date and the
     paths it changed
   source_ids:
   - ARC_300@2.1.1
@@ -258,10 +258,10 @@ requirements:
 - object_key: SR_22
   object_version: '1.1.1'
   component: files
-  object_text: hand each file with its properties, each with its name and its value, as the system
-    holds them
+  object_text: read the properties of a file or folder, each with its name and its value, as the
+    system holds them
   source_ids:
-  - ARC_311@1.1.1
+  - ARC_311@2.1.1
   priority: 'medium'
   safety: ''
   status: draft

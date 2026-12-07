@@ -20,17 +20,17 @@ it holds no copy of the repository, and it fetches only the files a package want
 
 ## Libraries
 
-A revision of SVN holds the whole repository. A directory at a revision groups the files below it
+A revision of SVN holds the whole repository. A folder at a revision groups the files below it
 (definitions.md of specs-and-deploy-process, section Baseline). A copy into `tags` or into a
 separate folder can name such a group; an external delivery list can name it too. SVN itself does
-not say which group is a library. So the configuration names each library as a directory at a
+not say which group is a library. So the configuration names each library as a folder at a
 revision (SR_2).
 
 ## Properties
 
-SVN keeps properties on a file, each a name and a value. The customer sets the names, e.g. a status
-or a person responsible. connector-svn hands them as SVN holds them (SR_22); what a name means is
-mapped later, by the configuration of the customer.
+SVN keeps properties on a file or folder, each a name and a value. The customer sets the names,
+e.g. a status or a person responsible. connector-svn reads them as SVN holds them (SR_22); what a
+name means is mapped later, by the configuration of the customer.
 
 ## Users
 
