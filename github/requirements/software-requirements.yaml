@@ -57,24 +57,24 @@ requirements:
   verification_method:
   - test
 - object_key: SR_5
-  object_version: '1.2.1'
+  object_version: '1.3.1'
   component: baselines
   object_text: list the tags of a repository, each with the commit it names and the date of that
     commit, oldest first by that date
   source_ids:
-  - ARC_57@4.1.1
+  - ARC_57@6.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_6
-  object_version: '1.2.1'
+  object_version: '1.3.1'
   component: baselines
   object_text: read the tag named, every tag, oldest first, where the name is *, or the branch
     named at its newest commit, dated when it is read
   source_ids:
-  - ARC_57@4.1.1
+  - ARC_57@6.1.1
   priority: 'medium'
   safety: ''
   status: approved
@@ -236,44 +236,44 @@ requirements:
   rationale: a log of a run names the versions of GitHub the data were read with; no requirement of
     the architecture asks for it
 - object_key: SR_20
-  object_version: '1.2.1'
+  object_version: '1.3.1'
   component: content
   object_text: list the organizations the access sees
   source_ids:
-  - ARC_298@2.1.1
+  - ARC_298@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_21
-  object_version: '1.2.1'
+  object_version: '1.3.1'
   component: content
   object_text: list the repositories of an organization
   source_ids:
-  - ARC_298@2.1.1
+  - ARC_298@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_22
-  object_version: '1.2.1'
+  object_version: '1.3.1'
   component: content
   object_text: list the branches and the tags of a repository
   source_ids:
-  - ARC_298@2.1.1
+  - ARC_298@4.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_23
-  object_version: '1.2.1'
+  object_version: '1.3.1'
   component: content
   object_text: list the files of a branch or tag, each with its path in the repository
   source_ids:
-  - ARC_298@2.1.1
+  - ARC_298@4.1.1
   priority: 'medium'
   safety: ''
   status: approved

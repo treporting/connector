@@ -7,44 +7,44 @@ level: r5
 documents: [reporter/requirements/software-requirements.md]
 requirements:
 - object_key: SR_1
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: answer the organizations of the source system a request names
   source_ids:
-  - ARC_302@1.1.1
+  - ARC_302@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_2
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: answer the repositories of an organization
   source_ids:
-  - ARC_302@1.1.1
+  - ARC_302@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_3
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: answer the branches and the tags of a repository
   source_ids:
-  - ARC_302@1.1.1
+  - ARC_302@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
   verification_method:
   - test
 - object_key: SR_4
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: answer the files of a branch or tag, each with its path in the repository
   source_ids:
-  - ARC_302@1.1.1
+  - ARC_302@2.1.1
   priority: 'medium'
   safety: ''
   status: approved
