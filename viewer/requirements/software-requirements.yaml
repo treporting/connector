@@ -58,19 +58,18 @@ requirements:
   - ARC_307@1.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_6
-  object_version: '1.1.1'
-  component: commits
-  object_text: show the commits of a branch chosen, each with its author, its date and the files it
-    changed
+  object_version: '2.1.1'
+  component: revisions
+  object_text: show the revisions with their author, their date and the files they changed
   source_ids:
-  - ARC_308@1.1.1
+  - ARC_308@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_7

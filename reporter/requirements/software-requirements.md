@@ -15,8 +15,8 @@ holds what explains them.
 ## Through the connector
 
 reporter-connector does not speak to a source system itself. It asks the connector-SYSTEM of that
-system, e.g. connector-github, over the content connector-SYSTEM - reporter-connector (ARC_297), and
-answers what the connector hands it. So only the connector speaks to the system, and what
+system, e.g. connector-github, over the content connector-SYSTEM - reporter-connector,
+extractor-trace (ARC_297), and answers what the connector hands it. So only the connector speaks to the system, and what
 reporter-connector can answer is what the access of that connector may see.
 
 ## Change history
@@ -24,3 +24,4 @@ reporter-connector can answer is what the access of that connector may see.
 | Version | Date | Change | Reason | By |
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-06 | - | #9 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 2.1.1 | 2026-12-07 | the name of the interface ARC_297 | #13 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
