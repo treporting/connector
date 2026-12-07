@@ -7,47 +7,47 @@ level: r5
 documents: [viewer/requirements/software-requirements.md]
 requirements:
 - object_key: SR_1
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: show the organizations of the source system chosen
   source_ids:
-  - ARC_306@1.1.1
+  - ARC_306@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_2
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: show the repositories of an organization chosen
   source_ids:
-  - ARC_306@1.1.1
+  - ARC_306@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_3
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: show the branches and the tags of a repository chosen
   source_ids:
-  - ARC_306@1.1.1
+  - ARC_306@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_4
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: content
   object_text: show the files of a branch or tag chosen, each with its path in the repository
   source_ids:
-  - ARC_306@1.1.1
+  - ARC_306@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_5
