@@ -14,8 +14,8 @@ documents:
   type: explanation
   level: r5
   object_version: '4.1.1'
-  object_hash: '09a75ca'
-  status: draft
+  object_hash: '7f99828'
+  status: approved
   verification_method: [review]
 - name: reporter/requirements/software-requirements.md
   type: explanation
@@ -35,13 +35,13 @@ documents:
   type: explanation
   level: r5
   object_version: '2.1.1'
-  object_hash: '71a04bd'
-  status: draft
+  object_hash: 'a459066'
+  status: approved
   verification_method: [review]
 - name: jfrog/requirements/software-requirements.md
   type: explanation
   level: r5
   object_version: '2.1.1'
-  object_hash: '915cc92'
-  status: draft
+  object_hash: '8730540'
+  status: approved
   verification_method: [review]
