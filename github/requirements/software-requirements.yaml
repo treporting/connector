@@ -104,15 +104,15 @@ requirements:
   verification_method:
   - test
 - object_key: SR_9
-  object_version: '1.2.1'
+  object_version: '2.1.1'
   component: files
-  object_text: list every file of the tree of the commit a tag or a branch names, with its path below
-    the tag or the branch, e.g. /tag/P048/README.md
+  object_text: list every file below a folder of the tree of a commit, with its path below that
+    folder, and every file of the tree where no folder is named
   source_ids:
   - ARC_58@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_10
@@ -369,5 +369,52 @@ requirements:
   priority: 'medium'
   safety: ''
   status: approved
+  verification_method:
+  - test
+- object_key: SR_32
+  object_version: '1.1.1'
+  component: baselines
+  object_text: name a folder at a commit named by its SHA, a tag or a branch, with the SHA and the date
+    of that commit
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_33
+  object_version: '1.1.1'
+  component: baselines
+  object_text: say a folder the tree of the commit named does not hold as an error, with the folder
+    and the commit
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_34
+  object_version: '1.1.1'
+  component: files
+  object_text: give the commit that last changed a file, up to a commit
+  source_ids:
+  - ARC_58@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_35
+  object_version: '1.1.1'
+  component: access
+  object_text: connect to the repository at its url, <api>/repos/<owner>/<repository> on github.com or
+    on a GitHub Enterprise Server, with the user and the token of the access it is given
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
   verification_method:
   - test

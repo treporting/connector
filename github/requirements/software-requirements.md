@@ -31,6 +31,17 @@ GitHub Enterprise Server names its own version as well; connector-github gives b
 That API gives no count of what a tree holds apart from the tree itself. connector-github therefore
 has no count of its own and does not meet ARC_59; the data set it hands over is unverified (ARCD_2).
 
+## Libraries
+
+A library is mostly a tag (SR_5). The customer may keep it elsewhere, in a folder of the
+repository or at a commit no tag names. Then the run names it as a folder at a commit, and
+connector-github names that folder at that commit (SR_32). It does not look for the library by a
+pattern of names: where a library lies is the customer's choice and differs each time. Which
+library to read is the run's, not the connector's.
+
+The revision of a file is the commit that last changed it (SR_34). So a file unchanged across
+libraries keeps its revision.
+
 ## Users
 
 The users of the whole system are too many - on github.com all of GitHub - and the access may not
@@ -47,3 +58,4 @@ its own; either may stay empty where the access may not see it.
 | 2.1.1 | 2026-12-05 | the content towards reporter-connector; section Users | #7 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
 | 3.1.1 | 2026-12-07 | the content towards extractor-trace too | #13 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
 | 4.1.1 | 2026-12-11 | access only: the run is extractor-trace's | #24 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 5.1.1 | 2026-12-11 | section Libraries: a folder at a commit the run names, the revision of a file | #29 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
