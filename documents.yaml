@@ -15,7 +15,7 @@ documents:
   level: r5
   object_version: '2.1.1'
   object_hash: 'ac500de'
-  status: draft
+  status: approved
   verification_method: [review]
 - name: github/requirements/software-requirements.md
   type: explanation
