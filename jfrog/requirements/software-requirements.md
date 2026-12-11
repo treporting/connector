@@ -2,11 +2,15 @@
 
 What connector-jfrog has to do, each requirement one behaviour that a test can verify. A requirement
 names as uplink a requirement of the architecture (r3) on connector-SYSTEM (ARC_6), over the system
-access (ARC_14), the files towards extractor-trace (ARC_15), the content towards reporter-connector
-and extractor-trace (ARC_297) or the configuration of the customer (ARC_20). These lie in
+access (ARC_14), the files towards extractor-trace (ARC_15) or the content towards
+reporter-connector and extractor-trace (ARC_297). These lie in
 [specs-and-deploy-product](https://github.com/treporting/specs-and-deploy-product), in
 `architecture/system-architecture.yaml`. The document is written for whoever builds and tests
 connector-jfrog.
+
+It gives access to its system only: the configuration, the libraries and their releases, the
+hand-over of the files to the packages and the end of a run are extractor-trace's
+(specs-and-deploy-product#177).
 
 The requirements themselves - ids `SR_n` - are in
 [software-requirements.yaml](software-requirements.yaml), in the format of
@@ -21,8 +25,8 @@ treporting must not count as one, since a read leaves no trace in the system (AR
 ## Libraries
 
 JFROG keeps no revisions. A folder groups the files below it, e.g. `libs-release/library/1.2.3`.
-So the configuration names each library as a folder (SR_2). The identity of a file is the date of
-its last change (SR_10).
+So the configuration names each library as a folder, and extractor-trace asks connector-jfrog for
+it (SR_8). The identity of a file is the date of its last change (SR_21).
 
 ## Properties
 
@@ -35,3 +39,4 @@ names, e.g. a status or a person responsible. connector-jfrog reads them as JFRO
 | Version | Date | Change | Reason | By |
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-07 | - | #19 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 2.1.1 | 2026-12-11 | access only: the run is extractor-trace's | #24 | Claude Opus 5.5, author; Mathias Fischer, reviewer |

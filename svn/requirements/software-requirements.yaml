@@ -16,7 +16,7 @@ requirements:
   - ARC_78@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_2
@@ -29,7 +29,7 @@ requirements:
   - ARC_79@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_3
@@ -41,7 +41,7 @@ requirements:
   - ARC_85@3.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_4
@@ -53,7 +53,7 @@ requirements:
   - ARC_57@6.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_5
@@ -64,7 +64,7 @@ requirements:
   - ARC_57@6.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_6
@@ -88,7 +88,7 @@ requirements:
   - ARC_62@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_8
@@ -112,7 +112,7 @@ requirements:
   - ARC_84@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_10
@@ -125,7 +125,7 @@ requirements:
   - ARC_63@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_11
@@ -149,7 +149,7 @@ requirements:
   - ARC_64@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_13
@@ -195,18 +195,18 @@ requirements:
   - ARC_61@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: obsolete
   verification_method:
   - test
 - object_key: SR_17
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: access
   object_text: log in as the server asks, with basic, digest or NTLM
   source_ids:
-  - ARC_310@1.1.1
+  - ARC_310@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_18
