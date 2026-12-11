@@ -15,7 +15,7 @@ documents:
   level: r5
   object_version: '5.1.1'
   object_hash: '94f5d96'
-  status: draft
+  status: approved
   verification_method: [review]
 - name: reporter/requirements/software-requirements.md
   type: explanation
