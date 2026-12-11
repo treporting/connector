@@ -27,8 +27,12 @@ it holds no copy of the repository, and it fetches only the files it is asked fo
 A revision of SVN holds the whole repository. A folder at a revision groups the files below it
 (definitions.md of specs-and-deploy-process, section Baseline). A copy into `tags` or into a
 separate folder can name such a group; an external delivery list can name it too. SVN itself does
-not say which group is a library. So the configuration names each library as a folder at a
-revision, and extractor-trace asks connector-svn for that folder at that revision (SR_8).
+not say which group is a library. So the run names each library as a folder at a revision.
+connector-svn names that folder at that revision (SR_26) and lists its files (SR_8).
+
+connector-svn does not look for a library by a pattern such as `tags/<name>`. Where a library lies
+is the customer's choice and differs each time. A library the run names without a folder is the
+folder of its name below the url, at the revision that last changed it (SR_27).
 
 ## Properties
 
@@ -47,3 +51,4 @@ revisions (SR_21).
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-07 | - | #15 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
 | 2.1.1 | 2026-12-11 | access only: the run is extractor-trace's | #24 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 3.1.1 | 2026-12-11 | section Libraries: the run names a library, no pattern of names | #29 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
