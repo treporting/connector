@@ -120,3 +120,26 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_11
+  object_version: '1.1.1'
+  component: baselines
+  object_text: name a folder below the url, with the date of its last change
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_12
+  object_version: '1.1.1'
+  component: access
+  object_text: take the folder from its file url, file:///<path>, and on Windows a share from
+    file://<server>/<share>/<path>
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test

@@ -24,11 +24,17 @@ FILE is a folder of a file system, a disk or a share, named by a file url, e.g. 
 already has: a file system asks for no login of its own, and the operator grants the process what it
 may read.
 
+The folder comes from its file url (SR_12). On Windows a share has a url of its own, with the server
+in it. Other operating systems reach a share only where it is mounted, as a folder; there a url with
+a server names nothing that can be opened, and the folder it is mounted at is named instead.
+
 ## Libraries
 
 A file system keeps no revisions. A folder groups the files below it, e.g. `motor/1.2.3`, so a
-library is a folder, and the identity of a file is the date of its last change. A revision named for
-a library has nothing to name and is an error. A link is not followed: it may lead out of the
+library is a folder, and the identity of a file is the date of its last change. The run names a
+library as a folder below the url, and connector-file names that folder (SR_11). It does not look for
+a library by a pattern of names: where a library lies is the customer's choice and differs each
+time. A revision named for a library has nothing to name and is an error. A link is not followed: it may lead out of the
 folder, or in a circle.
 
 ## Change history
@@ -36,3 +42,4 @@ folder, or in a circle.
 | Version | Date | Change | Reason | By |
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-11 | - | #31 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 2.1.1 | 2026-12-12 | the folder from its file url and shares; a folder the run names, no pattern of names | #29 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
