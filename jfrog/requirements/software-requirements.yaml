@@ -309,3 +309,49 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_27
+  object_version: '1.1.1'
+  component: baselines
+  object_text: list the folders directly below the url, each with the date it was created, oldest
+    first by that date
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_28
+  object_version: '1.1.1'
+  component: baselines
+  object_text: name a folder below the url, with the date it was created
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_29
+  object_version: '1.1.1'
+  component: baselines
+  object_text: say a revision named for a folder as an error, as the system keeps no revisions
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_30
+  object_version: '1.1.1'
+  component: access
+  object_text: connect to a folder at its url, <base>/artifactory/<repository>[/<folder>] over http or
+    https, with the user and the password of the access it is given
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
