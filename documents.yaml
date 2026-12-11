@@ -48,7 +48,7 @@ documents:
 - name: jfrog/requirements/software-requirements.md
   type: explanation
   level: r5
-  object_version: '2.1.1'
-  object_hash: '8730540'
+  object_version: '3.1.1'
+  object_hash: 'eae8313'
   status: approved
   verification_method: [review]
