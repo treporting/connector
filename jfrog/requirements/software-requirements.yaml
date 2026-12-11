@@ -274,3 +274,38 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_24
+  object_version: '1.1.1'
+  component: access
+  object_text: check the certificate of the system on every request, and skip the check only where
+    the access it is given asks for it
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_25
+  object_version: '1.1.1'
+  component: access
+  object_text: send the cookies the system set with every later request, a cookie set anew replacing
+    the one before
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_26
+  object_version: '1.1.1'
+  component: content
+  object_text: give a repository named by its key, with its kind and its package type
+  source_ids:
+  - ARC_298@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
