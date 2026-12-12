@@ -185,3 +185,6 @@ jobs:
       - name: linkcheck
         working-directory: .tools
         run: go run ./link/cmd/linkcheck -root .. -above ../.above -kinds ../kinds.yaml
+  #	the build steps of every repo, from tools: build, lint and test of the Go module at the root
+  build:
+    uses: treporting/tools/.github/workflows/build.yml@main
