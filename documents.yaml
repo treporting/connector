@@ -6,8 +6,15 @@ type: documents
 documents:
 - name: README.md
   type: document
-  object_version: '3.1.1'
-  object_hash: 'fdffdad'
+  object_version: '4.1.1'
+  object_hash: '57270ad'
+  status: approved
+  verification_method: [review]
+- name: configuration/requirements/software-requirements.md
+  type: explanation
+  level: r5
+  object_version: '1.1.1'
+  object_hash: 'c90cd44'
   status: approved
   verification_method: [review]
 - name: file/requirements/software-requirements.md
@@ -50,5 +57,12 @@ documents:
   level: r5
   object_version: '3.1.1'
   object_hash: 'eae8313'
+  status: approved
+  verification_method: [review]
+- name: process/requirements/software-requirements.md
+  type: explanation
+  level: r5
+  object_version: '1.1.1'
+  object_hash: '149036e'
   status: approved
   verification_method: [review]

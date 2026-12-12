@@ -1,0 +1,19 @@
+# Software requirements of connector-configuration (ARC_326), r5: from the requirements of the
+# architecture on connector/configuration. What explains them is in software-requirements.md.
+# Format: formats.md of specs-and-deploy-process
+schema: schemas/software-requirements.schema.json
+type: requirements
+level: r5
+documents: [configuration/requirements/software-requirements.md]
+requirements:
+- object_key: SR_1
+  object_version: '1.1.1'
+  component: configuration
+  object_text: read the configuration from its file, in the format of configuration.schema.json
+  source_ids:
+  - ARC_20@4.1.4
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
