@@ -1,0 +1,232 @@
+package configuration
+
+import (
+	"strings"
+	"testing"
+)
+
+const processAndTools = `
+organization: treporting
+rproject:
+  name: process & tools
+  repositories:
+    - name: specs-and-deploy-process
+      head:
+        - {key: r1, name: PROC, prefix: PROC, level: rules}
+        - {key: r2, name: TOOL, prefix: TOOL}
+lproject:
+  - name: tools
+    repository: tools
+    head:
+      - {key: r5, name: SR, prefix: SR}
+  - name: other
+    repository: other-repo
+    head:
+      - {key: r6, name: SA}
+releases:
+  T045:
+    tools: [T045.0]
+  T046:
+    tools: [T046.0, T046.1]
+    other: [2.3]
+`
+
+// the repositories say which project they hold, a release delivers several
+// libraries, and the order of the file is the order in time
+func Test_Parse_AReleaseDeliversSeveralLibraries(t *testing.T) {
+
+	c, err := Parse([]byte(processAndTools))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if project, subsystem, ok := c.ProjectOf("specs-and-deploy-process", ""); !ok || subsystem || project != "process & tools" {
+		t.Errorf("specs-and-deploy-process holds %q, subsystem %v", project, subsystem)
+	}
+	if project, subsystem, ok := c.ProjectOf("tools", ""); !ok || !subsystem || project != "tools" {
+		t.Errorf("tools holds %q, subsystem %v", project, subsystem)
+	}
+	if _, _, ok := c.ProjectOf("unknown", ""); ok {
+		t.Errorf("a repository not configured holds a project")
+	}
+
+	for _, tt := range []struct{ subsystem, tag, release string }{
+		{"tools", "T046.0", "T046"}, {"tools", "T046.1", "T046"}, {"other", "2.3", "T046"}, {"tools", "T045.0", "T045"},
+	} {
+		if release, ok := c.ReleaseOf(tt.subsystem, tt.tag); !ok || release != tt.release {
+			t.Errorf("%s@%s goes into %q, want %s", tt.subsystem, tt.tag, release, tt.release)
+		}
+	}
+	if _, ok := c.ReleaseOf("tools", "T047.0"); ok {
+		t.Errorf("a tag no release delivers goes into one")
+	}
+
+	if before, release, ok := c.LibraryBefore("tools", "T046.1"); !ok || before != "T046.0" || release != "T046" {
+		t.Errorf("before T046.1: %q in %q", before, release)
+	}
+	if before, release, ok := c.LibraryBefore("tools", "T046.0"); !ok || before != "T045.0" || release != "T045" {
+		t.Errorf("before T046.0: %q in %q", before, release)
+	}
+	if _, _, ok := c.LibraryBefore("tools", "T045.0"); ok {
+		t.Errorf("the first library has one before it")
+	}
+	if before, ok := c.ReleaseBefore("T046"); !ok || before != "T045" {
+		t.Errorf("before T046: %q", before)
+	}
+
+	//	each repository its own levels, the project's head all of them in order
+	if head := c.HeadOf("tools", "tools"); len(head) != 1 || head[0].Key != "r5" {
+		t.Errorf("tools holds %v", head)
+	}
+	if head := c.HeadOf("specs-and-deploy-process", "process & tools"); len(head) != 2 || head[1].Key != "r2" {
+		t.Errorf("specs-and-deploy-process holds %v", head)
+	}
+	var keys []string
+	for _, column := range c.Head {
+		keys = append(keys, column.Key)
+	}
+	if strings.Join(keys, ",") != "r1,r2,r5,r6" {
+		t.Errorf("the head of the project is %v, want the rproject's first", keys)
+	}
+
+	if key, ok := c.LevelOfPrefix("TOOL"); !ok || key != "r2" {
+		t.Errorf("TOOL is %q", key)
+	}
+	if key := c.ColumnOf("rules"); key != "r1" {
+		t.Errorf("rules is shown in %q", key)
+	}
+	if key := c.ColumnOf("r5"); key != "r5" {
+		t.Errorf("r5 is shown in %q", key)
+	}
+}
+
+// what a run cannot do without is refused, every problem at once
+func Test_Parse_RefusesWhatLeavesARunOpen(t *testing.T) {
+
+	_, err := Parse([]byte(`
+rproject:
+  name: p
+  repositories:
+    - name: r
+lproject:
+  - name: s
+    repository: s-repo
+    head:
+      - {key: r5}
+      - {key: r5}
+releases:
+  T1:
+    tools: [1.0]
+  T2:
+    tools: [1.0]
+`))
+	if err == nil {
+		t.Fatal("accepted")
+	}
+	for _, want := range []string{"no organization", `repository "r" without a head`, `column "r5" named twice`,
+		"which is no lproject", "into T1 and into T2"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("%v does not say %q", err, want)
+		}
+	}
+}
+
+const product = `
+organization: treporting
+rproject:
+  name: product
+  repositories:
+    - name: specs-and-deploy-product
+      head:
+        - {key: r3, name: ARC, prefix: ARC}
+        - {key: r5, name: SR, prefix: SR}
+lproject:
+  - name: reporter
+    repository: trace
+    path: reporter
+    head:
+      - {key: r5, name: SR, prefix: SR}
+      - {key: r5tc, name: SwVal, prefix: TC}
+  - name: viewer
+    repository: trace
+    path: viewer
+    head:
+      - {key: r5, name: SR, prefix: SR}
+releases:
+  P048:
+    reporter: [P048.0]
+    viewer: [P048.0]
+`
+
+// one repository holds several subsystems, each in a folder: a run names the
+// subsystem, and a level two of them hold is one column of the head
+func Test_Parse_SubsystemsInFoldersOfOneRepository(t *testing.T) {
+
+	c, err := Parse([]byte(product))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if project, subsystem, ok := c.ProjectOf("trace", "viewer"); !ok || !subsystem || project != "viewer" {
+		t.Errorf("trace with viewer holds %q, subsystem %v, %v", project, subsystem, ok)
+	}
+	if _, _, ok := c.ProjectOf("trace", ""); ok {
+		t.Errorf("trace read without naming a subsystem holds a project")
+	}
+	if _, _, ok := c.ProjectOf("trace", "mcp"); ok {
+		t.Errorf("a subsystem not configured is held")
+	}
+	if _, _, ok := c.ProjectOf("specs-and-deploy-product", "viewer"); ok {
+		t.Errorf("the repository of the rproject holds a subsystem")
+	}
+	if path := c.PathOf("reporter"); path != "reporter" {
+		t.Errorf("reporter is in %q", path)
+	}
+	if head := c.HeadOf("trace", "reporter"); len(head) != 2 || head[1].Key != "r5tc" {
+		t.Errorf("reporter holds %v", head)
+	}
+	if head := c.HeadOf("trace", "viewer"); len(head) != 1 {
+		t.Errorf("viewer holds %v", head)
+	}
+	var keys []string
+	for _, column := range c.Head {
+		keys = append(keys, column.Key)
+	}
+	if strings.Join(keys, ",") != "r3,r5,r5tc" {
+		t.Errorf("the head of the project is %v", keys)
+	}
+	if release, ok := c.ReleaseOf("viewer", "P048.0"); !ok || release != "P048" {
+		t.Errorf("viewer@P048.0 goes into %q", release)
+	}
+}
+
+// subsystems that share a repository without a folder each, and a column
+// said otherwise the second time, are refused
+func Test_Parse_RefusesSubsystemsWithoutAFolder(t *testing.T) {
+
+	_, err := Parse([]byte(`
+organization: treporting
+rproject:
+  name: product
+  repositories:
+    - name: specs-and-deploy-product
+      head:
+        - {key: r5, name: SR, prefix: SR}
+lproject:
+  - name: reporter
+    repository: trace
+    head:
+      - {key: r5, name: SwRS, prefix: SR}
+  - name: viewer
+    repository: trace
+    head:
+      - {key: r5tc, name: SwVal}
+`))
+	if err == nil {
+		t.Fatal("accepted")
+	}
+	for _, want := range []string{`lproject "reporter" shares the repository trace`,
+		`lproject "viewer" shares the repository trace`, `column "r5" named twice`} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("%v does not say %q", err, want)
+		}
+	}
+}
