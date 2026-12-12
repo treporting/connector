@@ -15,6 +15,6 @@ requirements:
   - ARC_80@4.1.1
   priority: 'medium'
   safety: ''
-  status: draft
+  status: approved
   verification_method:
   - test
