@@ -1,0 +1,174 @@
+package svn
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/treporting/connector"
+)
+
+// the answers of mod_dav_svn, as a server gave them, for a repository whose
+// trunk was read at revision 1234 and moved away later
+const (
+	trunkAlone = `<?xml version="1.0" encoding="utf-8"?>
+<S:list-report xmlns:S="svn:" xmlns:D="DAV:">
+<S:item node-kind="dir" created-rev="1230" date="2026-12-01T10:00:00.000000Z">/trunk</S:item>
+</S:list-report>`
+	trunkAll = `<?xml version="1.0" encoding="utf-8"?>
+<S:list-report xmlns:S="svn:" xmlns:D="DAV:">
+<S:item node-kind="dir" created-rev="1230" date="2026-12-01T10:00:00.000000Z">/trunk</S:item>
+<S:item node-kind="dir" created-rev="1200" date="2026-11-20T10:00:00.000000Z">/trunk/motor</S:item>
+<S:item node-kind="file" created-rev="1200" date="2026-11-20T10:00:00.000000Z">/trunk/motor/software-requirements.yaml</S:item>
+<S:item node-kind="file" created-rev="1230" date="2026-12-01T10:00:00.000000Z">/trunk/README.md</S:item>
+</S:list-report>`
+	revision1234 = `<?xml version="1.0" encoding="utf-8"?>
+<S:log-report xmlns:S="svn:" xmlns:D="DAV:">
+<S:log-item>
+<D:version-name>1234</D:version-name>
+<S:date>2026-12-02T08:00:00.000000Z</S:date>
+<D:comment>release</D:comment>
+</S:log-item>
+</S:log-report>`
+	root = `<?xml version="1.0" encoding="utf-8"?>
+<D:multistatus xmlns:D="DAV:"><D:response><D:propstat><D:prop>
+<lp1:version-name xmlns:lp1="DAV:">1240</lp1:version-name>
+</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>`
+	rootImmediates = `<?xml version="1.0" encoding="utf-8"?>
+<S:list-report xmlns:S="svn:" xmlns:D="DAV:">
+<S:item node-kind="dir" created-rev="1240" date="2026-12-03T08:00:00.000000Z">/</S:item>
+<S:item node-kind="dir" created-rev="1240" date="2026-12-03T08:00:00.000000Z">/L050.1</S:item>
+<S:item node-kind="dir" created-rev="1236" date="2026-12-02T09:00:00.000000Z">/L050.0</S:item>
+<S:item node-kind="file" created-rev="1236" date="2026-12-02T09:00:00.000000Z">/README.md</S:item>
+</S:list-report>`
+)
+
+// server answers by method, path and the depth or kind of report asked, and
+// keeps what it was asked; anything else is a 404 of the server.
+func server(t *testing.T) (connector.Connector, *[]string) {
+	t.Helper()
+
+	var asked []string
+	answers := map[string]string{
+		"REPORT /repos/motor/!svn/rvr/1234/trunk empty":                          trunkAlone,
+		"REPORT /repos/motor/!svn/rvr/1234/trunk infinity":                       trunkAll,
+		"REPORT /repos/motor/ log":                                               revision1234,
+		"PROPFIND /repos/motor/ ":                                                root,
+		"REPORT /repos/motor/!svn/rvr/1240/ immediates":                          rootImmediates,
+		"GET /repos/motor/!svn/rvr/1234/trunk/motor/software-requirements.yaml ": "requirements: []\r\n",
+	}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		kind := ""
+		for _, each := range []string{"empty", "immediates", "infinity"} {
+			if strings.Contains(string(body), "<S:depth>"+each+"</S:depth>") {
+				kind = each
+			}
+		}
+		if strings.Contains(string(body), "log-report") {
+			kind = "log"
+		}
+		key := r.Method + " " + r.URL.Path + " " + kind
+		asked = append(asked, key)
+		if answer, there := answers[key]; there {
+			_, _ = w.Write([]byte(answer))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte("<html><body>Not Found</body></html>"))
+	}))
+	t.Cleanup(s.Close)
+	conn, err := New(s.URL+"/repos/motor", connector.Access{User: "u", Token: "p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return conn, &asked
+}
+
+// trunk@1234: the folder trunk below the url, at revision 1234, though it is
+// gone at the latest; each file with its path below trunk, the revision that
+// last changed it, and its content at 1234.
+//
+// @verifies SR_26@1.1.1, SR_8@1.1.1, SR_11@1.1.1, SR_18@1.1.1
+func Test_At_TheFolderAtTheRevisionNamed(t *testing.T) {
+
+	conn, _ := server(t)
+	label, err := conn.At("L050.0", "trunk", "1234")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if label.Name != "L050.0" || label.ID != "1234" || label.Folder != "trunk" || label.Date.Format("2006-01-02") != "2026-12-02" {
+		t.Errorf("label %+v", label)
+	}
+	var files []connector.File
+	if err := conn.Walk(label, func(f connector.File) error { files = append(files, f); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	want := []connector.File{
+		{Path: "/tag/L050.0/motor/software-requirements.yaml", InRepository: "trunk/motor/software-requirements.yaml", Ref: "1200"},
+		{Path: "/tag/L050.0/README.md", InRepository: "trunk/README.md", Ref: "1230"},
+	}
+	if !slices.Equal(files, want) {
+		t.Errorf("files\n%v\nwant\n%v", files, want)
+	}
+	content, err := conn.Content(label, files[0])
+	if err != nil || string(content) != "requirements: []\r\n" {
+		t.Errorf("content %q, %v: want it byte for byte", content, err)
+	}
+	if revision, _ := conn.Revision(label, files[0]); revision != "1200" {
+		t.Errorf("revision %s, want 1200", revision)
+	}
+	if !strings.HasPrefix(conn.Name(), "SVN/127.0.0.1:") || !strings.HasSuffix(conn.Name(), "/repos/motor") {
+		t.Errorf("name %s", conn.Name())
+	}
+}
+
+// a folder the repository does not hold at the revision named: an error
+// with the url and the revision; a revision that is no number: an error
+// before the system is asked.
+//
+// @verifies SR_6@1.1.1
+func Test_At_AFolderNotHeld(t *testing.T) {
+
+	conn, asked := server(t)
+	_, err := conn.At("L050.0", "branches/x", "1234")
+	if err == nil || !strings.Contains(err.Error(), "/repos/motor/%21svn/rvr/1234/branches/x") || !strings.Contains(err.Error(), "404") {
+		t.Errorf("%v, want the url, the revision and the status", err)
+	}
+	*asked = nil
+	if _, err := conn.At("L050.0", "trunk", "HEAD"); err == nil || len(*asked) != 0 {
+		t.Errorf("%v, asked %v: want an error before asking", err, *asked)
+	}
+}
+
+// a library named alone is the folder of its name below the url, at the
+// revision that last changed it; oldest first.
+//
+// @verifies SR_27@1.1.1
+func Test_Labels_TheFoldersBelowTheUrl(t *testing.T) {
+
+	conn, _ := server(t)
+	labels, err := conn.Labels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, label := range labels {
+		got = append(got, label.Name+"@"+label.ID+" "+label.Folder)
+	}
+	if !slices.Equal(got, []string{"L050.0@1236 L050.0", "L050.1@1240 L050.1"}) {
+		t.Errorf("labels %v", got)
+	}
+}
+
+// @verifies SR_28@1.1.1
+func Test_New_AUrlOfNoRepository(t *testing.T) {
+	for _, address := range []string{"svn.example.com/repos/motor", "file:///repos/motor", "https://"} {
+		if _, err := New(address, connector.Access{}); err == nil {
+			t.Errorf("%s was taken", address)
+		}
+	}
+}
