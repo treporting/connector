@@ -4,8 +4,10 @@ The connectors of treporting, the product: one per system, each a folder of this
 `github` for connector-github, with its software requirements, its tests and its code. A connector
 lists and fetches what its system holds and counts it by a query of its own (ARC_6). Beside them,
 `reporter` holds reporter-connector (ARC_295), which answers what a source system holds through its
-connector, and `viewer` viewer-connector (ARC_294), which shows it. It is written
-for whoever specifies, reviews or builds a connector, and for the auditor who looks for the
+connector, and `viewer` viewer-connector (ARC_294), which shows it. `configuration` holds
+connector-configuration (ARC_326), which reads the configuration of the customer from its file, and
+`process` connector-process (ARC_327), which starts a package as a program of its own and speaks
+with it; extractor-trace and every package import both. It is written for whoever specifies, reviews or builds a connector, and for the auditor who looks for the
 evidence.
 
 | File | What |

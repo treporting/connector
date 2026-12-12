@@ -1,0 +1,20 @@
+# Software requirements of connector-process (ARC_327), r5: from the requirements of the
+# architecture on connector/process. What explains them is in software-requirements.md.
+# Format: formats.md of specs-and-deploy-process
+schema: schemas/software-requirements.schema.json
+type: requirements
+level: r5
+documents: [process/requirements/software-requirements.md]
+requirements:
+- object_key: SR_1
+  object_version: '1.1.1'
+  component: packages
+  object_text: start a package for each kind of content as a program of its own, and hand it the
+    configuration
+  source_ids:
+  - ARC_80@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
