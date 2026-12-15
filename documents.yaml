@@ -66,3 +66,9 @@ documents:
   object_hash: '149036e'
   status: approved
   verification_method: [review]
+- name: sbom/sbom.md
+  type: document
+  object_version: '1.1.1'
+  object_hash: '84557bf'
+  status: completed
+  verification_method: [generated]
