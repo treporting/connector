@@ -94,3 +94,58 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_9
+  object_version: '1.1.1'
+  component: systems
+  object_text: add a source system with its kind, its address and its access
+  source_ids:
+  - ARC_330@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_10
+  object_version: '1.1.1'
+  component: systems
+  object_text: answer the source systems, each with its kind and its address, never with its password
+  source_ids:
+  - ARC_330@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_11
+  object_version: '1.1.1'
+  component: systems
+  object_text: remove a source system named
+  source_ids:
+  - ARC_330@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_12
+  object_version: '1.1.1'
+  component: systems
+  object_text: answer whether a source system can be reached with the address and access a request names, and why not where it cannot
+  source_ids:
+  - ARC_330@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_13
+  object_version: '1.1.1'
+  component: systems
+  object_text: keep the access of the source systems encrypted where they are kept
+  source_ids:
+  - ARC_330@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
