@@ -102,7 +102,7 @@ requirements:
   - ARC_330@1.1.1
   priority: 'medium'
   safety: ''
-  status: draft
+  status: approved
   verification_method:
   - test
 - object_key: SR_10
@@ -113,7 +113,7 @@ requirements:
   - ARC_330@1.1.1
   priority: 'medium'
   safety: ''
-  status: draft
+  status: approved
   verification_method:
   - test
 - object_key: SR_11
@@ -124,7 +124,7 @@ requirements:
   - ARC_330@1.1.1
   priority: 'medium'
   safety: ''
-  status: draft
+  status: approved
   verification_method:
   - test
 - object_key: SR_12
@@ -135,7 +135,7 @@ requirements:
   - ARC_330@1.1.1
   priority: 'medium'
   safety: ''
-  status: draft
+  status: approved
   verification_method:
   - test
 - object_key: SR_13
@@ -146,6 +146,6 @@ requirements:
   - ARC_330@1.1.1
   priority: 'medium'
   safety: ''
-  status: draft
+  status: approved
   verification_method:
   - test
