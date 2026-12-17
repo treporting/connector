@@ -92,3 +92,32 @@ testcases:
   status: draft
   verification_method:
   - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a folder with no revision in the span asked: no revisions, and no error'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_20@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a server that answers the revisions with what is no XML, or an end of the span that
+    is no number: an error, and no revisions'
+  design_technique: error guessing
+  target_ids:
+  - SR_20@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'an address that is no http or https url of a repository, e.g. one without a scheme,
+    a file url or https:// alone: it does not connect, and says so'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_28@2.1.1
+  status: draft
+  verification_method:
+  - review
