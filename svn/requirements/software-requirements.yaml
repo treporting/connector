@@ -233,10 +233,10 @@ requirements:
   verification_method:
   - test
 - object_key: SR_20
-  object_version: '1.1.1'
+  object_version: '2.1.1'
   component: content
-  object_text: list the revisions of a folder, each with its number, its author, its date and the
-    paths it changed
+  object_text: list the revisions that changed a folder, the newest first and at most as many as
+    are asked for, each with its number, its author, its date and the paths it changed
   source_ids:
   - ARC_300@2.1.1
   priority: 'medium'
@@ -326,12 +326,23 @@ requirements:
   verification_method:
   - test
 - object_key: SR_28
-  object_version: '1.1.1'
+  object_version: '2.1.1'
   component: access
-  object_text: connect to the repository at the url of its root, over http or https, with the user
-    and the password of the access it is given
+  object_text: connect to the repository at the url it is given, its root or a folder below it,
+    over http or https, with the user and the password of the access it is given
   source_ids:
   - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_29
+  object_version: '1.1.1'
+  component: content
+  object_text: give of the url it connects to its path from the root of the repository
+  source_ids:
+  - ARC_298@4.1.1
   priority: 'medium'
   safety: ''
   status: approved

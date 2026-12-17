@@ -48,8 +48,8 @@ documents:
 - name: svn/requirements/software-requirements.md
   type: explanation
   level: r5
-  object_version: '3.1.1'
-  object_hash: '5c228a6'
+  object_version: '4.1.1'
+  object_hash: '7ce883b'
   status: approved
   verification_method: [review]
 - name: jfrog/requirements/software-requirements.md
