@@ -50,7 +50,7 @@ documents:
   level: r5
   object_version: '4.1.1'
   object_hash: '7ce883b'
-  status: draft
+  status: approved
   verification_method: [review]
 - name: jfrog/requirements/software-requirements.md
   type: explanation
