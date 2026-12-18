@@ -1,0 +1,48 @@
+{
+  "name": "viewer-connector",
+  "version": "1.0.0",
+  "description": "the viewer of the source systems connector reaches",
+  "main": "index.js",
+  "scripts": {
+    "dev": "webpack-dev-server",
+    "build": "webpack --mode production",
+    "test": "vitest run"
+  },
+  "author": "treporting",
+  "license": "ISC",
+  "devDependencies": {
+    "eslint": "9.39.0",
+    "eslint-plugin-react": "7.37.5",
+    "globals": "16.5.0",
+    "@testing-library/react": "16.3.0",
+    "jsdom": "27.0.0",
+    "vitest": "5.0.3",
+    "@vitest/coverage-v8": "5.0.3",
+    "@babel/core": "^7.22.15",
+    "@babel/preset-env": "^7.23.3",
+    "@babel/preset-react": "^7.23.3",
+    "babel-loader": "^9.1.3",
+    "css-loader": "^6.8.1",
+    "html-webpack-plugin": "^5.5.3",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "style-loader": "^3.3.3",
+    "webpack": "^5.88.2",
+    "webpack-cli": "^5.1.4",
+    "webpack-dev-server": "^6.0.0"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.1",
+    "bootstrap-switch-button-react": "^1.2.0",
+    "multiselect-react-dropdown": "^2.0.25",
+    "openpgp": "^5.0.0-1",
+    "react-bootstrap": "^2.8.0",
+    "react-card-flip": "^1.2.0",
+    "react-contexify": "^6.0.0",
+    "react-data-grid": "7.0.0-beta.47",
+    "react-icons": "^4.10.1",
+    "react-query": "^3.39.3",
+    "react-sidebar": "^3.0.2",
+    "styled-components": "^6.0.7"
+  }
+}

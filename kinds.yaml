@@ -6,10 +6,14 @@ whitelist:
 - '*.go'
 - '*.js'
 - '*.jsx'
+- '*.mjs'
 - '*.ts'
 - '*.tsx'
 - '*.sh'
 - Dockerfile
+- '*.conf'
+- '*.html'
+- '*.css'
 - '*.yml'
 - '*.yaml'
 blacklist:
@@ -25,3 +29,4 @@ blacklist:
 - go.mod
 - go.sum
 - .gitignore
+- .dockerignore

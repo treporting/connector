@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>connector</title>
+<style>
+	/*	the landing page of this viewer, drawn as viewer-trace draws its own
+
+		The same ground, the same type and the same big line with a word that
+		changes; where that page shows the marks a trace is made of, this one
+		shows the source systems it reads, each a way into its page. The
+		logos are those of the systems themselves, as Simple Icons has them
+		(CC0, in react-icons/si), each in its own colour. */
+	:root {
+		--ground: #14407F;
+		--blue: #1A4FA3;
+		--ink: #16181D;
+		--muted: #4A5160;
+		--line: #DCE0E8;
+		--paper: #FFFFFF;
+		--soft: #F5F6F8;
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, sans-serif;
+		color: var(--ink);
+		background: var(--paper);
+		line-height: 1.6;
+	}
+	a { color: inherit; }
+	.wrap { max-width: 56rem; margin: 0 auto; padding: 0 1.5rem; }
+
+	/* the bar */
+	header { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+	header .wrap {
+		display: flex; align-items: center; justify-content: space-between;
+		height: 4rem;
+	}
+	.brand { font-weight: 700; letter-spacing: -0.01em; }
+	.top { background: var(--ground); color: #fff; }
+	.top a { text-decoration: none; }
+	.top .quiet { color: #C9D4E8; font-size: 0.95rem; }
+
+	/* the hero */
+	.hero .wrap { padding-top: 4.5rem; padding-bottom: 5rem; }
+	h1 {
+		margin: 0 0 1.25rem;
+		font-size: clamp(2.2rem, 6vw, 3.4rem);
+		line-height: 1.1;
+		letter-spacing: -0.025em;
+		font-weight: 800;
+	}
+	.sub {
+		margin: 0 0 1.75rem;
+		font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+		color: #C9D4E8;
+		max-width: 48ch;
+	}
+
+	/*	the second big line, which ends on the name that changes
+
+		A list walking past a window one line high, as on the page of
+		viewer-trace: four items for three names, the first again at the end,
+		so the loop has no visible jump. The slot is as wide as the widest
+		name and stands at the end of the line, where the gap a shorter name
+		leaves is before nothing. */
+	.lead {
+		margin: 0 0 2.5rem;
+		color: #fff;
+		font-size: clamp(2.2rem, 6vw, 3.4rem);
+		line-height: 1.1;
+		letter-spacing: -0.025em;
+		font-weight: 800;
+	}
+	.rotate {
+		display: inline-block;
+		height: 1.08em;
+		overflow: hidden;
+		vertical-align: bottom;
+		text-align: left;
+	}
+	.rotate .roll {
+		display: block;
+		width: max-content;
+		animation: roll 7.875s infinite;
+	}
+	.rotate .roll span { display: block; height: 1.08em; line-height: 1.08em; overflow: hidden; margin-bottom: 0.5em; }
+	.reads {
+		position: absolute;
+		width: 1px; height: 1px;
+		margin: -1px; padding: 0; border: 0;
+		clip-path: inset(50%);
+		overflow: hidden;
+	}
+	@keyframes roll {
+		0.00%, 28.00%  { transform: translateY(-0.00em); }
+		33.33%, 61.33%  { transform: translateY(-1.58em); }
+		66.67%, 94.67%  { transform: translateY(-3.16em); }
+		100%       { transform: translateY(-4.74em); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rotate .roll { animation: none; }
+	}
+
+	.actions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+	.button {
+		display: inline-block;
+		padding: 0.8rem 1.6rem;
+		border-radius: 0.4rem;
+		font-weight: 600;
+		text-decoration: none;
+		border: 1px solid transparent;
+	}
+	.primary { background: #fff; color: var(--ground); }
+	.primary:hover { background: #E8EDF6; }
+	.ghost { border-color: rgba(255, 255, 255, 0.45); color: #fff; }
+	.ghost:hover { border-color: #fff; background: rgba(255, 255, 255, 0.08); }
+
+	/*	the source systems, each a card that opens its page
+
+		Three columns, two on a narrow screen, one on a phone. The page of a
+		system lists what one system of that kind holds, and which one it is
+		comes from the systems table: opened from here, it asks for none and
+		shows nothing until a system is chosen there. */
+	.sources { background: var(--soft); border-bottom: 1px solid var(--line); }
+	.sources .wrap { padding: 3.5rem 1.5rem; }
+	h2 {
+		margin: 0 0 1.75rem;
+		font-size: 1.05rem;
+		text-transform: uppercase;
+		letter-spacing: 0.09em;
+		color: var(--muted);
+		font-weight: 700;
+	}
+	.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+	@media (max-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+	@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+	.card {
+		display: flex; gap: 0.9rem; align-items: flex-start;
+		padding: 1.1rem 1.1rem 1.2rem;
+		background: var(--paper);
+		border: 1px solid var(--line);
+		border-radius: 0.6rem;
+		text-decoration: none;
+		transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+	}
+	.card:hover, .card:focus-visible {
+		border-color: var(--blue);
+		box-shadow: 0 6px 18px rgba(20, 64, 127, 0.12);
+		transform: translateY(-2px);
+	}
+	@media (prefers-reduced-motion: reduce) { .card, .card:hover { transition: none; transform: none; } }
+	.logo { width: 3rem; height: 3rem; flex: none; display: block; }
+	.card .name { font-weight: 700; font-size: 1.08rem; }
+	.card .note { color: var(--muted); font-size: 0.93rem; line-height: 1.45; }
+
+	/* what it does */
+	.what .wrap { padding: 4rem 1.5rem; }
+	.lines { margin: 0; padding: 0; list-style: none; max-width: 60ch; }
+	.lines li {
+		padding: 0.85rem 0 0.85rem 1.6rem;
+		border-top: 1px solid var(--line);
+		position: relative;
+		font-size: 1.08rem;
+	}
+	.lines li:last-child { border-bottom: 1px solid var(--line); }
+	.lines li::before {
+		content: "";
+		position: absolute; left: 0; top: 1.55rem;
+		width: 0.5rem; height: 0.5rem; border-radius: 0.15rem;
+		background: var(--blue);
+	}
+
+	footer { border-top: 1px solid var(--line); background: var(--soft); }
+	footer .wrap {
+		display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem;
+		justify-content: space-between;
+		padding: 1.25rem 1.5rem;
+		color: var(--muted); font-size: 0.9rem;
+	}
+	footer nav a { margin-left: 1.25rem; }
+	footer nav a:first-child { margin-left: 0; }
+</style>
+</head>
+<body>
+
+<div class="top">
+	<header>
+		<div class="wrap">
+			<span class="brand">connector</span>
+			<span class="quiet">traceability reporting</span>
+		</div>
+	</header>
+
+	<section class="hero">
+		<div class="wrap">
+			<h1>See what your source systems hold.</h1>
+			<p class="sub">
+				A trace is built from what lies in other tools: code, tickets,
+				pages and the builds they deliver. Connect each system once,
+				then look into it as it answers - before anything is imported.
+			</p>
+			<h3 class="lead">Read from
+				<span class="rotate">
+					<span class="reads">GitHub</span>
+					<span class="roll" aria-hidden="true">
+						<span>GitHub</span>
+						<span>Subversion</span>
+						<span>JFrog</span>
+						<span>GitHub</span>
+					</span>
+				</span></h3>
+			<div class="actions">
+				<a class="button primary" href="./app-connector-settings.html">Configure the systems</a>
+				<a class="button ghost" href="#sources">See the source systems</a>
+			</div>
+		</div>
+	</section>
+</div>
+
+<section class="sources" id="sources">
+	<div class="wrap">
+		<h2>Source systems</h2>
+		<div class="grid">
+			<a class="card" href="./app-connector-github.html">
+				<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="GitHub">
+					<rect width="48" height="48" rx="10.5" fill="#181717"/>
+					<g transform="translate(11 11) scale(1.0833)"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#FFFFFF"/></g>
+				</svg>
+				<div><div class="name">GitHub</div><div class="note">organizations, repositories, branches, tags, commits and files</div></div>
+			</a>
+			<a class="card" href="./app-connector-svn.html">
+				<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Subversion">
+					<rect width="48" height="48" rx="10.5" fill="#809CC9"/>
+					<g transform="translate(11 11) scale(1.0833)"><path d="M24 20.753v-6.306c-3.285 1.296-7.362 2.556-12.23 3.786-4.534 1.145-8.458 1.97-11.77 2.475v.045h24zM0 14.078v5.133c3.738-.55 7.116-1.206 10.13-1.967 2.962-.748 5.245-1.475 6.847-2.18 1.602-.703 2.34-1.297 2.22-1.78-.107-.42-.846-.635-2.217-.645-.703.01-1.67.06-2.904.15-1.236.09-2.774.234-4.61.426-2.85.304-5.216.537-7.1.694-.896.075-1.685.132-2.366.17zm1.035 2.95c.06 0 .114.025.16.07.046.046.07.103.07.166 0 .066-.024.12-.07.168-.047.045-.104.066-.164.066-.032 0-.064-.006-.092-.018-.03-.012-.054-.03-.075-.05-.023-.014-.04-.044-.05-.074 0-.015-.016-.045-.016-.09 0-.06.03-.12.075-.165s.105-.06.18-.06zm.81 0c.063 0 .117.025.165.07.045.046.066.103.066.166 0 .066-.022.12-.067.168-.06.045-.106.066-.18.066-.03 0-.06-.006-.09-.018s-.06-.03-.076-.05c-.03-.014-.045-.044-.06-.074-.015-.015-.015-.045-.015-.09 0-.06.014-.12.06-.165s.104-.06.164-.06zm-.81-1.51c.06 0 .114.022.16.07.046.045.07.1.07.165 0 .064-.024.12-.07.165s-.1.07-.164.07c-.065 0-.122-.024-.167-.07-.045-.045-.07-.102-.07-.165 0-.067.016-.123.06-.168s.106-.068.166-.068zm.81 0c.063 0 .117.022.165.07.045.045.066.1.066.165 0 .064-.022.12-.067.165-.06.045-.106.07-.18.07s-.12-.024-.166-.07c-.045-.045-.075-.102-.075-.165 0-.067.014-.123.06-.168s.104-.068.164-.068zM24 4.597V9.41c-1.635.1-3.68.277-6.138.534-2.49.27-4.52.48-6.093.615-1.576.15-2.713.226-3.41.24-1.363.03-2.09-.15-2.195-.554-.105-.45.705-1.05 2.445-1.77 1.74-.735 4.05-1.47 6.9-2.19 2.505-.63 5.34-1.185 8.49-1.65zm-.855-1.35c-3.255.605-6.627 1.35-10.114 2.23C7.587 6.852 3.244 8.22 0 9.573V3.248h23.146z" fill="#FFFFFF"/></g>
+				</svg>
+				<div><div class="name">Subversion</div><div class="note">the entries of a folder and its revisions</div></div>
+			</a>
+			<a class="card" href="./app-connector-jfrog.html">
+				<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="JFrog">
+					<rect width="48" height="48" rx="10.5" fill="#40BE46"/>
+					<g transform="translate(11 11) scale(1.0833)"><path d="M10.655 15.631l-1.268.353c.11.32.2.893.2 1.665v3.795h1.421v-4.015c.265-.32.552-.474.86-.474.156 0 .277.033.409.11l.386-1.312a1.05 1.05 0 00-.53-.122 1.22 1.22 0 00-.463.09c-.265.131-.596.43-.805.715 0-.32-.077-.573-.21-.805zM5.76 13.757h-.154v7.676h1.477v-3.398h1.864v-1.268H7.082v-1.764H9.41l.088-.673c-1.4-.1-2.668-.32-3.738-.573zm-3.452 8.7l.684.796c.662-.265 1.49-.86 1.71-1.81.077-.308.1-.506.1-1.51v-6.165H3.308v6.33c0 .828-.032 1.136-.142 1.423-.144.32-.486.695-.86.938zm13.422-3.892c0 1.346-.264 1.92-.871 1.92a.782.782 0 01-.717-.464c-.11-.286-.176-.773-.176-1.434 0-.563.055-.96.143-1.268.11-.353.386-.574.728-.574.254 0 .474.11.606.298.199.265.287.76.287 1.522zm.87 2.206c.465-.551.674-1.225.674-2.195 0-.916-.187-1.544-.617-2.073-.464-.574-1.06-.85-1.831-.85-1.456 0-2.426 1.18-2.426 2.967 0 1.787.96 2.934 2.426 2.934.827.01 1.367-.297 1.775-.783zm4.038-3.177c0 .52-.31.805-.86.805-.497 0-.828-.23-.828-.805 0-.529.31-.838.838-.838.53 0 .85.31.85.838zm2.503-1.213l-.585-.937c-.33.31-.727.485-1.113.485-.177 0-.276-.022-.662-.12a3.282 3.282 0 00-.97-.145c-1.38 0-2.272.75-2.272 1.92 0 .837.375 1.367 1.158 1.576-.32.077-.662.243-.816.43a.79.79 0 00-.166.52c0 .176.044.33.11.463a.68.68 0 00.31.275c.253.1.66.166 1.29.177.33 0 .529.01.595.01.386.023.584.09.739.166.143.089.253.287.253.508 0 .22-.132.44-.341.573-.188.132-.497.188-.894.188-.65 0-1.014-.243-1.014-.695 0-.2.022-.243.066-.364h-1.301c-.055.11-.122.265-.122.573 0 .386.144.717.442 1.004.485.474 1.279.606 2.04.606.838 0 1.654-.198 2.128-.727.298-.331.43-.695.43-1.17 0-.507-.143-.893-.463-1.212-.375-.364-.805-.497-1.632-.508l-.761-.01c-.143 0-.232-.056-.232-.133 0-.154.199-.288.563-.464.11.01.143.01.21.01 1.146 0 1.984-.705 1.984-1.686 0-.375-.11-.662-.32-.927.177.022.232.033.364.033.375 0 .673-.12.982-.419zM5.384 7.085c-1.764.43-2.966 1.279-2.966 2.25 0 .606.463 1.157 1.224 1.587a2.155 2.155 0 01-.353-1.157c.01-1.004.794-1.941 2.095-2.68zM24 10.889c0-.64-.397-1.224-1.059-1.709.055.2.1.397.1.596 0 1.82-2.548 3.385-6.165 4.036.408.044.827.066 1.268.066 3.23-.01 5.856-1.345 5.856-2.989zm-2.084-.992c0-.673-.574-1.29-1.555-1.798.23.276.353.574.353.883 0 1.62-3.44 2.933-7.698 2.933-4.246 0-7.698-1.312-7.698-2.933 0-.21.055-.408.165-.596-.683.452-1.07.97-1.07 1.522 0 1.753 3.916 3.176 8.747 3.176 4.83 0 8.756-1.445 8.756-3.187zM18.1 9.81c-1.786 1.147-7.279 1.588-9.639.11-1.853-1.158-1.213-3-6.518-7.036-.694-.53.133-1.092.651-.728.518.364.044.453 1.092 1.5 2.117 2.118 2.095.21 2.426.938.706 1.51 2.25 3.032 2.25 3.032 1.555 1.015 2.79 1.235 5.084-.32 1.456-.981.86 1.566 4.423-.275 1.3-.673 1.246-.22 2.569-2.063.55-.76 1.6.585.408.772-.474.078-1.28.596-1.621 1.412-.496 1.224-.287 2.128-1.125 2.658zM8.196 6.7c-.44-.199-.904-.95-1.08-1.246.496-.486.297-1.29.01-1.732-.275-.44-.617-.32-.98-.727-.376-.41.142-1.467.617-.651 1.775 3.055 2.944 1.786 4.39 1.599 1.39-.177 2.624.584 3-1.566.065-.353.407-.43.44.143.033.585.254 1.996 1.015 2.173.76.187 1.378-.177 1.555-.375.176-.2.275-.177.353.33.077.497.275 1.192 1.345.42 2.195-1.566 1.566-2.173 2.426-2.58.485-.232 1.257.518.144 1.08-1.588.805-1.754 1.797-2.757 2.426-1.688 1.059-1.17.044-3.882-.342-1.048-.143-1.38 1.015-2.195.684-1.864-.772-3.177-.618-4.4.364zm5.879-5.657c.066.463.143.452.309.485.165.044.375-.22.375-.463.01-.254-.11-.408-.353-.397-.254.01-.342.132-.331.375zm8.16.827c.2.187.728.066.85-.078.32-.352.33-.562.165-.805-.165-.231-.507-.198-.85.056-.341.253-.275.727-.164.827zm-.143 2.338c-.165.22-.176.386-.055.507.132.132.397.242.585.1.187-.155.187-.376.033-.563-.166-.2-.386-.2-.563-.044zM5.352 1.45c.253.077.374.32.584.044.11-.133.12-.32-.023-.52-.088-.12-.507-.21-.683-.032-.177.177-.01.464.121.508zM.178 1.295c.463.287.76.717 1.114.33.121-.131.264-.363.01-.826C1.117.457.511.325.301.457c-.22.12-.485.618-.121.838zM4.447 3.49c.143.154.397.143.551.055.144-.088.121-.32-.022-.518-.088-.122-.353-.188-.53 0-.176.187-.098.352 0 .463z" fill="#FFFFFF"/></g>
+				</svg>
+				<div><div class="name">JFrog</div><div class="note">repositories and the folders and files in them</div></div>
+			</a>
+		</div>
+	</div>
+</section>
+
+<section class="what">
+	<div class="wrap">
+		<h2>What it does</h2>
+		<ul class="lines">
+			<li>Checks that a system can be reached with the address and access entered, before it is added.</li>
+			<li>Keeps the access of every system encrypted, on its way and where it is kept.</li>
+			<li>Lists what a system holds, tab by tab, as the system answers.</li>
+			<li>Narrows every table by a filter in each of its columns.</li>
+			<li>Says in a band which system a page reads, and what its filters are set to.</li>
+		</ul>
+	</div>
+</section>
+
+<footer>
+	<div class="wrap">
+		<span>connector - traceability reporting</span>
+		<nav>
+			<a href="./app-connector-settings.html">Systems</a>
+		</nav>
+	</div>
+</footer>
+
+</body>
+</html>

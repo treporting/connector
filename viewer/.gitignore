@@ -1,0 +1,17 @@
+# the packages npm ci installs from package-lock.json
+node_modules/
+
+# the coverage of the tests
+coverage
+
+# not dist as a whole: index.html is a source, and the Dockerfile copies it
+# in before it builds. webpack writes its result into the same folder, and
+# that part does not belong here.
+dist/*.js
+dist/*.js.map
+dist/*.LICENSE.txt
+dist/app-*.html
+
+# macOS, next to the sources
+.DS_Store
+._*
