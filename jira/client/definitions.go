@@ -46,6 +46,17 @@ type IssueVersion struct {
 	ReleaseDate string `json:"releaseDate"`
 }
 
+// IssueComponent is a component of a project: its id, its name, its
+// description, whether it is archived - a Data Center names it, Jira Cloud
+// does not - and its assignee, where it has one of its own.
+type IssueComponent struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Archived    bool   `json:"archived"`
+	Assignee    *User  `json:"assignee,omitempty"`
+}
+
 // Issue is an issue with its key, its type, its summary and the date of its
 // last change.
 type Issue struct {

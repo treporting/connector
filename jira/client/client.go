@@ -46,6 +46,10 @@ type Jira struct {
 	Client  *http.Client
 	Auth    *Auth
 	Verbose bool
+	// LastError is the last request that failed, and why: its url, and the
+	// status and the first 200 characters of the answer, or what the network
+	// said; nil where none failed.
+	LastError error
 	// Jira Cloud, REST API 3; otherwise a Data Center, REST API 2
 	Cloud bool
 }
@@ -101,11 +105,21 @@ func (c *Jira) api(path string) string {
 	return c.BaseUrl + c.ApiPath + path
 }
 
+// failed keeps why a request failed as the last error, prints it, and
+// answers nothing.
+//
+// @implements SR_3@1.1.1
+func (c *Jira) failed(err error) []byte {
+	c.LastError = err
+	fmt.Println(". error: " + err.Error())
+	return nil
+}
+
 // buildAndExecRequest sends a request with the login, and answers its body;
 // nil where it failed or the system answered with an error, the reason
 // printed.
 //
-// @implements SR_1@1.1.1, SR_2@1.1.1
+// @implements SR_1@1.1.1, SR_2@1.1.1, SR_3@1.1.1
 func (c *Jira) buildAndExecRequest(method string, url string, accept string) []byte {
 	if c.Verbose {
 		fmt.Println(". jira.buildAndExecRequest .. url = " + url)
@@ -113,9 +127,7 @@ func (c *Jira) buildAndExecRequest(method string, url string, accept string) []b
 
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
-		fmt.Println("error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return c.failed(fmt.Errorf("%s: %w", url, err))
 	}
 	//	no access, no login: an empty one is refused where reading is open
 	switch {
@@ -129,20 +141,21 @@ func (c *Jira) buildAndExecRequest(method string, url string, accept string) []b
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return c.failed(fmt.Errorf("%s: %w", url, err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	contents, err := io.ReadAll(resp.Body)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		fmt.Println(". error: on url = " + url + " .. " + resp.Status)
-		return nil
+		//	the first 200 characters, not bytes: a cut in a character would
+		//	leave half of it
+		detail := string(contents)
+		if runes := []rune(detail); len(runes) > 200 {
+			detail = string(runes[:200]) + " .."
+		}
+		return c.failed(fmt.Errorf("%s answered %s: %s", url, resp.Status, detail))
 	}
 	return contents
 }
@@ -154,7 +167,7 @@ func (c *Jira) get(url string, answer any) bool {
 		return false
 	}
 	if err := json.Unmarshal(contents, answer); err != nil {
-		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
+		c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
 		return false
 	}
 	return true
@@ -206,9 +219,11 @@ func (c *Jira) GetServerInfo() JiraServerInfo {
 		return info
 	}
 	if err := xml.Unmarshal(contents, &info); err != nil {
-		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
+		c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
 		return info
 	}
+	//	the server info failed, the manifest answered: no failure is left
+	c.LastError = nil
 	info.Status = "ok"
 	info.BaseUrl = c.BaseUrl
 	return info
@@ -242,6 +257,17 @@ func (c *Jira) GetVersions(projectKey string) []IssueVersion {
 		return a < b
 	})
 	return versions
+}
+
+// GetComponents lists the components of a project, each with its id, its
+// name, its description, whether it is archived where Jira names it, and its
+// assignee; in one answer, on both.
+//
+// @implements SR_18@1.1.1
+func (c *Jira) GetComponents(projectKey string) []IssueComponent {
+	var components []IssueComponent
+	c.get(c.api("/project/"+url.PathEscape(projectKey)+"/components"), &components)
+	return components
 }
 
 // GetIssues lists the issues of a project, every page, each with its key, its

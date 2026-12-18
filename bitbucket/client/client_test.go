@@ -331,3 +331,32 @@ func Test_NoAccessNoLogin(t *testing.T) {
 		t.Errorf("asked %v: want no login", s.asked)
 	}
 }
+
+// A request the system answers with an error is said with its url, its
+// status and the first 200 characters of the answer; a system that cannot be
+// reached with what the network said.
+//
+// @verifies SR_3@1.1.1
+func Test_AnErrorIsSaid(t *testing.T) {
+
+	answer := strings.Repeat("ä", 150) + strings.Repeat("x", 100)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(answer))
+	}))
+	client := NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, false)
+	if client.LastError != nil {
+		t.Fatalf("an error before any request: %v", client.LastError)
+	}
+	client.GetProjects()
+	want := server.URL + "/rest/api/1.0/projects?limit=100&start=0 answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
+	if client.LastError == nil || client.LastError.Error() != want {
+		t.Errorf("error %v\nwant %s", client.LastError, want)
+	}
+	server.Close()
+	client = NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, false)
+	client.GetProjects()
+	if client.LastError == nil || !strings.Contains(client.LastError.Error(), strings.TrimPrefix(server.URL, "http://")) {
+		t.Errorf("a system gone: %v, want the url and what the network said", client.LastError)
+	}
+}

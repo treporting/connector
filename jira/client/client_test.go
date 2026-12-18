@@ -305,3 +305,63 @@ func Test_TheIssuesInParallel(t *testing.T) {
 		t.Errorf("cloud: %v", issues)
 	}
 }
+
+// A request the system answers with an error is said with its url, its
+// status and the first 200 characters of the answer; a system that cannot be
+// reached with what the network said.
+//
+// @verifies SR_3@1.1.1
+func Test_AnErrorIsSaid(t *testing.T) {
+
+	answer := strings.Repeat("ä", 150) + strings.Repeat("x", 100)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(answer))
+	}))
+	client := NewJiraClient(server.URL, "user", "token", false, false)
+	if client.LastError != nil {
+		t.Fatalf("an error before any request: %v", client.LastError)
+	}
+	client.GetProjects()
+	want := server.URL + "/rest/api/2/project answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
+	if client.LastError == nil || client.LastError.Error() != want {
+		t.Errorf("error %v\nwant %s", client.LastError, want)
+	}
+	server.Close()
+	client = NewJiraClient(server.URL, "user", "token", false, false)
+	client.GetProjects()
+	if client.LastError == nil || !strings.Contains(client.LastError.Error(), strings.TrimPrefix(server.URL, "http://")) {
+		t.Errorf("a system gone: %v, want the url and what the network said", client.LastError)
+	}
+}
+
+// The components of a project, each with its id, its name, its description,
+// whether it is archived - named by a Data Center, not by Jira Cloud - and its
+// assignee where it has one.
+//
+// @verifies SR_18@1.1.1
+func Test_TheComponentsOfAProject(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/project/MOT/components": `[
+			{"id": "1", "name": "brakes", "description": "the brake ECU", "archived": false, "assignee": {"name": "anna", "displayName": "Anna"}},
+			{"id": "2", "name": "legacy", "description": "", "archived": true}]`,
+		"/rest/api/3/project/MOT/components": `[
+			{"id": "1", "name": "brakes", "description": "the brake ECU", "assignee": {"accountId": "a-anna", "displayName": "Anna"}},
+			{"id": "2", "name": "legacy", "description": ""}]`,
+	})
+	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		var got []string
+		for _, component := range client.GetComponents("MOT") {
+			assignee := ""
+			if component.Assignee != nil {
+				assignee = component.Assignee.DisplayName
+			}
+			got = append(got, component.ID+" "+component.Name+" "+component.Description+" "+strconv.FormatBool(component.Archived)+" "+assignee)
+		}
+		want := map[string]string{"dc": "1 brakes the brake ECU false Anna, 2 legacy  true ", "cloud": "1 brakes the brake ECU false Anna, 2 legacy  false "}[kind]
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%s: %q\nwant %q", kind, strings.Join(got, ", "), want)
+		}
+	}
+}

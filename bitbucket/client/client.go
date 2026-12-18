@@ -39,6 +39,10 @@ type Bitbucket struct {
 	Client  *http.Client
 	Auth    *Auth
 	Verbose bool
+	// LastError is the last request that failed, and why: its url, and the
+	// status and the first 200 characters of the answer, or what the network
+	// said; nil where none failed.
+	LastError error
 	// Bitbucket Cloud, REST API 2.0; otherwise a Data Center, REST API 1.0
 	Cloud bool
 }
@@ -145,11 +149,21 @@ func (c *Bitbucket) keepCookies(set []*http.Cookie) {
 	}
 }
 
+// failed keeps why a request failed as the last error, prints it, and
+// answers nothing.
+//
+// @implements SR_3@1.1.1
+func (c *Bitbucket) failed(err error) []byte {
+	c.LastError = err
+	fmt.Println(". error: " + err.Error())
+	return nil
+}
+
 // buildAndExecRequest sends a request with the login and the cookies the
 // system set, and answers its body; nil where it failed or the system
 // answered with an error, the reason printed.
 //
-// @implements SR_2@1.1.1, SR_5@1.1.1
+// @implements SR_2@1.1.1, SR_5@1.1.1, SR_3@1.1.1
 func (c *Bitbucket) buildAndExecRequest(method string, url string) []byte {
 	if c.Verbose {
 		fmt.Println(". bitbucket.buildAndExecRequest .. url = " + url)
@@ -157,9 +171,7 @@ func (c *Bitbucket) buildAndExecRequest(method string, url string) []byte {
 
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
-		fmt.Println("error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return c.failed(fmt.Errorf("%s: %w", url, err))
 	}
 	for i := range c.Auth.SessionCookies {
 		req.AddCookie(c.Auth.SessionCookies[i])
@@ -173,21 +185,22 @@ func (c *Bitbucket) buildAndExecRequest(method string, url string) []byte {
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return c.failed(fmt.Errorf("%s: %w", url, err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	contents, err := io.ReadAll(resp.Body)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
 	}
 	c.keepCookies(resp.Cookies())
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		fmt.Println(". error: on url = " + url + " .. " + resp.Status)
-		return nil
+		//	the first 200 characters, not bytes: a cut in a character would
+		//	leave half of it
+		detail := string(contents)
+		if runes := []rune(detail); len(runes) > 200 {
+			detail = string(runes[:200]) + " .."
+		}
+		return c.failed(fmt.Errorf("%s answered %s: %s", url, resp.Status, detail))
 	}
 	return contents
 }
@@ -199,7 +212,7 @@ func (c *Bitbucket) get(url string, answer any) bool {
 		return false
 	}
 	if err := json.Unmarshal(contents, answer); err != nil {
-		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
+		c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
 		return false
 	}
 	return true

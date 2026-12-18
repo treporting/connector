@@ -334,3 +334,32 @@ func Test_ThePauseAtTheRateLimit(t *testing.T) {
 		}
 	}
 }
+
+// A request the system answers with an error is said with its url, its
+// status and the first 200 characters of the answer; a system that cannot be
+// reached with what the network said.
+//
+// @verifies SR_3@1.1.1
+func Test_AnErrorIsSaid(t *testing.T) {
+
+	answer := strings.Repeat("ä", 150) + strings.Repeat("x", 100)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(answer))
+	}))
+	client := NewConfluenceClient(server.URL, "user", "token", false, false)
+	if client.LastError != nil {
+		t.Fatalf("an error before any request: %v", client.LastError)
+	}
+	client.GetSpaces()
+	want := server.URL + "/rest/api/space?limit=100 answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
+	if client.LastError == nil || client.LastError.Error() != want {
+		t.Errorf("error %v\nwant %s", client.LastError, want)
+	}
+	server.Close()
+	client = NewConfluenceClient(server.URL, "user", "token", false, false)
+	client.GetSpaces()
+	if client.LastError == nil || !strings.Contains(client.LastError.Error(), strings.TrimPrefix(server.URL, "http://")) {
+		t.Errorf("a system gone: %v, want the url and what the network said", client.LastError)
+	}
+}
