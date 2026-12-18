@@ -1,0 +1,307 @@
+package client
+
+import (
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// system is a server that answers as Jira Cloud or a Jira Data Center does,
+// by path and query, and keeps what it was asked: the method, the path and
+// query, and the login.
+type system struct {
+	mutex sync.Mutex
+	asked []string
+	url   string
+}
+
+func newSystem(t *testing.T, answers map[string]string) *system {
+	t.Helper()
+
+	s := &system{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mutex.Lock()
+		s.asked = append(s.asked, r.Method+" "+r.URL.RequestURI()+" "+r.Header.Get("Authorization"))
+		s.mutex.Unlock()
+		answer, there := answers[r.URL.RequestURI()]
+		if !there {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(strings.ReplaceAll(answer, "{server}", s.url)))
+	}))
+	s.url = server.URL
+	t.Cleanup(server.Close)
+	return s
+}
+
+func (s *system) dataCenter() *Jira {
+	return NewJiraClient(s.url, "user", "token", false, false)
+}
+
+// cloud is the client as it is for a site of Jira Cloud, at the local server.
+func (s *system) cloud() *Jira {
+	client := NewJiraClient(s.url, "user", "token", false, false)
+	client.Cloud = true
+	client.ApiPath = "/rest/api/3"
+	return client
+}
+
+// The url says which of the two the system is, and so the REST API: 3 of a
+// site of Jira Cloud, 2 of a Data Center at a host of its own.
+//
+// @verifies SR_1@1.1.1
+func Test_TheUrlNamesTheAPI(t *testing.T) {
+
+	for address, want := range map[string]string{
+		"https://motor.atlassian.net":       "true /rest/api/3",
+		"https://Motor.Atlassian.NET/":      "true /rest/api/3",
+		"https://jira.example.com":          "false /rest/api/2",
+		"https://example.com/jira/":         "false /rest/api/2",
+		"https://atlassian.net.example.com": "false /rest/api/2",
+	} {
+		client := NewJiraClient(address, "user", "token", false, false)
+		got := map[bool]string{true: "true", false: "false"}[client.Cloud] + " " + client.ApiPath
+		if got != want {
+			t.Errorf("%s: %s, want %s", address, got, want)
+		}
+		if strings.HasSuffix(client.BaseUrl, "/") {
+			t.Errorf("%s: base url %s", address, client.BaseUrl)
+		}
+	}
+}
+
+// Each request is a GET; the user and the token go as a basic login, a token
+// alone as a bearer, and without an access no login is sent.
+//
+// @verifies SR_1@1.1.1, SR_2@1.1.1
+func Test_GetWithTheLogin(t *testing.T) {
+
+	s := newSystem(t, map[string]string{"/rest/api/2/project": `[]`})
+	s.dataCenter().GetProjects()
+	NewJiraClient(s.url, "", "pat", false, false).GetProjects()
+	NewJiraClient(s.url, "", "", false, false).GetProjects()
+	login := "Basic " + base64.StdEncoding.EncodeToString([]byte("user:token"))
+	want := []string{"GET /rest/api/2/project " + login, "GET /rest/api/2/project Bearer pat", "GET /rest/api/2/project "}
+	if strings.Join(s.asked, "|") != strings.Join(want, "|") {
+		t.Errorf("asked %q\nwant %q", s.asked, want)
+	}
+}
+
+// The certificate of the system is checked; a server whose certificate is not
+// trusted answers nothing, unless the client is made to skip the check.
+//
+// @verifies SR_6@1.1.1
+func Test_TheCertificateIsChecked(t *testing.T) {
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"key": "MOT"}]`))
+	}))
+	defer server.Close()
+	if projects := NewJiraClient(server.URL, "user", "token", false, false).GetProjects(); len(projects) != 0 {
+		t.Errorf("a certificate not trusted gave %v", projects)
+	}
+	if projects := NewJiraClient(server.URL, "user", "token", false, true).GetProjects(); len(projects) != 1 {
+		t.Errorf("with the check skipped: %v, want the project", projects)
+	}
+}
+
+// The versions the system answers with, asked each time: the server as it
+// names itself, from its manifest where it does not answer its server info,
+// and the REST API the client speaks.
+//
+// @verifies SR_7@1.1.1
+func Test_GetServerInfo_TheVersions(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/serverInfo":          `{"version": "9.12.2", "deploymentType": "Server"}`,
+		"/rest/api/3/serverInfo":          `{"version": "1001.0.0-SNAPSHOT", "deploymentType": "Cloud"}`,
+		"/old/rest/applinks/1.0/manifest": `<?xml version="1.0"?><manifest><name>Jira</name><version>8.20.1</version><buildNumber>820001</buildNumber></manifest>`,
+	})
+	old := NewJiraClient(s.url+"/old", "user", "token", false, false)
+	for want, client := range map[string]*Jira{
+		"server=9.12.2, rest-api=2": s.dataCenter(), "server=1001.0.0-SNAPSHOT, rest-api=3": s.cloud(), "server=8.20.1, rest-api=2": old} {
+		for range 2 {
+			if info := client.GetServerInfo(); info.Status != "ok" || info.Versions() != want {
+				t.Errorf("%+v: %s, want ok and %s", info, info.Versions(), want)
+			}
+		}
+	}
+	if info := NewJiraClient(s.url+"/nothing", "user", "token", false, false).GetServerInfo(); info.Status == "ok" {
+		t.Errorf("a server that does not answer: %+v", info)
+	}
+}
+
+// The projects the access sees: of a Data Center in one answer, of Jira Cloud
+// every page.
+//
+// @verifies SR_12@1.1.1
+func Test_TheProjects(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/project":                                 `[{"id": "1", "key": "MOT"}, {"id": "2", "key": "BRK"}]`,
+		"/rest/api/3/project/search?maxResults=100":           `{"values": [{"id": "1", "key": "MOT"}], "isLast": false, "nextPage": "{server}/rest/api/3/project/search?maxResults=100&startAt=1"}`,
+		"/rest/api/3/project/search?maxResults=100&startAt=1": `{"values": [{"id": "2", "key": "BRK"}], "isLast": true}`,
+	})
+	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		var got []string
+		for _, project := range client.GetProjects() {
+			got = append(got, project.ID+"="+project.Key)
+		}
+		if strings.Join(got, " ") != "1=MOT 2=BRK" {
+			t.Errorf("%s: %v", kind, got)
+		}
+	}
+}
+
+// The versions of a project, every page, each with its id, its name, its
+// release date and whether it is released, oldest first by that date; those
+// without one after.
+//
+// @verifies SR_8@1.1.1
+func Test_TheVersionsOldestFirst(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/project/MOT/version?maxResults=100": `{"values": [
+			{"id": "13", "name": "3.0", "released": false},
+			{"id": "12", "name": "2.0", "released": true, "releaseDate": "2026-11-02"}],
+			"isLast": false, "nextPage": "{server}/rest/api/2/project/MOT/version?maxResults=100&startAt=2"}`,
+		"/rest/api/2/project/MOT/version?maxResults=100&startAt=2": `{"values": [
+			{"id": "11", "name": "1.0", "released": true, "releaseDate": "2026-10-01"},
+			{"id": "14", "name": "next", "released": false}], "isLast": true}`,
+	})
+	var got []string
+	for _, version := range s.dataCenter().GetVersions("MOT") {
+		released := map[bool]string{true: "released", false: "open"}[version.Released]
+		got = append(got, version.ID+" "+version.Name+" "+version.ReleaseDate+" "+released)
+	}
+	want := "11 1.0 2026-10-01 released, 12 2.0 2026-11-02 released, 13 3.0  open, 14 next  open"
+	if strings.Join(got, ", ") != want {
+		t.Errorf("got %v\nwant %s", got, want)
+	}
+}
+
+// The issues of a project, every page, each with its key, its type, its
+// summary and the date of its last change: a Data Center pages by start,
+// Jira Cloud by a token.
+//
+// @verifies SR_13@1.1.1
+func Test_TheIssuesOfAProject(t *testing.T) {
+
+	issue := func(key, kind, summary, updated string) string {
+		return `{"key": "` + key + `", "fields": {"issuetype": {"name": "` + kind + `"}, "summary": "` + summary + `", "updated": "` + updated + `"}}`
+	}
+	jql := "jql=project+%3D+%22MOT%22&fields=issuetype,summary,updated"
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/search?" + jql + "&startAt=0&maxResults=100": `{"startAt": 0, "total": 2, "issues": [` +
+			issue("MOT-1", "Bug", "brakes squeal", "2026-12-01T10:00:00.000+0100") + `]}`,
+		"/rest/api/2/search?" + jql + "&startAt=1&maxResults=100": `{"startAt": 1, "total": 2, "issues": [` +
+			issue("MOT-2", "Task", "new pads", "2026-12-02T10:00:00.000+0100") + `]}`,
+		"/rest/api/3/search/jql?" + jql + "&maxResults=100": `{"isLast": false, "nextPageToken": "t/2", "issues": [` +
+			issue("MOT-1", "Bug", "brakes squeal", "2026-12-01T10:00:00.000+0100") + `]}`,
+		"/rest/api/3/search/jql?" + jql + "&maxResults=100&nextPageToken=t%2F2": `{"isLast": true, "issues": [` +
+			issue("MOT-2", "Task", "new pads", "2026-12-02T10:00:00.000+0100") + `]}`,
+	})
+	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		var got []string
+		for _, issue := range client.GetIssues("MOT", false) {
+			got = append(got, issue.Key+" "+issue.Fields.IssueType.Name+" "+issue.Fields.Summary+" "+issue.Fields.Updated.UTC().Format("2006-01-02T15:04"))
+		}
+		if strings.Join(got, ", ") != "MOT-1 Bug brakes squeal 2026-12-01T09:00, MOT-2 Task new pads 2026-12-02T09:00" {
+			t.Errorf("%s: %v", kind, got)
+		}
+	}
+}
+
+// The issues fixed in a version, each with its key and the date of its last
+// change; a version named in quotes, so that a space or a quote in its name
+// does not break the query.
+//
+// @verifies SR_11@1.1.1
+func Test_TheIssuesOfAVersion(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/search?jql=project+%3D+%22MOT%22+AND+fixVersion+%3D+%22Release+2+%5C%22final%5C%22%22&fields=issuetype,summary,updated&startAt=0&maxResults=100": `{
+			"startAt": 0, "total": 1, "issues": [{"key": "MOT-7", "fields": {"updated": "2026-12-03T10:00:00.000+0000"}}]}`,
+	})
+	issues := s.dataCenter().GetIssuesByVersion("MOT", `Release 2 "final"`)
+	if len(issues) != 1 || issues[0].Key != "MOT-7" || issues[0].Fields.Updated.Format("2006-01-02") != "2026-12-03" {
+		t.Errorf("issues %+v, asked %v", issues, s.asked)
+	}
+}
+
+// The changes of an issue, each with its author, its date and the fields it
+// changed, from what to what: of Jira Cloud every page, of a Data Center as
+// it holds them with the issue.
+//
+// @verifies SR_15@1.1.1
+func Test_TheChangesOfAnIssue(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/issue/MOT-1?expand=changelog&fields=updated": `{"key": "MOT-1", "changelog": {"total": 2, "histories": [
+			{"id": "1", "author": {"name": "anna", "displayName": "Anna"}, "created": "2026-12-01T10:00:00.000+0000",
+			 "items": [{"field": "status", "fromString": "Open", "toString": "In Progress"}]},
+			{"id": "2", "author": {"name": "ben", "displayName": "Ben"}, "created": "2026-12-02T10:00:00.000+0000",
+			 "items": [{"field": "Fix Version", "fromString": "", "toString": "2.0"}]}]}}`,
+		"/rest/api/3/issue/MOT-1/changelog?maxResults=100": `{"values": [
+			{"id": "1", "author": {"accountId": "a-anna", "displayName": "Anna"}, "created": "2026-12-01T10:00:00.000+0000",
+			 "items": [{"field": "status", "fromString": "Open", "toString": "In Progress"}]}],
+			"isLast": false, "nextPage": "{server}/rest/api/3/issue/MOT-1/changelog?maxResults=100&startAt=1"}`,
+		"/rest/api/3/issue/MOT-1/changelog?maxResults=100&startAt=1": `{"values": [
+			{"id": "2", "author": {"accountId": "a-ben", "displayName": "Ben"}, "created": "2026-12-02T10:00:00.000+0000",
+			 "items": [{"field": "Fix Version", "fromString": "", "toString": "2.0"}]}], "isLast": true}`,
+	})
+	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		var got []string
+		for _, change := range client.GetChanges("MOT-1") {
+			line := change.Author.DisplayName + " " + change.Created.Format("2006-01-02")
+			for _, item := range change.Items {
+				line += " " + item.Field + ": " + item.FromString + " -> " + item.ToString
+			}
+			got = append(got, line)
+		}
+		if strings.Join(got, ", ") != "Anna 2026-12-01 status: Open -> In Progress, Ben 2026-12-02 Fix Version:  -> 2.0" {
+			t.Errorf("%s: %v", kind, got)
+		}
+	}
+}
+
+// Read in parallel, the issues of a project on a Data Center are every page
+// of them, in their order; Jira Cloud is read page after page.
+func Test_TheIssuesInParallel(t *testing.T) {
+
+	jql := "jql=project+%3D+%22MOT%22&fields=issuetype,summary,updated"
+	answers := map[string]string{}
+	var want []string
+	for page := range 7 {
+		var issues []string
+		for i := range 100 {
+			if n := page*100 + i + 1; n <= 650 {
+				key := "MOT-" + strconv.Itoa(n)
+				want = append(want, key)
+				issues = append(issues, `{"key": "`+key+`"}`)
+			}
+		}
+		answers["/rest/api/2/search?"+jql+"&startAt="+strconv.Itoa(page*100)+"&maxResults=100"] =
+			`{"startAt": ` + strconv.Itoa(page*100) + `, "total": 650, "issues": [` + strings.Join(issues, ",") + `]}`
+	}
+	answers["/rest/api/3/search/jql?"+jql+"&maxResults=100"] = `{"isLast": true, "issues": [{"key": "MOT-1"}]}`
+	s := newSystem(t, answers)
+	var got []string
+	for _, issue := range s.dataCenter().GetIssues("MOT", true) {
+		got = append(got, issue.Key)
+	}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("got %d issues, want %d in their order", len(got), len(want))
+	}
+	if len(s.asked) != 7 {
+		t.Errorf("asked %d pages, want 7", len(s.asked))
+	}
+	if issues := s.cloud().GetIssues("MOT", true); len(issues) != 1 {
+		t.Errorf("cloud: %v", issues)
+	}
+}
