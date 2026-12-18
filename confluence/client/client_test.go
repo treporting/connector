@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // system is a server that answers as Confluence Cloud or a Confluence Data
@@ -310,6 +311,26 @@ func Test_TheVersionsOfAPage(t *testing.T) {
 		want := map[string]string{"dc": "3 Ben ben 2026-12-03, 2 Anna anna 2026-12-02", "cloud": "3 Ben a-ben 2026-12-03, 2 Anna a-anna 2026-12-02"}[kind]
 		if strings.Join(got, ", ") != want {
 			t.Errorf("%s: %v, want %s", kind, got, want)
+		}
+	}
+}
+
+// Where the system allows one request more in its rate limit, the client
+// waits before the next.
+func Test_ThePauseAtTheRateLimit(t *testing.T) {
+
+	rateLimitPause = 200 * time.Millisecond
+	t.Cleanup(func() { rateLimitPause = 5 * time.Second })
+	for remaining, wait := range map[string]bool{"1": true, "2": false} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("X-Ratelimit-Remaining", remaining)
+			_, _ = w.Write([]byte(`{"results": []}`))
+		}))
+		start := time.Now()
+		NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces()
+		server.Close()
+		if waited := time.Since(start) >= rateLimitPause; waited != wait {
+			t.Errorf("%s remaining: waited %v, want %v", remaining, waited, wait)
 		}
 	}
 }

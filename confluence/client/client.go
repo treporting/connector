@@ -37,6 +37,10 @@ const cloudHost = ".atlassian.net"
 // pageSize is how many values one page of a list asks for.
 const pageSize = 100
 
+// rateLimitPause is how long the client waits where the system allows one
+// request more in its rate limit.
+var rateLimitPause = 5 * time.Second
+
 type Confluence struct {
 	BaseUrl string
 	Client  *http.Client
@@ -154,6 +158,11 @@ func (c *Confluence) buildAndExecRequest(method string, url string, accept strin
 		return nil
 	}
 	c.keepCookies(resp.Cookies())
+	//	the system allows one request more in its rate limit: wait before the
+	//	next
+	if resp.Header.Get("X-Ratelimit-Remaining") == "1" {
+		time.Sleep(rateLimitPause)
+	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		fmt.Println(". error: on url = " + url + " .. " + resp.Status)
 		return nil
