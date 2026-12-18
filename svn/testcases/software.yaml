@@ -1,0 +1,123 @@
+# Test cases of the software requirements of connector-svn (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'a folder below the root of the repository and a limit of 5: at most 5 revisions,
+    the newest first, each with its number, its author, its date and the paths it changed, and
+    each changed a path in the folder'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_20@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a folder and a limit of 1: one revision, the revision of the folder'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_20@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'the root of the repository and a limit of 100: 100 revisions, the newest first, the
+    first of them the newest revision of the repository'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_20@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'a tag below the root of the repository: the newest revision of the repository asked
+    at the tag is the one asked at the root'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_23@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'a tag below the root of the repository: its revision lies before the newest
+    revision of the repository, and it has a date and an author'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_23@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'the url of the root of the repository with the access of a user: it connects'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_28@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'the url of a folder below the root of the repository with the access of a user: it
+    connects'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_28@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'the url of a folder below the root, https://svn.apache.org/repos/asf/subversion:
+    its path from the root is subversion'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_29@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'the url of the root of the repository: its path from the root is empty'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_29@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a folder with no revision in the span asked: no revisions, and no error'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_20@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a server that answers the revisions with what is no XML, or an end of the span that
+    is no number: an error, and no revisions'
+  design_technique: error guessing
+  target_ids:
+  - SR_20@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'an address that is no http or https url of a repository, e.g. one without a scheme,
+    a file url or https:// alone: it does not connect, and says so'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_28@2.1.1
+  status: approved
+  verification_method:
+  - review
