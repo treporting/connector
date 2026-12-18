@@ -10,9 +10,8 @@ import (
 	model "github.com/treporting/connector/reporter/model"
 )
 
-// commitsOfABranch is how many commits of a branch a page shows, the newest:
-// each is one more request for the files it changed.
-const commitsOfABranch = 30
+// commitsOfABranch is how many commits of a branch a page shows, the newest.
+const commitsOfABranch = 100
 
 // bitbucketOf is the system a request names and its client, its calls
 // bounded as every outbound call here; false where it names none.
@@ -152,7 +151,7 @@ func GetBitbucketTags(c *fiber.Ctx) error {
 }
 
 // swagger:operation Get /bitbucket/commits bitbucket getBitbucketCommits
-// The commits of a branch of a bitbucket repository, the newest 30, each with its author, its date and the files it changed.
+// The commits of a branch of a bitbucket repository, the newest 100, each with its author and its date; the files of one as GET /bitbucket/commit answers them.
 // ---
 // parameters:
 //   - name: systemId
@@ -185,7 +184,9 @@ func GetBitbucketCommits(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	commits := client.GetCommitsOnBranch(c.Query("project"), c.Query("repository"), c.Query("branch"), commitsOfABranch)
+	//	the files of each commit would be one request a commit, more than the
+	//	budget of a handler allows; they come one commit at a time
+	commits := client.GetCommits(c.Query("project"), c.Query("repository"), c.Query("branch"), commitsOfABranch)
 	return answerFromSystem(c, system.Name, orEmpty(commits), client.LastError)
 }
 

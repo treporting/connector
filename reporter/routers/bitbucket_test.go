@@ -88,14 +88,14 @@ func Test_BitbucketBranchesAndTags(t *testing.T) {
 	}
 }
 
-// the commits of a branch with their author, their date and the files they
-// changed, and the files of a commit
+// the commits of a branch with their author and their date, and the files a
+// commit changed
 //
 // @verifies SR_6@2.1.1
 func Test_BitbucketCommits(t *testing.T) {
 	status, body := ask(t, "BITBUCKET", "", bitbucketAnswers, "/bitbucket/commits", GetBitbucketCommits, "&project=MOT&repository=ecu&branch=main")
-	if status != 200 || strings.Join(rowsOf(t, body, "id"), " ") != "c2" || !strings.Contains(body, "anna") || !strings.Contains(body, "src/a.c") {
-		t.Errorf("commits: %d %s, want the commit with its author and its file", status, body)
+	if status != 200 || strings.Join(rowsOf(t, body, "id"), " ") != "c2" || !strings.Contains(body, "anna") || !strings.Contains(body, "1796205600000") {
+		t.Errorf("commits: %d %s, want the commit with its author and its date", status, body)
 	}
 	status, body = ask(t, "BITBUCKET", "", bitbucketAnswers, "/bitbucket/commit", GetBitbucketCommit, "&project=MOT&repository=ecu&commitID=c2")
 	if status != 200 || strings.Join(rowsOf(t, body, "type"), " ") != "MODIFY" {

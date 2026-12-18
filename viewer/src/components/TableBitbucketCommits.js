@@ -14,10 +14,10 @@ const columns = [
   { key: 'author', name: 'author', width: 200, resizable: true, sortable: true },
   { key: 'date', name: 'date', width: 250, resizable: true, sortable: true },
   { key: 'message', name: 'message', width: 400, resizable: true, sortable: true },
-  { key: 'files', name: 'files', width: 600, resizable: true, sortable: true },
 ];
 
-//	the commits of a branch, each with its author, its date and the files it changed
+//	the commits of a branch, each with its author and its date; the files of
+//	one on the tab commit
 //
 // @implements SR_6@2.1.1
 export default function TableBitbucketCommits ({ initialRows }) {

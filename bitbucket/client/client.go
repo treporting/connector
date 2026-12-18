@@ -447,6 +447,18 @@ func (c *Bitbucket) GetTags(owner string, repository string) []BitbucketTag {
 //
 // @implements SR_20@1.1.1
 func (c *Bitbucket) GetCommitsOnBranch(owner string, repository string, branch string, limit int) []BitbucketCommit {
+	commits := c.GetCommits(owner, repository, branch, limit)
+	for i := range commits {
+		commits[i].Changes = c.GetChangesOnCommit(owner, repository, commits[i].ID)
+	}
+	return commits
+}
+
+// GetCommits lists the commits of a branch as GetCommitsOnBranch does, but
+// without the files each changed: one request a page, not one a commit.
+//
+// @implements SR_20@1.1.1
+func (c *Bitbucket) GetCommits(owner string, repository string, branch string, limit int) []BitbucketCommit {
 
 	var commits []BitbucketCommit
 	take := func(commit BitbucketCommit) bool {
@@ -469,9 +481,6 @@ func (c *Bitbucket) GetCommitsOnBranch(owner string, repository string, branch s
 			}
 			return take(commit)
 		})
-	}
-	for i := range commits {
-		commits[i].Changes = c.GetChangesOnCommit(owner, repository, commits[i].ID)
 	}
 	return commits
 }

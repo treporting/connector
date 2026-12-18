@@ -41,7 +41,7 @@ const lists = {
 	"6": { route: "commit", key: "changes", needs: ["project", "repository", "commitID"] },
 };
 
-//	a commit as a row: its author, its date and the paths of its files
+//	a commit as a row: its author and its date
 function commitRow(commit) {
 	return {
 		id: commit.id,
@@ -49,7 +49,6 @@ function commitRow(commit) {
 		author: (commit.author && (commit.author.displayName || commit.author.name)) || "",
 		date: commit.authorTimestamp ? new Date(commit.authorTimestamp).toISOString() : "",
 		message: commit.message,
-		files: (commit.changes || []).map((change) => change.type + " " + change.path.toString).join(", "),
 	};
 }
 
