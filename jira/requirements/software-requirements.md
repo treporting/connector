@@ -1,0 +1,53 @@
+# Software requirements of connector-jira (r5)
+
+What connector-jira has to do, each requirement one behaviour that a test can verify. A requirement
+names as uplink a requirement of the architecture (r3) on connector-SYSTEM (ARC_6), over the system
+access (ARC_14) or the content towards reporter-connector and extractor-trace (ARC_297). These lie
+in [specs-and-deploy-product](https://github.com/treporting/specs-and-deploy-product), in
+`architecture/system-architecture.yaml`. The document is written for whoever builds and tests
+connector-jira.
+
+It gives access to its system only: the configuration, the libraries and their releases, and the
+mapping of the attributes of an issue to the model are not the connector's. JIRA is an
+attribute-based system (specs-and-deploy-product#229): its items go to converter-trace, which maps
+them by the configuration of the customer.
+
+The requirements themselves - ids `SR_n` - are in
+[software-requirements.yaml](software-requirements.yaml), in the format of
+[formats.md](https://github.com/treporting/specs-and-deploy-process/blob/main/formats.md); this file
+holds what explains them.
+
+## Two REST APIs, one connector
+
+JIRA comes in two forms: Jira Cloud, at `<site>.atlassian.net`, with the REST API 3, and a Jira
+Data Center run by the customer, at a host of its own, with the REST API 2. They are one system,
+projects of issues, so there is one connector with one client, and it speaks both APIs; which one,
+it takes from the url (SR_1), as connector-bitbucket and connector-confluence do. Jira Cloud limits
+how often it may be asked and says how long to wait; connector-jira waits that long before it asks
+again (SR_4). Both forms name their version, and connector-jira gives it for a log (SR_7).
+
+## Versions
+
+A project of Jira keeps versions of its own, each with a name and a release date, and an issue
+names the versions it is fixed in. They are what Jira holds as baselines (SR_8). Which one to read
+is the run's, not the connector's: the run names a version, and connector-jira names it (SR_9) and
+lists its issues (SR_11).
+
+## Issues and fields
+
+An issue is an item: its attributes are fields, and a customer makes fields of their own beside
+those Jira has. connector-jira lists the fields with their types (SR_14), so that a configuration of
+the converter can name them, and the changes of an issue field by field (SR_15). Jira keeps no state
+of an issue as it was in a version, only the issue as it is and its changes.
+
+## Users
+
+Which users connector-jira sees depends on the rights of its access. So there are two lists side by
+side, the users with a role in a project (SR_16), and the authors of the changes of its issues
+(SR_17), each asked for on its own; either may stay empty where the access may not see it.
+
+## Change history
+
+| Version | Date | Change | Reason | By |
+|---|---|---|---|---|
+| 1.1.1 | 2026-12-18 | - | #66 | Claude Opus 5.5, author; Mathias Fischer, reviewer |

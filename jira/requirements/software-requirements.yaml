@@ -1,0 +1,208 @@
+# Software requirements of connector-jira (ARC_6), r5: from the requirements of the
+# architecture on connector-SYSTEM. What explains them is in software-requirements.md.
+# Format: formats.md of specs-and-deploy-process
+schema: schemas/software-requirements.schema.json
+type: requirements
+level: r5
+documents: [jira/requirements/software-requirements.md]
+requirements:
+- object_key: SR_1
+  object_version: '1.1.1'
+  component: access
+  object_text: connect to Jira at its url, <site> on Jira Cloud with the REST API 3 or <host> of a
+    Jira Data Center with the REST API 2, and speak the REST API the url names, with the user and
+    the token of the access it is given
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_2
+  object_version: '1.1.1'
+  component: access
+  object_text: send the system only requests that read, GET
+  source_ids:
+  - ARC_60@5.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_3
+  object_version: '1.1.1'
+  component: access
+  object_text: say a request the system answers with an error with its url, its status and the first
+    200 characters of the answer
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_4
+  object_version: '1.1.1'
+  component: access
+  object_text: ask a request the system answers with 401, 429 or 5xx again, three times in all,
+    waiting one second longer each time, or as long as the answer asks
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_5
+  object_version: '1.1.1'
+  component: access
+  object_text: send the cookies the system set with every later request, and none with a request
+    asked again
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_6
+  object_version: '1.1.1'
+  component: access
+  object_text: check the certificate of the system on every request, and skip the check only where
+    the access it is given asks for it
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_7
+  object_version: '1.1.1'
+  component: access
+  object_text: give, whenever asked for, the version of the server and of the REST API it speaks,
+    written server=x.y.z, rest-api=n, e.g. server=9.12.2, rest-api=2, as the system names them, so
+    that a log can name them
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+  rationale: a log of a run names the versions of Jira the data were read with; no requirement of
+    the architecture asks for it
+- object_key: SR_8
+  object_version: '1.1.1'
+  component: baselines
+  object_text: list the versions of a project, each with its id, its name, its release date and
+    whether it is released, oldest first by that date
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_9
+  object_version: '1.1.1'
+  component: baselines
+  object_text: name a version the run names, by its id or by its name in a project, with its release
+    date
+  source_ids:
+  - ARC_57@6.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_10
+  object_version: '1.1.1'
+  component: baselines
+  object_text: say a version or a project Jira does not hold as an error, with the project and the
+    name or the id it was named by
+  source_ids:
+  - ARC_61@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_11
+  object_version: '1.1.1'
+  component: baselines
+  object_text: list the issues of a version, each with its key and the date of its last change
+  source_ids:
+  - ARC_58@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_12
+  object_version: '1.1.1'
+  component: content
+  object_text: list the projects the access sees
+  source_ids:
+  - ARC_298@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_13
+  object_version: '1.1.1'
+  component: content
+  object_text: list the issues of a project, each with its key, its type and its summary
+  source_ids:
+  - ARC_298@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_14
+  object_version: '1.1.1'
+  component: content
+  object_text: list the fields of the system, each with its id, its name and its type, those the
+    customer made among them
+  source_ids:
+  - ARC_298@4.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_15
+  object_version: '1.1.1'
+  component: content
+  object_text: list the changes of an issue, each with its author, its date and the fields it
+    changed, from what to what
+  source_ids:
+  - ARC_300@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_16
+  object_version: '1.1.1'
+  component: content
+  object_text: list the users with a role in a project chosen
+  source_ids:
+  - ARC_301@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
+- object_key: SR_17
+  object_version: '1.1.1'
+  component: content
+  object_text: list the authors of the changes of the issues of a project chosen
+  source_ids:
+  - ARC_301@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: approved
+  verification_method:
+  - test
