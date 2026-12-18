@@ -230,3 +230,59 @@ lproject:
 		}
 	}
 }
+
+const architecture = `
+organization: treporting
+rproject:
+  name: product
+  repositories:
+    - name: specs-and-deploy-product
+      head:
+        - {key: r3, name: ARC, prefix: [ARC, ARCR, ARCD]}
+        - {key: r5, name: SR, prefix: SR}
+        - {key: r6, name: SA}
+lproject:
+  - name: reporter
+    repository: trace
+    path: reporter
+    head:
+      - {key: r3, name: ARC, prefix: [ARC, ARCR, ARCD]}
+releases:
+  P048:
+    reporter: [P048.0]
+`
+
+// a column of the head names one prefix or several: every object whose key
+// begins with one of them stands in the column, a column without one holds
+// none, and a column named again says the same prefixes
+//
+// @verifies SR_1@1.1.1
+func Test_Parse_AColumnOfSeveralPrefixes(t *testing.T) {
+
+	c, err := Parse([]byte(architecture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for prefix, want := range map[string]string{"ARC": "r3", "ARCR": "r3", "ARCD": "r3", "SR": "r5"} {
+		if key, ok := c.LevelOfPrefix(prefix); !ok || key != want {
+			t.Errorf("%s stands in %q, %v, want %s", prefix, key, ok, want)
+		}
+	}
+	for _, prefix := range []string{"SA", "", "AR"} {
+		if key, ok := c.LevelOfPrefix(prefix); ok {
+			t.Errorf("%q stands in %s", prefix, key)
+		}
+	}
+	if got := c.Head[0].Prefix.String(); got != "ARC,ARCR,ARCD" {
+		t.Errorf("the prefixes of r3 are %q", got)
+	}
+
+	again := strings.Replace(architecture, "      - {key: r3, name: ARC, prefix: [ARC, ARCR, ARCD]}\nreleases", "      - {key: r3, name: ARC, prefix: [ARC, ARCR]}\nreleases", 1)
+	if _, err := Parse([]byte(again)); err == nil {
+		t.Error("r3 named again with other prefixes was taken")
+	}
+	mapped := strings.Replace(architecture, "prefix: SR}", "prefix: {SR: x}}", 1)
+	if _, err := Parse([]byte(mapped)); err == nil {
+		t.Error("a prefix that is neither one nor a list was taken")
+	}
+}

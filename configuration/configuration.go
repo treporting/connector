@@ -115,7 +115,7 @@ type LProject struct {
 }
 
 // Column is a column of the head: the key the reporter knows the level by,
-// the name it is shown with, the prefix of the keys of its objects, the
+// the name it is shown with, the prefixes of the keys of its objects, the
 // views it stands in, and the level the files say where it is another -
 // rules for r1
 //
@@ -123,19 +123,61 @@ type LProject struct {
 //	them. Left out, the column stands where its key puts it (keyColumns of
 //	the storage), so a head written before 2026-12-03 reads as it did.
 //
+//	Prefix is one prefix or several: a level may hold objects of several, r3
+//	the requirements of the architecture ARC and its rationale and decisions
+//	ARCR and ARCD. Every object whose key begins with one of them stands in
+//	the column.
+//
 //	VerificationMethod false says the requirements of this column are not
 //	verified, so none of them misses a test: PROC, the rules, are approved by
 //	their merge (formats.md of specs-and-deploy-process). Left out, it is
 //	true. Said here and not read off an empty verification_method of the
 //	data: the converter takes what the files say and interprets nothing.
 type Column struct {
-	Key    string `yaml:"key"`
-	Name   string `yaml:"name"`
-	Prefix string `yaml:"prefix"`
-	Views  string `yaml:"views"`
-	Level  string `yaml:"level"`
+	Key    string   `yaml:"key"`
+	Name   string   `yaml:"name"`
+	Prefix Prefixes `yaml:"prefix"`
+	Views  string   `yaml:"views"`
+	Level  string   `yaml:"level"`
 
 	VerificationMethod *bool `yaml:"verification_method"`
+}
+
+// Prefixes are the prefixes of the keys of the objects of a column, written
+// as one - prefix: ARC - or as a list - prefix: [ARC, ARCR, ARCD].
+type Prefixes []string
+
+// UnmarshalYAML reads the prefixes as one or as a list; an empty one is none.
+//
+// @implements SR_1@1.1.1
+func (p *Prefixes) UnmarshalYAML(node *yaml.Node) error {
+	switch node.Kind {
+	case yaml.ScalarNode:
+		*p = nil
+		if node.Value != "" {
+			*p = Prefixes{node.Value}
+		}
+		return nil
+	case yaml.SequenceNode:
+		var list []string
+		if err := node.Decode(&list); err != nil {
+			return err
+		}
+		*p = list
+		return nil
+	default:
+		return fmt.Errorf("line %d: prefix is one prefix or a list of them", node.Line)
+	}
+}
+
+// Has says whether prefix is one of the prefixes.
+func (p Prefixes) Has(prefix string) bool {
+	return prefix != "" && slices.Contains(p, prefix)
+}
+
+// String is the prefixes as a list writes them, comma-separated: ARC,ARCR,ARCD.
+func (p Prefixes) String() string {
+	return strings.Join(p, ",")
 }
 
 // Verified says whether the requirements of this column are verified: true
@@ -367,7 +409,7 @@ func (c *Configuration) StorageMode() (mode, place string, err error) {
 // sameColumn says whether two columns say the same in every field
 func sameColumn(a, b Column) bool {
 
-	return a.Key == b.Key && a.Name == b.Name && a.Prefix == b.Prefix && a.Level == b.Level &&
+	return a.Key == b.Key && a.Name == b.Name && slices.Equal(a.Prefix, b.Prefix) && a.Level == b.Level &&
 		a.Verified() == b.Verified()
 }
 
@@ -504,11 +546,13 @@ func (c *Configuration) ReleaseBefore(name string) (string, bool) {
 }
 
 // LevelOfPrefix is the key of the column whose objects' keys begin with
-// prefix: TOOL for r2
+// prefix, one of its prefixes: TOOL for r2, ARCR for r3
+//
+// @implements SR_1@1.1.1
 func (c *Configuration) LevelOfPrefix(prefix string) (string, bool) {
 
 	for _, column := range c.Head {
-		if column.Prefix != "" && column.Prefix == prefix {
+		if column.Prefix.Has(prefix) {
 			return column.Key, true
 		}
 	}
