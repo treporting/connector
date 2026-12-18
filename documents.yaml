@@ -45,6 +45,13 @@ documents:
   object_hash: '94f5d96'
   status: approved
   verification_method: [review]
+- name: jira/requirements/software-requirements.md
+  type: explanation
+  level: r5
+  object_version: '1.1.1'
+  object_hash: '485d540'
+  status: draft
+  verification_method: [review]
 - name: reporter/requirements/software-requirements.md
   type: explanation
   level: r5
