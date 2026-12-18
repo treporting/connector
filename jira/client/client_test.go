@@ -82,9 +82,9 @@ func Test_TheUrlNamesTheAPI(t *testing.T) {
 func Test_GetWithTheLogin(t *testing.T) {
 
 	s := newSystem(t, map[string]string{"/rest/api/2/project": `[]`})
-	s.dataCenter().GetProjects()
-	NewJiraClient(s.url, "", "pat", false, false).GetProjects()
-	NewJiraClient(s.url, "", "", false, false).GetProjects()
+	must(s.dataCenter().GetProjects())
+	must(NewJiraClient(s.url, "", "pat", false, false).GetProjects())
+	must(NewJiraClient(s.url, "", "", false, false).GetProjects())
 	login := "Basic " + base64.StdEncoding.EncodeToString([]byte("user:token"))
 	want := []string{"GET /rest/api/2/project " + login, "GET /rest/api/2/project Bearer pat", "GET /rest/api/2/project "}
 	if strings.Join(s.asked, "|") != strings.Join(want, "|") {
@@ -102,10 +102,10 @@ func Test_TheCertificateIsChecked(t *testing.T) {
 		_, _ = w.Write([]byte(`[{"key": "MOT"}]`))
 	}))
 	defer server.Close()
-	if projects := NewJiraClient(server.URL, "user", "token", false, false).GetProjects(); len(projects) != 0 {
-		t.Errorf("a certificate not trusted gave %v", projects)
+	if projects, err := NewJiraClient(server.URL, "user", "token", false, false).GetProjects(); err == nil {
+		t.Errorf("a certificate not trusted gave %v, want an error", projects)
 	}
-	if projects := NewJiraClient(server.URL, "user", "token", false, true).GetProjects(); len(projects) != 1 {
+	if projects, err := NewJiraClient(server.URL, "user", "token", false, true).GetProjects(); err != nil || len(projects) != 1 {
 		t.Errorf("with the check skipped: %v, want the project", projects)
 	}
 }
@@ -126,12 +126,12 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 	for want, client := range map[string]*Jira{
 		"server=9.12.2, rest-api=2": s.dataCenter(), "server=1001.0.0-SNAPSHOT, rest-api=3": s.cloud(), "server=8.20.1, rest-api=2": old} {
 		for range 2 {
-			if info := client.GetServerInfo(); info.Status != "ok" || info.Versions() != want {
+			if info, err := client.GetServerInfo(); err != nil || info.Status != "ok" || info.Versions() != want {
 				t.Errorf("%+v: %s, want ok and %s", info, info.Versions(), want)
 			}
 		}
 	}
-	if info := NewJiraClient(s.url+"/nothing", "user", "token", false, false).GetServerInfo(); info.Status == "ok" {
+	if info, err := NewJiraClient(s.url+"/nothing", "user", "token", false, false).GetServerInfo(); err == nil || info.Status == "ok" {
 		t.Errorf("a server that does not answer: %+v", info)
 	}
 }
@@ -149,7 +149,7 @@ func Test_TheProjects(t *testing.T) {
 	})
 	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
 		var got []string
-		for _, project := range client.GetProjects() {
+		for _, project := range must(client.GetProjects()) {
 			got = append(got, project.ID+"="+project.Key)
 		}
 		if strings.Join(got, " ") != "1=MOT 2=BRK" {
@@ -175,7 +175,7 @@ func Test_TheVersionsOldestFirst(t *testing.T) {
 			{"id": "14", "name": "next", "released": false}], "isLast": true}`,
 	})
 	var got []string
-	for _, version := range s.dataCenter().GetVersions("MOT") {
+	for _, version := range must(s.dataCenter().GetVersions("MOT")) {
 		released := map[bool]string{true: "released", false: "open"}[version.Released]
 		got = append(got, version.ID+" "+version.Name+" "+version.ReleaseDate+" "+released)
 	}
@@ -208,7 +208,7 @@ func Test_TheIssuesOfAProject(t *testing.T) {
 	})
 	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
 		var got []string
-		for _, issue := range client.GetIssues("MOT", false) {
+		for _, issue := range must(client.GetIssues("MOT", false)) {
 			got = append(got, issue.Key+" "+issue.Fields.IssueType.Name+" "+issue.Fields.Summary+" "+issue.Fields.Updated.UTC().Format("2006-01-02T15:04"))
 		}
 		if strings.Join(got, ", ") != "MOT-1 Bug brakes squeal 2026-12-01T09:00, MOT-2 Task new pads 2026-12-02T09:00" {
@@ -228,7 +228,7 @@ func Test_TheIssuesOfAVersion(t *testing.T) {
 		"/rest/api/2/search?jql=project+%3D+%22MOT%22+AND+fixVersion+%3D+%22Release+2+%5C%22final%5C%22%22&fields=issuetype,summary,updated&startAt=0&maxResults=100": `{
 			"startAt": 0, "total": 1, "issues": [{"key": "MOT-7", "fields": {"updated": "2026-12-03T10:00:00.000+0000"}}]}`,
 	})
-	issues := s.dataCenter().GetIssuesByVersion("MOT", `Release 2 "final"`)
+	issues := must(s.dataCenter().GetIssuesByVersion("MOT", `Release 2 "final"`))
 	if len(issues) != 1 || issues[0].Key != "MOT-7" || issues[0].Fields.Updated.Format("2006-01-02") != "2026-12-03" {
 		t.Errorf("issues %+v, asked %v", issues, s.asked)
 	}
@@ -257,7 +257,7 @@ func Test_TheChangesOfAnIssue(t *testing.T) {
 	})
 	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
 		var got []string
-		for _, change := range client.GetChanges("MOT-1") {
+		for _, change := range must(client.GetChanges("MOT-1")) {
 			line := change.Author.DisplayName + " " + change.Created.Format("2006-01-02")
 			for _, item := range change.Items {
 				line += " " + item.Field + ": " + item.FromString + " -> " + item.ToString
@@ -292,7 +292,7 @@ func Test_TheIssuesInParallel(t *testing.T) {
 	answers["/rest/api/3/search/jql?"+jql+"&maxResults=100"] = `{"isLast": true, "issues": [{"key": "MOT-1"}]}`
 	s := newSystem(t, answers)
 	var got []string
-	for _, issue := range s.dataCenter().GetIssues("MOT", true) {
+	for _, issue := range must(s.dataCenter().GetIssues("MOT", true)) {
 		got = append(got, issue.Key)
 	}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
@@ -301,14 +301,14 @@ func Test_TheIssuesInParallel(t *testing.T) {
 	if len(s.asked) != 7 {
 		t.Errorf("asked %d pages, want 7", len(s.asked))
 	}
-	if issues := s.cloud().GetIssues("MOT", true); len(issues) != 1 {
+	if issues := must(s.cloud().GetIssues("MOT", true)); len(issues) != 1 {
 		t.Errorf("cloud: %v", issues)
 	}
 }
 
-// A request the system answers with an error is said with its url, its
-// status and the first 200 characters of the answer; a system that cannot be
-// reached with what the network said.
+// A request the system answers with an error is said with its method, its
+// url, its status and the first 200 characters of the answer; a system that
+// cannot be reached with what the network said.
 //
 // @verifies SR_3@1.1.1
 func Test_AnErrorIsSaid(t *testing.T) {
@@ -319,20 +319,24 @@ func Test_AnErrorIsSaid(t *testing.T) {
 		_, _ = w.Write([]byte(answer))
 	}))
 	client := NewJiraClient(server.URL, "user", "token", false, false)
-	if client.LastError != nil {
-		t.Fatalf("an error before any request: %v", client.LastError)
-	}
-	client.GetProjects()
-	want := server.URL + "/rest/api/2/project answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
-	if client.LastError == nil || client.LastError.Error() != want {
-		t.Errorf("error %v\nwant %s", client.LastError, want)
+	_, err := client.GetProjects()
+	want := "GET " + server.URL + "/rest/api/2/project answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
+	if err == nil || err.Error() != want {
+		t.Errorf("error %v\nwant %s", err, want)
 	}
 	server.Close()
 	client = NewJiraClient(server.URL, "user", "token", false, false)
-	client.GetProjects()
-	if client.LastError == nil || !strings.Contains(client.LastError.Error(), strings.TrimPrefix(server.URL, "http://")) {
-		t.Errorf("a system gone: %v, want the url and what the network said", client.LastError)
+	if _, err := client.GetProjects(); err == nil || !strings.Contains(err.Error(), strings.TrimPrefix(server.URL, "http://")) {
+		t.Errorf("a system gone: %v, want the url and what the network said", err)
 	}
+}
+
+// must is the value of a call that has to succeed; an error ends the test.
+func must[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
 }
 
 // The components of a project, each with its id, its name, its description,
@@ -352,7 +356,7 @@ func Test_TheComponentsOfAProject(t *testing.T) {
 	})
 	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
 		var got []string
-		for _, component := range client.GetComponents("MOT") {
+		for _, component := range must(client.GetComponents("MOT")) {
 			assignee := ""
 			if component.Assignee != nil {
 				assignee = component.Assignee.DisplayName

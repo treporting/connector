@@ -46,10 +46,6 @@ type Jira struct {
 	Client  *http.Client
 	Auth    *Auth
 	Verbose bool
-	// LastError is the last request that failed, and why: its url, and the
-	// status and the first 200 characters of the answer, or what the network
-	// said; nil where none failed.
-	LastError error
 	// Jira Cloud, REST API 3; otherwise a Data Center, REST API 2
 	Cloud bool
 }
@@ -105,29 +101,26 @@ func (c *Jira) api(path string) string {
 	return c.BaseUrl + c.ApiPath + path
 }
 
-// failed keeps why a request failed as the last error, prints it, and
-// answers nothing.
-//
-// @implements SR_3@1.1.1
-func (c *Jira) failed(err error) []byte {
-	c.LastError = err
+// failed prints why a request failed, for the log, and answers it as the
+// error.
+func failed(err error) error {
 	fmt.Println(". error: " + err.Error())
-	return nil
+	return err
 }
 
 // buildAndExecRequest sends a request with the login, and answers its body;
-// nil where it failed or the system answered with an error, the reason
-// printed.
+// the error where it failed: the url, and the status and the first 200
+// characters of an answer with an error, or what the network said.
 //
 // @implements SR_1@1.1.1, SR_2@1.1.1, SR_3@1.1.1
-func (c *Jira) buildAndExecRequest(method string, url string, accept string) []byte {
+func (c *Jira) buildAndExecRequest(method string, url string, accept string) ([]byte, error) {
 	if c.Verbose {
 		fmt.Println(". jira.buildAndExecRequest .. url = " + url)
 	}
 
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
-		return c.failed(fmt.Errorf("%s: %w", url, err))
+		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	//	no access, no login: an empty one is refused where reading is open
 	switch {
@@ -141,12 +134,12 @@ func (c *Jira) buildAndExecRequest(method string, url string, accept string) []b
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
-		return c.failed(fmt.Errorf("%s: %w", url, err))
+		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	contents, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
+		return nil, failed(fmt.Errorf("reading the answer of %s %s: %w", method, url, err))
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		//	the first 200 characters, not bytes: a cut in a character would
@@ -155,27 +148,26 @@ func (c *Jira) buildAndExecRequest(method string, url string, accept string) []b
 		if runes := []rune(detail); len(runes) > 200 {
 			detail = string(runes[:200]) + " .."
 		}
-		return c.failed(fmt.Errorf("%s answered %s: %s", url, resp.Status, detail))
+		return nil, failed(fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail)))
 	}
-	return contents
+	return contents, nil
 }
 
-// get decodes the answer of a GET into answer; false where there is none.
-func (c *Jira) get(url string, answer any) bool {
-	contents := c.buildAndExecRequest("GET", url, "application/json")
-	if contents == nil {
-		return false
+// get decodes the answer of a GET into answer.
+func (c *Jira) get(url string, answer any) error {
+	contents, err := c.buildAndExecRequest("GET", url, "application/json")
+	if err != nil {
+		return err
 	}
 	if err := json.Unmarshal(contents, answer); err != nil {
-		c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
-		return false
+		return failed(fmt.Errorf("reading the answer of GET %s: %w", url, err))
 	}
-	return true
+	return nil
 }
 
 // values reads every page of a list that names whether it is the last and
 // the url of the next one.
-func values[T any](c *Jira, url string) []T {
+func values[T any](c *Jira, url string) ([]T, error) {
 
 	sep := "?"
 	if strings.Contains(url, "?") {
@@ -185,8 +177,8 @@ func values[T any](c *Jira, url string) []T {
 	next := url + sep + "maxResults=" + strconv.Itoa(pageSize)
 	for next != "" {
 		var page pageOfValues[T]
-		if !c.get(next, &page) {
-			break
+		if err := c.get(next, &page); err != nil {
+			return nil, err
 		}
 		all = append(all, page.Values...)
 		next = ""
@@ -194,52 +186,54 @@ func values[T any](c *Jira, url string) []T {
 			next = page.NextPage
 		}
 	}
-	return all
+	return all, nil
 }
 
 // GetServerInfo asks the system, each time it is called, whether it answers
 // and with which versions: the server as it names itself in its server info,
 // or in its manifest where it does not answer that, and the REST API the
-// client speaks.
+// client speaks; where neither answers, the error of the server info.
 //
 // @implements SR_7@1.1.1
-func (c *Jira) GetServerInfo() JiraServerInfo {
+func (c *Jira) GetServerInfo() (JiraServerInfo, error) {
 
 	restAPI := c.ApiPath[strings.LastIndex(c.ApiPath, "/")+1:]
 	var info JiraServerInfo
-	if c.get(c.api("/serverInfo"), &info) {
+	failure := c.get(c.api("/serverInfo"), &info)
+	if failure == nil {
 		info.Status = "ok"
 		info.RestAPI = restAPI
-		return info
+		return info, nil
 	}
 	info = JiraServerInfo{Status: "connection error", RestAPI: restAPI}
 	url := c.BaseUrl + "/rest/applinks/1.0/manifest"
-	contents := c.buildAndExecRequest("GET", url, "application/xml")
-	if contents == nil {
-		return info
+	contents, err := c.buildAndExecRequest("GET", url, "application/xml")
+	if err != nil {
+		return info, failure
 	}
 	if err := xml.Unmarshal(contents, &info); err != nil {
-		c.failed(fmt.Errorf("reading the answer from %s: %w", url, err))
-		return info
+		//	printed for the log; the error answered is that of the server info
+		_ = failed(fmt.Errorf("reading the answer of GET %s: %w", url, err))
+		return info, failure
 	}
-	//	the server info failed, the manifest answered: no failure is left
-	c.LastError = nil
 	info.Status = "ok"
 	info.BaseUrl = c.BaseUrl
-	return info
+	return info, nil
 }
 
 // GetProjects lists the projects the access sees: of a Data Center in one
 // answer, of Jira Cloud every page.
 //
 // @implements SR_12@1.1.1
-func (c *Jira) GetProjects() []JiraProject {
+func (c *Jira) GetProjects() ([]JiraProject, error) {
 	if c.Cloud {
 		return values[JiraProject](c, c.api("/project/search"))
 	}
 	var projects []JiraProject
-	c.get(c.api("/project"), &projects)
-	return projects
+	if err := c.get(c.api("/project"), &projects); err != nil {
+		return nil, err
+	}
+	return projects, nil
 }
 
 // GetVersions lists the versions of a project, every page, each with its id,
@@ -247,8 +241,11 @@ func (c *Jira) GetProjects() []JiraProject {
 // date; a version without one after those with one, as Jira orders them.
 //
 // @implements SR_8@1.1.1
-func (c *Jira) GetVersions(projectKey string) []IssueVersion {
-	versions := values[IssueVersion](c, c.api("/project/"+url.PathEscape(projectKey)+"/version"))
+func (c *Jira) GetVersions(projectKey string) ([]IssueVersion, error) {
+	versions, err := values[IssueVersion](c, c.api("/project/"+url.PathEscape(projectKey)+"/version"))
+	if err != nil {
+		return nil, err
+	}
 	sort.SliceStable(versions, func(i, j int) bool {
 		a, b := versions[i].ReleaseDate, versions[j].ReleaseDate
 		if a == "" || b == "" {
@@ -256,7 +253,7 @@ func (c *Jira) GetVersions(projectKey string) []IssueVersion {
 		}
 		return a < b
 	})
-	return versions
+	return versions, nil
 }
 
 // GetComponents lists the components of a project, each with its id, its
@@ -264,10 +261,12 @@ func (c *Jira) GetVersions(projectKey string) []IssueVersion {
 // assignee; in one answer, on both.
 //
 // @implements SR_18@1.1.1
-func (c *Jira) GetComponents(projectKey string) []IssueComponent {
+func (c *Jira) GetComponents(projectKey string) ([]IssueComponent, error) {
 	var components []IssueComponent
-	c.get(c.api("/project/"+url.PathEscape(projectKey)+"/components"), &components)
-	return components
+	if err := c.get(c.api("/project/"+url.PathEscape(projectKey)+"/components"), &components); err != nil {
+		return nil, err
+	}
+	return components, nil
 }
 
 // GetIssues lists the issues of a project, every page, each with its key, its
@@ -275,7 +274,7 @@ func (c *Jira) GetComponents(projectKey string) []IssueComponent {
 // of a Data Center are asked by several requests at once.
 //
 // @implements SR_13@1.1.1
-func (c *Jira) GetIssues(projectKey string, parallel bool) []Issue {
+func (c *Jira) GetIssues(projectKey string, parallel bool) ([]Issue, error) {
 	jql := "project = " + quote(projectKey)
 	if parallel && !c.Cloud {
 		return c.searchParallel(jql)
@@ -288,7 +287,7 @@ func (c *Jira) GetIssues(projectKey string, parallel bool) []Issue {
 // by its name or its id.
 //
 // @implements SR_11@1.1.1
-func (c *Jira) GetIssuesByVersion(projectKey string, version string) []Issue {
+func (c *Jira) GetIssuesByVersion(projectKey string, version string) ([]Issue, error) {
 	return c.search("project = " + quote(projectKey) + " AND fixVersion = " + quote(version))
 }
 
@@ -299,7 +298,7 @@ func quote(value string) string {
 
 // search lists the issues a JQL finds, every page: a Data Center pages by
 // start, Jira Cloud by the token of the next page.
-func (c *Jira) search(jql string) []Issue {
+func (c *Jira) search(jql string) ([]Issue, error) {
 
 	var issues []Issue
 	if c.Cloud {
@@ -311,26 +310,26 @@ func (c *Jira) search(jql string) []Issue {
 			if token != "" {
 				at += "&nextPageToken=" + url.QueryEscape(token)
 			}
-			if !c.get(at, &page) {
-				return issues
+			if err := c.get(at, &page); err != nil {
+				return nil, err
 			}
 			issues = append(issues, page.Issues...)
 			if page.IsLast || page.NextPageToken == "" || len(page.Issues) == 0 {
-				return issues
+				return issues, nil
 			}
 			token = page.NextPageToken
 		}
 	}
 	for start := 0; ; {
 		var page searchDataCenter
-		if !c.get(c.api("/search?jql="+url.QueryEscape(jql)+"&fields="+issueFields+
-			"&startAt="+strconv.Itoa(start)+"&maxResults="+strconv.Itoa(pageSize)), &page) {
-			return issues
+		if err := c.get(c.api("/search?jql="+url.QueryEscape(jql)+"&fields="+issueFields+
+			"&startAt="+strconv.Itoa(start)+"&maxResults="+strconv.Itoa(pageSize)), &page); err != nil {
+			return nil, err
 		}
 		issues = append(issues, page.Issues...)
 		start += len(page.Issues)
 		if len(page.Issues) == 0 || start >= page.Total {
-			return issues
+			return issues, nil
 		}
 	}
 }
@@ -340,23 +339,25 @@ const workers = 4
 
 // searchParallel lists the issues a JQL finds on a Data Center, every page,
 // the pages after the first asked by several requests at once and put in
-// their order. Jira Cloud names the next page only with the one before, so
-// its pages are read one after the other.
-func (c *Jira) searchParallel(jql string) []Issue {
+// their order; the error of the first page that failed. Jira Cloud names the
+// next page only with the one before, so its pages are read one after the
+// other.
+func (c *Jira) searchParallel(jql string) ([]Issue, error) {
 
 	at := func(start int) string {
 		return c.api("/search?jql=" + url.QueryEscape(jql) + "&fields=" + issueFields +
 			"&startAt=" + strconv.Itoa(start) + "&maxResults=" + strconv.Itoa(pageSize))
 	}
 	var first searchDataCenter
-	if !c.get(at(0), &first) {
-		return nil
+	if err := c.get(at(0), &first); err != nil {
+		return nil, err
 	}
 	size := len(first.Issues)
 	if size == 0 || size >= first.Total {
-		return first.Issues
+		return first.Issues, nil
 	}
 	pages := make([][]Issue, (first.Total+size-1)/size)
+	failures := make([]error, len(pages))
 	pages[0] = first.Issues
 	starts := make(chan int)
 	var wait sync.WaitGroup
@@ -366,9 +367,8 @@ func (c *Jira) searchParallel(jql string) []Issue {
 			defer wait.Done()
 			for page := range starts {
 				var answer searchDataCenter
-				if c.get(at(page*size), &answer) {
-					pages[page] = answer.Issues
-				}
+				failures[page] = c.get(at(page*size), &answer)
+				pages[page] = answer.Issues
 			}
 		}()
 	}
@@ -378,10 +378,13 @@ func (c *Jira) searchParallel(jql string) []Issue {
 	close(starts)
 	wait.Wait()
 	var issues []Issue
-	for _, page := range pages {
-		issues = append(issues, page...)
+	for page := range pages {
+		if failures[page] != nil {
+			return nil, failures[page]
+		}
+		issues = append(issues, pages[page]...)
 	}
-	return issues
+	return issues, nil
 }
 
 // GetChanges lists the changes of an issue, each with its author, its date
@@ -389,7 +392,7 @@ func (c *Jira) searchParallel(jql string) []Issue {
 // Data Center all it holds with the issue.
 //
 // @implements SR_15@1.1.1
-func (c *Jira) GetChanges(issueKey string) []IssueChange {
+func (c *Jira) GetChanges(issueKey string) ([]IssueChange, error) {
 	if c.Cloud {
 		return values[IssueChange](c, c.api("/issue/"+url.PathEscape(issueKey)+"/changelog"))
 	}
@@ -399,12 +402,12 @@ func (c *Jira) GetChanges(issueKey string) []IssueChange {
 			Histories []IssueChange `json:"histories"`
 		} `json:"changelog"`
 	}
-	if !c.get(c.api("/issue/"+url.PathEscape(issueKey)+"?expand=changelog&fields=updated"), &issue) {
-		return nil
+	if err := c.get(c.api("/issue/"+url.PathEscape(issueKey)+"?expand=changelog&fields=updated"), &issue); err != nil {
+		return nil, err
 	}
 	if issue.Changelog.Total > len(issue.Changelog.Histories) {
 		fmt.Println(". error: issue " + issueKey + " answered " + strconv.Itoa(len(issue.Changelog.Histories)) +
 			" of its " + strconv.Itoa(issue.Changelog.Total) + " changes")
 	}
-	return issue.Changelog.Histories
+	return issue.Changelog.Histories, nil
 }

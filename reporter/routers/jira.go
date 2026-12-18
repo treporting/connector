@@ -45,8 +45,8 @@ func GetJiraProjects(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	projects := client.GetProjects()
-	return answerFromSystem(c, system.Name, orEmpty(projects), client.LastError)
+	projects, err := client.GetProjects()
+	return answerFromSystem(c, system.Name, orEmpty(projects), err)
 }
 
 // swagger:operation Get /jira/versions jira getJiraVersions
@@ -75,8 +75,8 @@ func GetJiraVersions(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	versions := client.GetVersions(c.Query("project"))
-	return answerFromSystem(c, system.Name, orEmpty(versions), client.LastError)
+	versions, err := client.GetVersions(c.Query("project"))
+	return answerFromSystem(c, system.Name, orEmpty(versions), err)
 }
 
 // swagger:operation Get /jira/components jira getJiraComponents
@@ -103,8 +103,8 @@ func GetJiraComponents(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	components := client.GetComponents(c.Query("project"))
-	return answerFromSystem(c, system.Name, orEmpty(components), client.LastError)
+	components, err := client.GetComponents(c.Query("project"))
+	return answerFromSystem(c, system.Name, orEmpty(components), err)
 }
 
 // swagger:operation Get /jira/issues jira getJiraIssues
@@ -135,6 +135,6 @@ func GetJiraIssues(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	issues := client.GetIssuesByVersion(c.Query("project"), c.Query("version"))
-	return answerFromSystem(c, system.Name, orEmpty(issues), client.LastError)
+	issues, err := client.GetIssuesByVersion(c.Query("project"), c.Query("version"))
+	return answerFromSystem(c, system.Name, orEmpty(issues), err)
 }

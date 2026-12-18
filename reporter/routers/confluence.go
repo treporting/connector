@@ -47,8 +47,8 @@ func GetConfluenceSpaces(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	spaces := client.GetSpaces()
-	return answerFromSystem(c, system.Name, orEmpty(spaces), client.LastError)
+	spaces, err := client.GetSpaces()
+	return answerFromSystem(c, system.Name, orEmpty(spaces), err)
 }
 
 // ConfluencePageRow is a page of a space as a row: its path of page titles
@@ -98,6 +98,10 @@ func GetConfluencePages(c *fiber.Ctx) error {
 			walk(page.Children, path)
 		}
 	}
-	walk(client.GetPageTree(c.Query("space")), nil)
-	return answerFromSystem(c, system.Name, rows, client.LastError)
+	tree, err := client.GetPageTree(c.Query("space"))
+	if err != nil {
+		return answerFromSystem(c, system.Name, nil, err)
+	}
+	walk(tree, nil)
+	return answerFromSystem(c, system.Name, rows, nil)
 }

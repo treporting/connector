@@ -100,42 +100,33 @@ func GetStatus(c *fiber.Ctx) error {
 	case "BITBUCKET":
 		client := bitbucket.NewBitbucketClient(msg.UrlBase, msg.UrlRoot, msg.Username, msg.Password, false, false)
 		boundOutbound(client.Client)
-		serverInfo := client.GetServerInfo()
-		if serverInfo.Status != "ok" {
-			return unreachable(c, whyNot(client.LastError, msg.UrlBase))
+		serverInfo, err := client.GetServerInfo()
+		if err != nil {
+			return unreachable(c, err)
 		}
 		return c.Status(http.StatusOK).JSON(serverInfo)
 
 	case "CONFLUENCE":
 		client := confluence.NewConfluenceClient(msg.UrlBase, msg.Username, msg.Password, false, false)
 		boundOutbound(client.Client)
-		serverInfo := client.GetServerInfo()
-		if serverInfo.Status != "ok" {
-			return unreachable(c, whyNot(client.LastError, msg.UrlBase))
+		serverInfo, err := client.GetServerInfo()
+		if err != nil {
+			return unreachable(c, err)
 		}
 		return c.Status(http.StatusOK).JSON(serverInfo)
 
 	case "JIRA":
 		client := jira.NewJiraClient(msg.UrlBase, msg.Username, msg.Password, false, false)
 		boundOutbound(client.Client)
-		serverInfo := client.GetServerInfo()
-		if serverInfo.Status != "ok" {
-			return unreachable(c, whyNot(client.LastError, msg.UrlBase))
+		serverInfo, err := client.GetServerInfo()
+		if err != nil {
+			return unreachable(c, err)
 		}
 		return c.Status(http.StatusOK).JSON(serverInfo)
 
 	default:
 		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "connect " + msg.System + " : not implemented yet"})
 	}
-}
-
-// whyNot is the error of a client that did not answer, or that it did not,
-// at its url, where the client names none.
-func whyNot(err error, url string) error {
-	if err != nil {
-		return err
-	}
-	return fmt.Errorf("%s did not answer", url)
 }
 
 // unreachable answers that a system cannot be reached, and why not: the

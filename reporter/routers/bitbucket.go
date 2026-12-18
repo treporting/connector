@@ -48,8 +48,8 @@ func GetBitbucketProjects(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	projects := client.GetProjects()
-	return answerFromSystem(c, system.Name, orEmpty(projects), client.LastError)
+	projects, err := client.GetProjects()
+	return answerFromSystem(c, system.Name, orEmpty(projects), err)
 }
 
 // swagger:operation Get /bitbucket/repositories bitbucket getBitbucketRepositories
@@ -78,8 +78,8 @@ func GetBitbucketRepositories(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	repositories := client.GetRepositories(c.Query("project"))
-	return answerFromSystem(c, system.Name, orEmpty(repositories), client.LastError)
+	repositories, err := client.GetRepositories(c.Query("project"))
+	return answerFromSystem(c, system.Name, orEmpty(repositories), err)
 }
 
 // swagger:operation Get /bitbucket/branches bitbucket getBitbucketBranches
@@ -112,8 +112,8 @@ func GetBitbucketBranches(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	branches := client.GetBranches(c.Query("project"), c.Query("repository"))
-	return answerFromSystem(c, system.Name, orEmpty(branches), client.LastError)
+	branches, err := client.GetBranches(c.Query("project"), c.Query("repository"))
+	return answerFromSystem(c, system.Name, orEmpty(branches), err)
 }
 
 // swagger:operation Get /bitbucket/tags bitbucket getBitbucketTags
@@ -146,8 +146,8 @@ func GetBitbucketTags(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	tags := client.GetTags(c.Query("project"), c.Query("repository"))
-	return answerFromSystem(c, system.Name, orEmpty(tags), client.LastError)
+	tags, err := client.GetTags(c.Query("project"), c.Query("repository"))
+	return answerFromSystem(c, system.Name, orEmpty(tags), err)
 }
 
 // swagger:operation Get /bitbucket/commits bitbucket getBitbucketCommits
@@ -186,8 +186,8 @@ func GetBitbucketCommits(c *fiber.Ctx) error {
 	}
 	//	the files of each commit would be one request a commit, more than the
 	//	budget of a handler allows; they come one commit at a time
-	commits := client.GetCommits(c.Query("project"), c.Query("repository"), c.Query("branch"), commitsOfABranch)
-	return answerFromSystem(c, system.Name, orEmpty(commits), client.LastError)
+	commits, err := client.GetCommits(c.Query("project"), c.Query("repository"), c.Query("branch"), commitsOfABranch)
+	return answerFromSystem(c, system.Name, orEmpty(commits), err)
 }
 
 // swagger:operation Get /bitbucket/commit bitbucket getBitbucketCommit
@@ -224,8 +224,8 @@ func GetBitbucketCommit(c *fiber.Ctx) error {
 	if !found {
 		return c.Status(http.StatusOK).SendString("no system")
 	}
-	changes := client.GetChangesOnCommit(c.Query("project"), c.Query("repository"), c.Query("commitID"))
-	return answerFromSystem(c, system.Name, orEmpty(changes), client.LastError)
+	changes, err := client.GetChangesOnCommit(c.Query("project"), c.Query("repository"), c.Query("commitID"))
+	return answerFromSystem(c, system.Name, orEmpty(changes), err)
 }
 
 // orEmpty is a list as json answers it: an empty list, not null, where there

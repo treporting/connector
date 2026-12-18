@@ -103,13 +103,13 @@ func Test_EveryPage_DataCenter(t *testing.T) {
 	}, nil)
 	client := s.dataCenter()
 	var got []string
-	for _, p := range client.GetProjects() {
+	for _, p := range must(client.GetProjects()) {
 		got = append(got, p.Key)
 	}
-	for _, r := range client.GetRepositories("MOT") {
+	for _, r := range must(client.GetRepositories("MOT")) {
 		got = append(got, r.Slug)
 	}
-	for _, b := range client.GetBranches("MOT", "ecu") {
+	for _, b := range must(client.GetBranches("MOT", "ecu")) {
 		got = append(got, b.Displayid+"@"+b.Latestcommit)
 	}
 	if strings.Join(got, " ") != "MOT BRK ecu docs main@c1 release@c2" {
@@ -134,13 +134,13 @@ func Test_EveryPage_Cloud(t *testing.T) {
 	}, nil)
 	client := s.cloud()
 	var got []string
-	for _, p := range client.GetProjects() {
+	for _, p := range must(client.GetProjects()) {
 		got = append(got, p.Key+"="+p.Name)
 	}
-	for _, r := range client.GetRepositories("motor") {
+	for _, r := range must(client.GetRepositories("motor")) {
 		got = append(got, r.Slug)
 	}
-	for _, b := range client.GetBranches("motor", "ecu") {
+	for _, b := range must(client.GetBranches("motor", "ecu")) {
 		got = append(got, b.Displayid+"@"+b.Latestcommit)
 	}
 	if strings.Join(got, " ") != "motor=Motor brake=Brake ecu docs main@c1 release@c2" {
@@ -162,7 +162,7 @@ func Test_Tags_OldestFirstWithTheDate(t *testing.T) {
 		"/2.0/repositories/motor/ecu/refs/tags?pagelen=100": `{"values": [{"name": "L050.1", "target": {"hash": "c2", "date": "2026-12-02T10:00:00+00:00"}},
 			{"name": "L050.0", "target": {"hash": "c1", "date": "2026-12-01T10:00:00+00:00"}}]}`,
 	}, nil)
-	for kind, tags := range map[string][]BitbucketTag{"dc": s.dataCenter().GetTags("MOT", "ecu"), "cloud": s.cloud().GetTags("motor", "ecu")} {
+	for kind, tags := range map[string][]BitbucketTag{"dc": must(s.dataCenter().GetTags("MOT", "ecu")), "cloud": must(s.cloud().GetTags("motor", "ecu"))} {
 		var got []string
 		for _, tag := range tags {
 			got = append(got, tag.Displayid+"@"+tag.Latestcommit+" "+tag.Date.UTC().Format("2006-01-02T15:04"))
@@ -191,10 +191,10 @@ func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 		"/rest/api/1.0/projects/BRK/repos?limit=100&start=0": "session=s2",
 	})
 	client := s.dataCenter()
-	client.GetProjects()
-	client.GetRepositories("MOT")
-	client.GetRepositories("BRK")
-	client.GetTags("MOT", "ecu")
+	must(client.GetProjects())
+	must(client.GetRepositories("MOT"))
+	must(client.GetRepositories("BRK"))
+	must(client.GetTags("MOT", "ecu"))
 	login := "Basic " + base64.StdEncoding.EncodeToString([]byte("user:token"))
 	if len(s.asked) != 4 {
 		t.Fatalf("asked %v", s.asked)
@@ -221,10 +221,10 @@ func Test_TheCertificateIsChecked(t *testing.T) {
 		_, _ = w.Write([]byte(`{"values": [{"key": "MOT"}], "isLastPage": true}`))
 	}))
 	defer server.Close()
-	if projects := NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, false).GetProjects(); len(projects) != 0 {
-		t.Errorf("a certificate not trusted gave %v", projects)
+	if projects, err := NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, false).GetProjects(); err == nil {
+		t.Errorf("a certificate not trusted gave %v, want an error", projects)
 	}
-	if projects := NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, true).GetProjects(); len(projects) != 1 {
+	if projects, err := NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, true).GetProjects(); err != nil || len(projects) != 1 {
 		t.Errorf("with the check skipped: %v, want the project", projects)
 	}
 }
@@ -242,7 +242,7 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 	}, nil)
 	for kind, client := range map[string]*Bitbucket{"server=8.19.1, rest-api=1.0": s.dataCenter(), "server=, rest-api=2.0": s.cloud()} {
 		for range 2 {
-			if info := client.GetServerInfo(); info.Status != "ok" || info.Versions() != kind {
+			if info, err := client.GetServerInfo(); err != nil || info.Status != "ok" || info.Versions() != kind {
 				t.Errorf("%+v: %s, want ok and %s", info, info.Versions(), kind)
 			}
 		}
@@ -250,7 +250,7 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 	if len(s.asked) != 4 {
 		t.Errorf("asked %v: want the system asked each time", s.asked)
 	}
-	if info := NewBitbucketClient(s.url, "/rest/api/9.9", "user", "token", false, false).GetServerInfo(); info.Status == "ok" {
+	if info, err := NewBitbucketClient(s.url, "/rest/api/9.9", "user", "token", false, false).GetServerInfo(); err == nil || info.Status == "ok" {
 		t.Errorf("a server that does not answer: %+v", info)
 	}
 }
@@ -277,7 +277,7 @@ func Test_TheCommitsOfABranch(t *testing.T) {
 	for kind, client := range map[string]*Bitbucket{"dc": s.dataCenter(), "cloud": s.cloud()} {
 		owner := map[string]string{"dc": "MOT", "cloud": "motor"}[kind]
 		var got []string
-		for _, commit := range client.GetCommitsOnBranch(owner, "ecu", "feature/x", 0) {
+		for _, commit := range must(client.GetCommitsOnBranch(owner, "ecu", "feature/x", 0)) {
 			line := fmt.Sprintf("%s %s <%s> %d", commit.ID, commit.Author.Name, commit.Author.Emailaddress, commit.Authortimestamp)
 			for _, change := range commit.Changes {
 				line += " " + change.Type + " " + change.Path.Tostring
@@ -288,7 +288,7 @@ func Test_TheCommitsOfABranch(t *testing.T) {
 		if strings.Join(got, ", ") != want {
 			t.Errorf("%s: %v\nwant %s", kind, got, want)
 		}
-		if limited := client.GetCommitsOnBranch(owner, "ecu", "feature/x", 1); len(limited) != 1 || limited[0].ID != "c3" {
+		if limited := must(client.GetCommitsOnBranch(owner, "ecu", "feature/x", 1)); len(limited) != 1 || limited[0].ID != "c3" {
 			t.Errorf("%s with a limit of 1: %+v, want the newest", kind, limited)
 		}
 	}
@@ -306,7 +306,7 @@ func Test_TheChangesBetweenTwoCommits(t *testing.T) {
 			{"status": "modified", "old": {"path": "src/a.c"}, "new": {"path": "src/a.c"}}, {"status": "removed", "old": {"path": "src/old.c"}, "new": null}]}`,
 	}, nil)
 	for kind, changes := range map[string][]BitbucketChange{
-		"dc": s.dataCenter().GetChangesBetween("MOT", "ecu", "c1", "c3"), "cloud": s.cloud().GetChangesBetween("motor", "ecu", "c1", "c3")} {
+		"dc": must(s.dataCenter().GetChangesBetween("MOT", "ecu", "c1", "c3")), "cloud": must(s.cloud().GetChangesBetween("motor", "ecu", "c1", "c3"))} {
 		var got []string
 		for _, change := range changes {
 			got = append(got, change.Type+" "+change.Path.Tostring)
@@ -324,7 +324,7 @@ func Test_TheChangesBetweenTwoCommits(t *testing.T) {
 func Test_NoAccessNoLogin(t *testing.T) {
 
 	s := newSystem(t, map[string]string{"/2.0/repositories/motor?pagelen=100": `{"values": [{"slug": "ecu"}]}`}, nil)
-	if repositories := NewBitbucketClient(s.url, "/2.0", "", "", false, false).GetRepositories("motor"); len(repositories) != 1 {
+	if repositories := must(NewBitbucketClient(s.url, "/2.0", "", "", false, false).GetRepositories("motor")); len(repositories) != 1 {
 		t.Errorf("repositories %v", repositories)
 	}
 	if len(s.asked) != 1 || strings.Contains(s.asked[0], "Basic") {
@@ -332,9 +332,9 @@ func Test_NoAccessNoLogin(t *testing.T) {
 	}
 }
 
-// A request the system answers with an error is said with its url, its
-// status and the first 200 characters of the answer; a system that cannot be
-// reached with what the network said.
+// A request the system answers with an error is said with its method, its
+// url, its status and the first 200 characters of the answer; a system that
+// cannot be reached with what the network said.
 //
 // @verifies SR_3@1.1.1
 func Test_AnErrorIsSaid(t *testing.T) {
@@ -345,18 +345,22 @@ func Test_AnErrorIsSaid(t *testing.T) {
 		_, _ = w.Write([]byte(answer))
 	}))
 	client := NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, false)
-	if client.LastError != nil {
-		t.Fatalf("an error before any request: %v", client.LastError)
-	}
-	client.GetProjects()
-	want := server.URL + "/rest/api/1.0/projects?limit=100&start=0 answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
-	if client.LastError == nil || client.LastError.Error() != want {
-		t.Errorf("error %v\nwant %s", client.LastError, want)
+	_, err := client.GetProjects()
+	want := "GET " + server.URL + "/rest/api/1.0/projects?limit=100&start=0 answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
+	if err == nil || err.Error() != want {
+		t.Errorf("error %v\nwant %s", err, want)
 	}
 	server.Close()
 	client = NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, false)
-	client.GetProjects()
-	if client.LastError == nil || !strings.Contains(client.LastError.Error(), strings.TrimPrefix(server.URL, "http://")) {
-		t.Errorf("a system gone: %v, want the url and what the network said", client.LastError)
+	if _, err := client.GetProjects(); err == nil || !strings.Contains(err.Error(), strings.TrimPrefix(server.URL, "http://")) {
+		t.Errorf("a system gone: %v, want the url and what the network said", err)
 	}
+}
+
+// must is the value of a call that has to succeed; an error ends the test.
+func must[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
 }
