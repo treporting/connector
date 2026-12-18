@@ -11,6 +11,7 @@ import TableBitbucketBranches from './components/TableBitbucketBranches';
 import TableBitbucketTags from './components/TableBitbucketTags';
 import TableBitbucketCommits from './components/TableBitbucketCommits';
 import TableBitbucketChanges from './components/TableBitbucketChanges';
+import LimitNote from './components/LimitNote';
 import { fetchList, queryOf } from './fetchList';
 
 //	what a bitbucket system holds: its projects - the workspaces of bitbucket
@@ -20,7 +21,11 @@ import { fetchList, queryOf } from './fetchList';
 //	Each choice in the filters loads the list below it, so the next select
 //	offers what the system holds; the tab shows the list of its level.
 //
-// @implements SR_1@1.2.1, SR_2@1.2.1, SR_3@1.2.1, SR_6@2.1.1
+// @implements SR_1@1.2.1, SR_2@1.2.1, SR_3@1.2.1, SR_6@2.1.1, SR_13@1.1.1
+
+//	how many commits of a branch the reporter answers, the newest
+//	(GET /bitbucket/commits)
+const commitsLimit = 100;
 
 const tabs = [
 	{ mode: "1", label: "projects", icon: BsBuilding },
@@ -178,7 +183,12 @@ export default class App extends Component {
 				{this.state.selectedNavItem === "2" && <TableBitbucketRepositories initialRows={this.state.repositories} />}
 				{this.state.selectedNavItem === "3" && <TableBitbucketBranches initialRows={this.state.branches} />}
 				{this.state.selectedNavItem === "4" && <TableBitbucketTags initialRows={this.state.tags} />}
-				{this.state.selectedNavItem === "5" && <TableBitbucketCommits initialRows={this.state.commits} />}
+				{this.state.selectedNavItem === "5" && (
+					<>
+						<LimitNote count={this.state.commits.length} limit={commitsLimit} what="commits" holder="branch" />
+						<TableBitbucketCommits initialRows={this.state.commits} />
+					</>
+				)}
 				{this.state.selectedNavItem === "6" && <TableBitbucketChanges initialRows={this.state.changes} />}
 			</Frame>
 		);

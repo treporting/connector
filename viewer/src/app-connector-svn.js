@@ -7,6 +7,7 @@ import { BsClockHistory, BsFolder2, BsSearch } from 'react-icons/bs';
 import Frame from './components/Frame';
 import TableSvnEntries from './components/TableSvnEntries';
 import TableSvnRevisions from './components/TableSvnRevisions';
+import LimitNote from './components/LimitNote';
 import { apiBase } from './urls';
 
 //	what an svn system holds: the entries of a folder and its revisions
@@ -20,12 +21,15 @@ import { apiBase } from './urls';
 //	The band shows the url the reporter read and not the path: a path from
 //	the root of the repository behind a url-base below it read as doubled.
 
+//	how many revisions the reporter answers, the newest (GET /svn/revisions)
+const revisionsLimit = 100;
+
 const tabs = [
 	{ mode: "1", label: "entries", icon: BsFolder2 },
 	{ mode: "2", label: "revisions", icon: BsClockHistory },
 ];
 
-// @implements SR_4@1.2.1, SR_6@2.1.1
+// @implements SR_4@1.2.1, SR_6@2.1.1, SR_13@1.1.1
 export default class App extends Component {
 	constructor(props) {
 		super(props);
@@ -127,7 +131,12 @@ export default class App extends Component {
 					<div style={{ color: '#dc3545', padding: '0.5rem 1rem' }}>{this.state.error}</div>
 				)}
 				{this.state.selectedNavItem === "1" && <TableSvnEntries initialRows={this.state.entries} />}
-				{this.state.selectedNavItem === "2" && <TableSvnRevisions initialRows={this.state.revisions} />}
+				{this.state.selectedNavItem === "2" && (
+					<>
+						<LimitNote count={this.state.revisions.length} limit={revisionsLimit} what="revisions" holder="system or folder" />
+						<TableSvnRevisions initialRows={this.state.revisions} />
+					</>
+				)}
 			</Frame>
 		);
 	}
