@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -244,11 +245,16 @@ func (c *Jira) GetVersions(projectKey string) []IssueVersion {
 }
 
 // GetIssues lists the issues of a project, every page, each with its key, its
-// type, its summary and the date of its last change.
+// type, its summary and the date of its last change; in parallel, the pages
+// of a Data Center are asked by several requests at once.
 //
 // @implements SR_13@1.1.1
-func (c *Jira) GetIssues(projectKey string) []Issue {
-	return c.search("project = " + quote(projectKey))
+func (c *Jira) GetIssues(projectKey string, parallel bool) []Issue {
+	jql := "project = " + quote(projectKey)
+	if parallel && !c.Cloud {
+		return c.searchParallel(jql)
+	}
+	return c.search(jql)
 }
 
 // GetIssuesByVersion lists the issues fixed in a version of a project, every
@@ -301,6 +307,55 @@ func (c *Jira) search(jql string) []Issue {
 			return issues
 		}
 	}
+}
+
+// workers is how many requests the parallel reading of issues asks at once.
+const workers = 4
+
+// searchParallel lists the issues a JQL finds on a Data Center, every page,
+// the pages after the first asked by several requests at once and put in
+// their order. Jira Cloud names the next page only with the one before, so
+// its pages are read one after the other.
+func (c *Jira) searchParallel(jql string) []Issue {
+
+	at := func(start int) string {
+		return c.api("/search?jql=" + url.QueryEscape(jql) + "&fields=" + issueFields +
+			"&startAt=" + strconv.Itoa(start) + "&maxResults=" + strconv.Itoa(pageSize))
+	}
+	var first searchDataCenter
+	if !c.get(at(0), &first) {
+		return nil
+	}
+	size := len(first.Issues)
+	if size == 0 || size >= first.Total {
+		return first.Issues
+	}
+	pages := make([][]Issue, (first.Total+size-1)/size)
+	pages[0] = first.Issues
+	starts := make(chan int)
+	var wait sync.WaitGroup
+	for range workers {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			for page := range starts {
+				var answer searchDataCenter
+				if c.get(at(page*size), &answer) {
+					pages[page] = answer.Issues
+				}
+			}
+		}()
+	}
+	for page := 1; page < len(pages); page++ {
+		starts <- page
+	}
+	close(starts)
+	wait.Wait()
+	var issues []Issue
+	for _, page := range pages {
+		issues = append(issues, page...)
+	}
+	return issues
 }
 
 // GetChanges lists the changes of an issue, each with its author, its date

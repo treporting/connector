@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -207,7 +208,7 @@ func Test_TheIssuesOfAProject(t *testing.T) {
 	})
 	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
 		var got []string
-		for _, issue := range client.GetIssues("MOT") {
+		for _, issue := range client.GetIssues("MOT", false) {
 			got = append(got, issue.Key+" "+issue.Fields.IssueType.Name+" "+issue.Fields.Summary+" "+issue.Fields.Updated.UTC().Format("2006-01-02T15:04"))
 		}
 		if strings.Join(got, ", ") != "MOT-1 Bug brakes squeal 2026-12-01T09:00, MOT-2 Task new pads 2026-12-02T09:00" {
@@ -266,5 +267,41 @@ func Test_TheChangesOfAnIssue(t *testing.T) {
 		if strings.Join(got, ", ") != "Anna 2026-12-01 status: Open -> In Progress, Ben 2026-12-02 Fix Version:  -> 2.0" {
 			t.Errorf("%s: %v", kind, got)
 		}
+	}
+}
+
+// Read in parallel, the issues of a project on a Data Center are every page
+// of them, in their order; Jira Cloud is read page after page.
+func Test_TheIssuesInParallel(t *testing.T) {
+
+	jql := "jql=project+%3D+%22MOT%22&fields=issuetype,summary,updated"
+	answers := map[string]string{}
+	var want []string
+	for page := range 7 {
+		var issues []string
+		for i := range 100 {
+			if n := page*100 + i + 1; n <= 650 {
+				key := "MOT-" + strconv.Itoa(n)
+				want = append(want, key)
+				issues = append(issues, `{"key": "`+key+`"}`)
+			}
+		}
+		answers["/rest/api/2/search?"+jql+"&startAt="+strconv.Itoa(page*100)+"&maxResults=100"] =
+			`{"startAt": ` + strconv.Itoa(page*100) + `, "total": 650, "issues": [` + strings.Join(issues, ",") + `]}`
+	}
+	answers["/rest/api/3/search/jql?"+jql+"&maxResults=100"] = `{"isLast": true, "issues": [{"key": "MOT-1"}]}`
+	s := newSystem(t, answers)
+	var got []string
+	for _, issue := range s.dataCenter().GetIssues("MOT", true) {
+		got = append(got, issue.Key)
+	}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("got %d issues, want %d in their order", len(got), len(want))
+	}
+	if len(s.asked) != 7 {
+		t.Errorf("asked %d pages, want 7", len(s.asked))
+	}
+	if issues := s.cloud().GetIssues("MOT", true); len(issues) != 1 {
+		t.Errorf("cloud: %v", issues)
 	}
 }
