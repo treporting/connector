@@ -286,3 +286,27 @@ func Test_Parse_AColumnOfSeveralPrefixes(t *testing.T) {
 		t.Error("a prefix that is neither one nor a list was taken")
 	}
 }
+
+// a repository is held by any system the schema of ARC_20 offers, and by no
+// other
+//
+// @verifies SR_1@1.1.1
+func Test_Parse_TheSystemsOfTheSchema(t *testing.T) {
+
+	named := func(system string) string {
+		return strings.Replace(product, "    - name: specs-and-deploy-product\n", "    - name: specs-and-deploy-product\n      system: "+system+"\n", 1)
+	}
+	for _, system := range []string{"GITHUB", "SVN", "JFROG", "FILE", "BITBUCKET", "CONFLUENCE", "JIRA"} {
+		c, err := Parse([]byte(named(system)))
+		if err != nil {
+			t.Errorf("%s: %v", system, err)
+			continue
+		}
+		if c.RProject.Repositories[0].System != system {
+			t.Errorf("%s read as %q", system, c.RProject.Repositories[0].System)
+		}
+	}
+	if _, err := Parse([]byte(named("DOORS"))); err == nil || !strings.Contains(err.Error(), "DOORS") {
+		t.Errorf("DOORS: %v, want it refused", err)
+	}
+}

@@ -84,9 +84,10 @@ type RProject struct {
 // Repository is a repository of the rproject, the system that holds it and
 // its address there, and the levels it holds
 //
-//	System and URL as ARC_20's schema names them since 2026-12-11: GITHUB,
-//	SVN, JFROG or FILE, and e.g. https://api.github.com/repos/<owner>/<repo>.
-//	extractor-trace asks the connector of that system.
+//	System and URL as ARC_20's schema names them: GITHUB, SVN, JFROG, FILE,
+//	BITBUCKET, CONFLUENCE or JIRA, and e.g.
+//	https://api.github.com/repos/<owner>/<repo>. extractor-trace asks the
+//	connector of that system.
 type Repository struct {
 	Name   string   `yaml:"name"`
 	System string   `yaml:"system"`
@@ -95,7 +96,9 @@ type Repository struct {
 }
 
 // Systems are the values of system the schema of ARC_20 knows.
-var Systems = []string{"GITHUB", "SVN", "JFROG", "FILE"}
+//
+// @implements SR_1@1.1.1
+var Systems = []string{"GITHUB", "SVN", "JFROG", "FILE", "BITBUCKET", "CONFLUENCE", "JIRA"}
 
 // LProject is a subsystem of the rproject, the repository it is in, and the
 // levels that holds
