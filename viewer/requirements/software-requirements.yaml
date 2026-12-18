@@ -138,3 +138,15 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_13
+  object_version: '1.1.1'
+  component: revisions
+  object_text: say of revisions shown up to a limit that they end there, with the limit, e.g. the newest
+    30 commits
+  source_ids:
+  - ARC_308@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
