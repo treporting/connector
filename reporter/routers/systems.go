@@ -1,0 +1,278 @@
+package routers
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
+	"github.com/gofiber/fiber/v2"
+
+	github "github.com/treporting/connector/github/client"
+	jfrog "github.com/treporting/connector/jfrog/client"
+	model "github.com/treporting/connector/reporter/model"
+	svn "github.com/treporting/connector/svn/client"
+)
+
+// swagger:operation Post /connect systems connect
+// Connect to a system and answer its status.
+// ---
+// parameters:
+//   - name: body
+//     in: body
+//     description: the system, as json encrypted with pgp: name, system (GITHUB, SVN or JFROG), urls, user and password
+//     schema:
+//     type: string
+//
+// responses:
+//
+//	'200':
+//	  description: success - the server info of the system, or a status saying why there is none
+//
+// @implements SR_12@1.1.1
+func GetStatus(c *fiber.Ctx) error {
+
+	packetConfig := &packet.Config{
+		DefaultCipher: packet.CipherAES256,
+	}
+
+	fmt.Println(".get response.body .. encrypted")
+	// fiber hands the body over directly; there is no net/http Request behind
+	// it to read from
+	encrypted := c.Body()
+	fmt.Println(string(encrypted))
+
+	decrypted, _ := model.Decrypt(encrypted, model.PgpPassword, packetConfig)
+
+	var msg model.System
+	if err := json.Unmarshal(decrypted, &msg); err != nil {
+		fmt.Println(err.Error())
+	}
+
+	switch msg.System {
+	case "":
+		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on decoding request"})
+
+	case "SVN":
+		// svn client
+		svnClient := svn.NewSvnClient(false, msg.UrlBase, "", msg.Username, msg.Password, "", false)
+		svnClient.SetTimeout(outboundTimeout)
+
+		if !strings.HasSuffix(msg.UrlRoot, "/") {
+			msg.UrlRoot = msg.UrlRoot + "/"
+		}
+		if err := svnClient.Options(msg.UrlRoot); err != nil {
+			return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on Options"})
+		}
+		status, err := svnClient.GetStatus(msg.UrlRoot)
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on GetStatus"})
+		}
+		return c.Status(http.StatusOK).JSON(status)
+
+	case "GITHUB":
+		// github client
+		githubClient := github.NewGithubClient(msg.UrlBase, msg.UrlRoot, msg.Username, msg.Password, false, false)
+		boundOutbound(githubClient.Client)
+		serverInfo, err := githubClient.GetServerInfo()
+		if err != nil {
+			fmt.Println(err)
+		}
+		return c.Status(http.StatusOK).JSON(serverInfo)
+
+	case "JFROG":
+		// jfrog client
+		jfrogClient := jfrog.NewClient(msg.UrlBase, msg.UrlRoot, msg.Username, msg.Password, false, false)
+		boundOutbound(jfrogClient.Client)
+		serverInfo, err := jfrogClient.GetServerInfo()
+		if err != nil {
+			fmt.Println(err)
+		}
+		return c.Status(http.StatusOK).JSON(serverInfo)
+
+	default:
+		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "connect " + msg.System + " : not implemented yet"})
+	}
+}
+
+// swagger:operation Delete /systems systems deleteSystem
+// Delete a system from the systems known.
+// ---
+// parameters:
+//   - name: systemId
+//     in: query
+//     description: the system to delete
+//     type: integer
+//
+// responses:
+//
+//	'200':
+//	  description: {"status": "system deleted"}
+//
+// @implements SR_11@1.1.1, SR_13@1.1.1
+func DeleteSystem(c *fiber.Ctx) error {
+
+	vars := c.Queries()
+	systemId := 0
+
+	if _, ok := vars["systemId"]; ok {
+		systemId, _ = strconv.Atoi(c.Query("systemId"))
+	}
+
+	var newSystems []model.System
+	for i := 0; i < len(model.Systems.List); i++ {
+		if model.Systems.List[i].ID != systemId {
+			newSystems = append(newSystems, model.Systems.List[i])
+		}
+	}
+	// here we replace the old with the new one
+	// there is a good chance that we will run into side effects if another procedure loops on model.Systems
+	model.Systems.Mu.Lock()
+	model.Systems.List = newSystems
+	model.Systems.Mu.Unlock()
+	model.SystemsWriteToFileEncrypted(model.FileForSystems + ".pgp")
+	//
+
+	return c.Status(http.StatusOK).JSON(fiber.Map{"status": "system deleted"})
+}
+
+// @todo: change system
+//
+// swagger:operation Put /systems systems addSystem
+// Add a system to the systems known, unless one with the same name and urls is there.
+// ---
+// parameters:
+//   - name: body
+//     in: body
+//     description: the system, as json encrypted with pgp
+//     schema:
+//     type: string
+//
+// responses:
+//
+//	'200':
+//	  description: {"status": "new system added"} or {"status": "system already exists"}
+//
+// @implements SR_9@1.1.1, SR_13@1.1.1
+func AddSystem(c *fiber.Ctx) error {
+
+	// decrypt
+	packetConfig := &packet.Config{
+		DefaultCipher: packet.CipherAES256,
+	}
+
+	fmt.Println(".get response.body .. encrypted")
+	// fiber hands the body over directly; there is no net/http Request behind
+	// it to read from
+	encrypted := c.Body()
+	fmt.Println(string(encrypted))
+
+	decrypted, _ := model.Decrypt(encrypted, model.PgpPassword, packetConfig)
+	//fmt.Println("\n\nDecrypted:", string(decrypted))
+
+	var msg model.System
+	if err := json.Unmarshal(decrypted, &msg); err != nil {
+		fmt.Println(err.Error())
+	}
+
+	// here we add the new system if not already exists and store it afterwards
+	var found bool
+
+	for i := 0; i < len(model.Systems.List); i++ {
+		if model.Systems.List[i].Name == msg.Name && model.Systems.List[i].UrlBase == msg.UrlBase && model.Systems.List[i].UrlRoot == msg.UrlRoot {
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		model.Systems.LastUsedSystemID++
+		msg.ID = model.Systems.LastUsedSystemID
+		model.Systems.List = append(model.Systems.List, msg)
+
+		//fmt.Println("systems = ", Systems.List)
+		//model.SystemsWriteToFile(model.FileForSystems)
+		model.SystemsWriteToFileEncrypted(model.FileForSystems + ".pgp")
+
+		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "new system added"})
+	} else {
+
+		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "system already exists"})
+	}
+}
+
+// swagger:operation Get /system systems getSystem
+// What a page shows of the system it lists: its type and its urls, unencrypted, without the user and the password.
+// ---
+// parameters:
+//   - name: systemId
+//     in: query
+//     description: the system, as GET /systems lists it
+//     type: integer
+//
+// responses:
+//
+//	'200':
+//	  description: success - {"id", "system", "urlBase", "urlRoot"}
+//	'404':
+//	  description: no system has this id
+//
+// @implements SR_10@1.1.1
+func GetSystem(c *fiber.Ctx) error {
+	//	The pages of the systems name the one they list in the status band,
+	//	and had only its number to name it by: GET /systems is encrypted with
+	//	the key the settings page holds. The type and the urls are what the
+	//	user reads to know the system; the credentials stay out.
+	systemId, _ := strconv.Atoi(c.Query("systemId"))
+	thisSystem, found := model.GetSystem(systemId)
+	if !found {
+		return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": fmt.Sprintf("no system %d", systemId)})
+	}
+	return c.Status(http.StatusOK).JSON(fiber.Map{
+		"id":      thisSystem.ID,
+		"system":  thisSystem.System,
+		"urlBase": thisSystem.UrlBase,
+		"urlRoot": thisSystem.UrlRoot,
+	})
+}
+
+// swagger:operation Get /systems systems getSystems
+// The systems known, without their passwords.
+// ---
+// responses:
+//
+//	'200':
+//	  description: success - the systems as json, encrypted with pgp, as text
+//
+// @implements SR_10@1.1.1
+func GetSystems(c *fiber.Ctx) error {
+
+	var transmitSystems []model.System
+	// clear password before transmitting ..
+	for i := 0; i < len(model.Systems.List); i++ {
+		transmitSystem := model.Systems.List[i]
+		transmitSystem.Password = ""
+		transmitSystems = append(transmitSystems, transmitSystem)
+	}
+
+	// struc => json => string
+	//nolint:gosec // G117: the passwords are emptied above, and the list goes out encrypted
+	messageByte, err := json.Marshal(transmitSystems)
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	// encrypt
+	packetConfig := &packet.Config{
+		DefaultCipher: packet.CipherAES256,
+	}
+
+	encrypted, _ := model.Encrypt(messageByte, model.PgpPassword, packetConfig)
+	fmt.Println("\nEncrypted:\n\n", string(encrypted))
+
+	// gin's c.Data is c.Status().Type().Send() here
+	return c.Status(200).Type("txt").Send(encrypted)
+	//return c.Status(http.StatusOK).JSON(model.SystemsMutex.Systems)
+}
