@@ -83,6 +83,21 @@ func main() {
 	router.Get("/api/v1/github/commit", routers.GetGithubCommit)
 	router.Get("/api/v1/github/files", routers.GetGithubFiles)
 	// jfrog
+	router.Get("/api/v1/bitbucket/projects", routers.GetBitbucketProjects)
+	router.Get("/api/v1/bitbucket/repositories", routers.GetBitbucketRepositories)
+	router.Get("/api/v1/bitbucket/branches", routers.GetBitbucketBranches)
+	router.Get("/api/v1/bitbucket/tags", routers.GetBitbucketTags)
+	router.Get("/api/v1/bitbucket/commits", routers.GetBitbucketCommits)
+	router.Get("/api/v1/bitbucket/commit", routers.GetBitbucketCommit)
+
+	router.Get("/api/v1/confluence/spaces", routers.GetConfluenceSpaces)
+	router.Get("/api/v1/confluence/pages", routers.GetConfluencePages)
+
+	router.Get("/api/v1/jira/projects", routers.GetJiraProjects)
+	router.Get("/api/v1/jira/versions", routers.GetJiraVersions)
+	router.Get("/api/v1/jira/components", routers.GetJiraComponents)
+	router.Get("/api/v1/jira/issues", routers.GetJiraIssues)
+
 	router.Get("/api/v1/jfrog/repositories", routers.GetJfrogRepositories)
 	router.Get("/api/v1/jfrog/items", routers.GetJfrogItems)
 	// svn

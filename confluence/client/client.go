@@ -115,21 +115,27 @@ func (c *Confluence) keepCookies(set []*http.Cookie) {
 	}
 }
 
+// failed prints why a request failed, for the log, and answers it as the
+// error.
+func failed(err error) error {
+	fmt.Println(". error: " + err.Error())
+	return err
+}
+
 // buildAndExecRequest sends a request with the login and the cookies the
-// system set, and answers its body as it came; nil where it failed or the
-// system answered with an error, the reason printed.
+// system set, and answers its body as it came; the error where it failed: the
+// url, and the status and the first 200 characters of an answer with an
+// error, or what the network said.
 //
-// @implements SR_2@1.1.1, SR_5@1.1.1
-func (c *Confluence) buildAndExecRequest(method string, url string, accept string) []byte {
+// @implements SR_2@1.1.1, SR_3@1.1.1, SR_5@1.1.1
+func (c *Confluence) buildAndExecRequest(method string, url string, accept string) ([]byte, error) {
 	if c.Verbose {
 		fmt.Println(". confluence.buildAndExecRequest .. url = " + url)
 	}
 
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
-		fmt.Println("error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	for i := range c.Auth.SessionCookies {
 		req.AddCookie(c.Auth.SessionCookies[i])
@@ -146,16 +152,12 @@ func (c *Confluence) buildAndExecRequest(method string, url string, accept strin
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	contents, err := io.ReadAll(resp.Body)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return nil, failed(fmt.Errorf("reading the answer of %s %s: %w", method, url, err))
 	}
 	c.keepCookies(resp.Cookies())
 	//	the system allows one request more in its rate limit: wait before the
@@ -164,27 +166,31 @@ func (c *Confluence) buildAndExecRequest(method string, url string, accept strin
 		time.Sleep(rateLimitPause)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		fmt.Println(". error: on url = " + url + " .. " + resp.Status)
-		return nil
+		//	the first 200 characters, not bytes: a cut in a character would
+		//	leave half of it
+		detail := string(contents)
+		if runes := []rune(detail); len(runes) > 200 {
+			detail = string(runes[:200]) + " .."
+		}
+		return nil, failed(fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail)))
 	}
-	return contents
+	return contents, nil
 }
 
-// get decodes the answer of a GET into answer; false where there is none.
-func (c *Confluence) get(url string, answer any) bool {
-	contents := c.buildAndExecRequest("GET", url, "application/json")
-	if contents == nil {
-		return false
+// get decodes the answer of a GET into answer.
+func (c *Confluence) get(url string, answer any) error {
+	contents, err := c.buildAndExecRequest("GET", url, "application/json")
+	if err != nil {
+		return err
 	}
 	if err := json.Unmarshal(contents, answer); err != nil {
-		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
-		return false
+		return failed(fmt.Errorf("reading the answer of GET %s: %w", url, err))
 	}
-	return true
+	return nil
 }
 
 // list reads every page of a list, following the url of the next one.
-func list[T any](c *Confluence, url string) []T {
+func list[T any](c *Confluence, url string) ([]T, error) {
 
 	sep := "?"
 	if strings.Contains(url, "?") {
@@ -194,8 +200,8 @@ func list[T any](c *Confluence, url string) []T {
 	next := url + sep + "limit=" + strconv.Itoa(pageSize)
 	for next != "" {
 		var one page[T]
-		if !c.get(next, &one) {
-			break
+		if err := c.get(next, &one); err != nil {
+			return nil, err
 		}
 		all = append(all, one.Results...)
 		next = ""
@@ -203,7 +209,7 @@ func list[T any](c *Confluence, url string) []T {
 			next = c.BaseUrl + one.Links.Next
 		}
 	}
-	return all
+	return all, nil
 }
 
 // GetServerInfo asks the system, each time it is called, whether it answers
@@ -211,17 +217,16 @@ func list[T any](c *Confluence, url string) []T {
 // none of Confluence Cloud, and the REST API the client speaks.
 //
 // @implements SR_7@1.1.1
-func (c *Confluence) GetServerInfo() ConfluenceServerInfo {
+func (c *Confluence) GetServerInfo() (ConfluenceServerInfo, error) {
 
 	info := ConfluenceServerInfo{Status: "connection error", RestAPI: restAPIVersion}
 	url := c.BaseUrl + "/rest/applinks/1.0/manifest"
-	contents := c.buildAndExecRequest("GET", url, "application/xml")
-	if contents == nil {
-		return info
+	contents, err := c.buildAndExecRequest("GET", url, "application/xml")
+	if err != nil {
+		return info, err
 	}
 	if err := xml.Unmarshal(contents, &info); err != nil {
-		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
-		return info
+		return info, failed(fmt.Errorf("reading the answer of GET %s: %w", url, err))
 	}
 	info.Status = "ok"
 	info.RestAPI = restAPIVersion
@@ -230,13 +235,13 @@ func (c *Confluence) GetServerInfo() ConfluenceServerInfo {
 		info.Version = ""
 		info.BuildNumber = ""
 	}
-	return info
+	return info, nil
 }
 
 // GetSpaces lists the spaces the access sees, every page.
 //
 // @implements SR_14@1.1.1
-func (c *Confluence) GetSpaces() []ConfluenceSpace {
+func (c *Confluence) GetSpaces() ([]ConfluenceSpace, error) {
 	return list[ConfluenceSpace](c, c.api("/space"))
 }
 
@@ -244,7 +249,7 @@ func (c *Confluence) GetSpaces() []ConfluenceSpace {
 // title, its version - its number and date - and the pages above it.
 //
 // @implements SR_12@1.1.1, SR_15@1.1.1
-func (c *Confluence) GetPages(spaceKey string) []ConfluencePage {
+func (c *Confluence) GetPages(spaceKey string) ([]ConfluencePage, error) {
 	return list[ConfluencePage](c, c.api("/content?spaceKey="+url.QueryEscape(spaceKey)+"&type=page&expand=version,ancestors"))
 }
 
@@ -252,8 +257,12 @@ func (c *Confluence) GetPages(spaceKey string) []ConfluencePage {
 // each with the pages right below it, as Confluence orders them.
 //
 // @implements SR_15@1.1.1
-func (c *Confluence) GetPageTree(spaceKey string) []*ConfluencePage {
-	return Tree(c.GetPages(spaceKey))
+func (c *Confluence) GetPageTree(spaceKey string) ([]*ConfluencePage, error) {
+	pages, err := c.GetPages(spaceKey)
+	if err != nil {
+		return nil, err
+	}
+	return Tree(pages), nil
 }
 
 // Tree puts pages into a tree by the page right above each, the last of its
@@ -284,49 +293,48 @@ func Tree(pages []ConfluencePage) []*ConfluencePage {
 }
 
 // GetPage fetches the text of a page named by its id, at its newest version,
-// in the storage format Confluence holds it in; empty where there is none.
+// in the storage format Confluence holds it in.
 //
 // @implements SR_13@1.1.1, SR_17@1.1.1
-func (c *Confluence) GetPage(pageID string) string {
+func (c *Confluence) GetPage(pageID string) (string, error) {
 	var page content
-	if !c.get(c.api("/content/"+url.PathEscape(pageID)+"?expand=body.storage"), &page) {
-		return ""
+	if err := c.get(c.api("/content/"+url.PathEscape(pageID)+"?expand=body.storage"), &page); err != nil {
+		return "", err
 	}
-	return page.Body.Storage.Value
+	return page.Body.Storage.Value, nil
 }
 
 // GetPageForVersion fetches the text of a page named by its id at a version
-// of it, in the storage format; empty where there is none.
+// of it, in the storage format.
 //
 // @implements SR_13@1.1.1, SR_17@1.1.1
-func (c *Confluence) GetPageForVersion(pageID string, version int) string {
+func (c *Confluence) GetPageForVersion(pageID string, version int) (string, error) {
 	var page content
-	if !c.get(c.api("/content/"+url.PathEscape(pageID)+"?status=historical&version="+strconv.Itoa(version)+"&expand=body.storage"), &page) {
-		return ""
+	if err := c.get(c.api("/content/"+url.PathEscape(pageID)+"?status=historical&version="+strconv.Itoa(version)+"&expand=body.storage"), &page); err != nil {
+		return "", err
 	}
-	return page.Body.Storage.Value
+	return page.Body.Storage.Value, nil
 }
 
 // GetAttachments lists the attachments of a page, every page, each with its
 // id, its file name and its version - its number and date.
 //
 // @implements SR_12@1.1.1, SR_16@1.1.1
-func (c *Confluence) GetAttachments(pageID string) []ConfluenceAttachment {
+func (c *Confluence) GetAttachments(pageID string) ([]ConfluenceAttachment, error) {
 	return list[ConfluenceAttachment](c, c.api("/content/"+url.PathEscape(pageID)+"/child/attachment?expand=version"))
 }
 
 // GetAttachment fetches an attachment named by its id, at its newest
-// version, byte for byte as Confluence holds it; nil where there is none.
+// version, byte for byte as Confluence holds it.
 //
 // @implements SR_13@1.1.1, SR_17@1.1.1
-func (c *Confluence) GetAttachment(attachmentID string) []byte {
+func (c *Confluence) GetAttachment(attachmentID string) ([]byte, error) {
 	var attachment content
-	if !c.get(c.api("/content/"+url.PathEscape(attachmentID)), &attachment) {
-		return nil
+	if err := c.get(c.api("/content/"+url.PathEscape(attachmentID)), &attachment); err != nil {
+		return nil, err
 	}
 	if attachment.Links.Download == "" {
-		fmt.Println(". error: attachment " + attachmentID + " names nothing to download")
-		return nil
+		return nil, failed(fmt.Errorf("CONFLUENCE attachment %s names nothing to download", attachmentID))
 	}
 	return c.buildAndExecRequest("GET", c.BaseUrl+attachment.Links.Download, "*/*")
 }
@@ -336,7 +344,7 @@ func (c *Confluence) GetAttachment(attachmentID string) []byte {
 // them, a Data Center its experimental REST API.
 //
 // @implements SR_18@1.1.1
-func (c *Confluence) GetPageVersions(pageID string) []ConfluenceVersion {
+func (c *Confluence) GetPageVersions(pageID string) ([]ConfluenceVersion, error) {
 	path := restAPI
 	if !c.Cloud {
 		path = "/rest/experimental"

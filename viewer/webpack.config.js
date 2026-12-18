@@ -15,6 +15,9 @@ module.exports = {
 	jfrog: "./src/app-connector-jfrog.js",
 	github: "./src/app-connector-github.js",
 	svn: "./src/app-connector-svn.js",
+	bitbucket: "./src/app-connector-bitbucket.js",
+	confluence: "./src/app-connector-confluence.js",
+	jira: "./src/app-connector-jira.js",
   },
   output: {
     path: path.resolve(__dirname, "dist"), // output folder
@@ -78,6 +81,27 @@ module.exports = {
 			template: "./src/index.html",
 			chunks: ['github'],
 			filename: "./app-connector-github.html"
+		}),
+		new HtmlWebPackPlugin({
+			hash: true,
+            title: 'connector bitbucket',
+			template: "./src/index.html",
+			chunks: ['bitbucket'],
+			filename: "./app-connector-bitbucket.html"
+		}),
+		new HtmlWebPackPlugin({
+			hash: true,
+            title: 'connector confluence',
+			template: "./src/index.html",
+			chunks: ['confluence'],
+			filename: "./app-connector-confluence.html"
+		}),
+		new HtmlWebPackPlugin({
+			hash: true,
+            title: 'connector jira',
+			template: "./src/index.html",
+			chunks: ['jira'],
+			filename: "./app-connector-jira.html"
 		})
   ],
 };

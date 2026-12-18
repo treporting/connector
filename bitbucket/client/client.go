@@ -145,21 +145,27 @@ func (c *Bitbucket) keepCookies(set []*http.Cookie) {
 	}
 }
 
+// failed prints why a request failed, for the log, and answers it as the
+// error.
+func failed(err error) error {
+	fmt.Println(". error: " + err.Error())
+	return err
+}
+
 // buildAndExecRequest sends a request with the login and the cookies the
-// system set, and answers its body; nil where it failed or the system
-// answered with an error, the reason printed.
+// system set, and answers its body; the error where it failed: the url, and
+// the status and the first 200 characters of an answer with an error, or what
+// the network said.
 //
-// @implements SR_2@1.1.1, SR_5@1.1.1
-func (c *Bitbucket) buildAndExecRequest(method string, url string) []byte {
+// @implements SR_2@1.1.1, SR_3@1.1.1, SR_5@1.1.1
+func (c *Bitbucket) buildAndExecRequest(method string, url string) ([]byte, error) {
 	if c.Verbose {
 		fmt.Println(". bitbucket.buildAndExecRequest .. url = " + url)
 	}
 
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
-		fmt.Println("error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	for i := range c.Auth.SessionCookies {
 		req.AddCookie(c.Auth.SessionCookies[i])
@@ -173,88 +179,101 @@ func (c *Bitbucket) buildAndExecRequest(method string, url string) []byte {
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	contents, err := io.ReadAll(resp.Body)
 	if err != nil {
-		fmt.Println(". error: on url = " + url)
-		fmt.Println(err.Error())
-		return nil
+		return nil, failed(fmt.Errorf("reading the answer of %s %s: %w", method, url, err))
 	}
 	c.keepCookies(resp.Cookies())
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		fmt.Println(". error: on url = " + url + " .. " + resp.Status)
-		return nil
+		//	the first 200 characters, not bytes: a cut in a character would
+		//	leave half of it
+		detail := string(contents)
+		if runes := []rune(detail); len(runes) > 200 {
+			detail = string(runes[:200]) + " .."
+		}
+		return nil, failed(fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail)))
 	}
-	return contents
+	return contents, nil
 }
 
-// get decodes the answer of a GET into answer; false where there is none.
-func (c *Bitbucket) get(url string, answer any) bool {
-	contents := c.buildAndExecRequest("GET", url)
-	if contents == nil {
-		return false
+// get decodes the answer of a GET into answer.
+func (c *Bitbucket) get(url string, answer any) error {
+	contents, err := c.buildAndExecRequest("GET", url)
+	if err != nil {
+		return err
 	}
 	if err := json.Unmarshal(contents, answer); err != nil {
-		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
-		return false
+		return failed(fmt.Errorf("reading the answer of GET %s: %w", url, err))
 	}
-	return true
+	return nil
 }
 
-// list hands each value of a list to each, page by page to the end, or until
-// each says stop: a Data Center pages by start and nextPageStart, Bitbucket
-// Cloud by the url of the next page.
-func (c *Bitbucket) list(url string, each func(json.RawMessage) bool) {
+// list hands each value of a list, decoded into a T, to each, page by page to
+// the end, or until each says stop: a Data Center pages by start and
+// nextPageStart, Bitbucket Cloud by the url of the next page.
+func list[T any](c *Bitbucket, url string, each func(T) bool) error {
 
 	sep := "?"
 	if strings.Contains(url, "?") {
 		sep = "&"
 	}
+	hand := func(values []json.RawMessage, at string) (bool, error) {
+		for _, raw := range values {
+			var value T
+			if err := json.Unmarshal(raw, &value); err != nil {
+				return false, failed(fmt.Errorf("reading a value of GET %s: %w", at, err))
+			}
+			if !each(value) {
+				return false, nil
+			}
+		}
+		return true, nil
+	}
 	if c.Cloud {
 		next := url + sep + "pagelen=" + strconv.Itoa(pageSize)
 		for next != "" {
 			var page pageCloud
-			if !c.get(next, &page) {
-				return
+			if err := c.get(next, &page); err != nil {
+				return err
 			}
-			for _, value := range page.Values {
-				if !each(value) {
-					return
-				}
+			if more, err := hand(page.Values, next); !more || err != nil {
+				return err
 			}
 			next = page.Next
 		}
-		return
+		return nil
 	}
 	start := 0
 	for {
 		var page pageDataCenter
-		if !c.get(url+sep+"limit="+strconv.Itoa(pageSize)+"&start="+strconv.Itoa(start), &page) {
-			return
+		at := url + sep + "limit=" + strconv.Itoa(pageSize) + "&start=" + strconv.Itoa(start)
+		if err := c.get(at, &page); err != nil {
+			return err
 		}
-		for _, value := range page.Values {
-			if !each(value) {
-				return
-			}
+		if more, err := hand(page.Values, at); !more || err != nil {
+			return err
 		}
 		if page.Islastpage || page.Nextpagestart <= start {
-			return
+			return nil
 		}
 		start = page.Nextpagestart
 	}
 }
 
-// decode reads a value of a list into value; false where it cannot.
-func decode(raw json.RawMessage, value any) bool {
-	if err := json.Unmarshal(raw, value); err != nil {
-		fmt.Println(". error: reading a value .. " + err.Error())
-		return false
+// all lists every value of a list.
+func all[T any](c *Bitbucket, url string) ([]T, error) {
+	var values []T
+	err := list(c, url, func(value T) bool {
+		values = append(values, value)
+		return true
+	})
+	if err != nil {
+		return nil, err
 	}
-	return true
+	return values, nil
 }
 
 // repo is the path of a repository: of a project on a Data Center, of a
@@ -272,31 +291,33 @@ func (c *Bitbucket) repo(owner, repository string) string {
 // is 2.0, and it answers the user of the access.
 //
 // @implements SR_7@1.1.1
-func (c *Bitbucket) GetServerInfo() BitbucketServerInfo {
+func (c *Bitbucket) GetServerInfo() (BitbucketServerInfo, error) {
 
 	info := BitbucketServerInfo{Status: "connection error", RestAPI: strings.TrimPrefix(c.ApiPath[strings.LastIndex(c.ApiPath, "/"):], "/")}
 	if c.Cloud {
 		var user struct {
 			DisplayName string `json:"display_name"`
 		}
-		if c.get(c.api("/user"), &user) {
-			info.Status = "ok"
-			info.Name = "Bitbucket Cloud"
+		if err := c.get(c.api("/user"), &user); err != nil {
+			return info, err
 		}
-		return info
+		info.Status = "ok"
+		info.Name = "Bitbucket Cloud"
+		return info, nil
 	}
 	var properties struct {
 		Version     string `json:"version"`
 		BuildNumber string `json:"buildNumber"`
 		DisplayName string `json:"displayName"`
 	}
-	if c.get(c.api("/application-properties"), &properties) {
-		info.Status = "ok"
-		info.Name = properties.DisplayName
-		info.Version = properties.Version
-		info.BuildNumber = properties.BuildNumber
+	if err := c.get(c.api("/application-properties"), &properties); err != nil {
+		return info, err
 	}
-	return info
+	info.Status = "ok"
+	info.Name = properties.DisplayName
+	info.Version = properties.Version
+	info.BuildNumber = properties.BuildNumber
+	return info, nil
 }
 
 // GetProjects lists the projects of a Data Center, or the workspaces of
@@ -304,87 +325,66 @@ func (c *Bitbucket) GetServerInfo() BitbucketServerInfo {
 // slug as the key.
 //
 // @implements SR_15@1.1.1
-func (c *Bitbucket) GetProjects() []BitbucketProject {
+func (c *Bitbucket) GetProjects() ([]BitbucketProject, error) {
 
-	var projects []BitbucketProject
-	if c.Cloud {
-		c.list(c.api("/user/workspaces"), func(raw json.RawMessage) bool {
-			var access cloudWorkspaceAccess
-			if decode(raw, &access) {
-				workspace := access.cloudWorkspace
-				if access.Workspace != nil {
-					workspace = *access.Workspace
-				}
-				projects = append(projects, BitbucketProject{Key: workspace.Slug, Name: workspace.Name, Type: "workspace"})
-			}
-			return true
-		})
-		return projects
+	if !c.Cloud {
+		return all[BitbucketProject](c, c.api("/projects"))
 	}
-	c.list(c.api("/projects"), func(raw json.RawMessage) bool {
-		var project BitbucketProject
-		if decode(raw, &project) {
-			projects = append(projects, project)
+	var projects []BitbucketProject
+	err := list(c, c.api("/user/workspaces"), func(access cloudWorkspaceAccess) bool {
+		workspace := access.cloudWorkspace
+		if access.Workspace != nil {
+			workspace = *access.Workspace
 		}
+		projects = append(projects, BitbucketProject{Key: workspace.Slug, Name: workspace.Name, Type: "workspace"})
 		return true
 	})
-	return projects
+	if err != nil {
+		return nil, err
+	}
+	return projects, nil
 }
 
 // GetRepositories lists the repositories of a project or a workspace, every
 // page.
 //
 // @implements SR_16@1.1.1
-func (c *Bitbucket) GetRepositories(owner string) []BitbucketRepository {
+func (c *Bitbucket) GetRepositories(owner string) ([]BitbucketRepository, error) {
 
-	var repositories []BitbucketRepository
-	if c.Cloud {
-		c.list(c.api("/repositories/"+url.PathEscape(owner)), func(raw json.RawMessage) bool {
-			var repository cloudRepository
-			if decode(raw, &repository) {
-				repositories = append(repositories, BitbucketRepository{Slug: repository.Slug, Name: repository.Name,
-					Scmid: "git", Public: !repository.IsPrivate})
-			}
-			return true
-		})
-		return repositories
+	if !c.Cloud {
+		return all[BitbucketRepository](c, c.api("/projects/"+url.PathEscape(owner)+"/repos"))
 	}
-	c.list(c.api("/projects/"+url.PathEscape(owner)+"/repos"), func(raw json.RawMessage) bool {
-		var repository BitbucketRepository
-		if decode(raw, &repository) {
-			repositories = append(repositories, repository)
-		}
+	var repositories []BitbucketRepository
+	err := list(c, c.api("/repositories/"+url.PathEscape(owner)), func(repository cloudRepository) bool {
+		repositories = append(repositories, BitbucketRepository{Slug: repository.Slug, Name: repository.Name,
+			Scmid: "git", Public: !repository.IsPrivate})
 		return true
 	})
-	return repositories
+	if err != nil {
+		return nil, err
+	}
+	return repositories, nil
 }
 
 // GetBranches lists the branches of a repository, each with the commit it
 // points to, every page.
 //
 // @implements SR_17@1.1.1
-func (c *Bitbucket) GetBranches(owner string, repository string) []BitbucketBranch {
+func (c *Bitbucket) GetBranches(owner string, repository string) ([]BitbucketBranch, error) {
 
-	var branches []BitbucketBranch
-	if c.Cloud {
-		c.list(c.api(c.repo(owner, repository)+"/refs/branches"), func(raw json.RawMessage) bool {
-			var ref cloudRef
-			if decode(raw, &ref) {
-				branches = append(branches, BitbucketBranch{ID: "refs/heads/" + ref.Name, Displayid: ref.Name,
-					Type: "BRANCH", Latestcommit: ref.Target.Hash})
-			}
-			return true
-		})
-		return branches
+	if !c.Cloud {
+		return all[BitbucketBranch](c, c.api(c.repo(owner, repository)+"/branches"))
 	}
-	c.list(c.api(c.repo(owner, repository)+"/branches"), func(raw json.RawMessage) bool {
-		var branch BitbucketBranch
-		if decode(raw, &branch) {
-			branches = append(branches, branch)
-		}
+	var branches []BitbucketBranch
+	err := list(c, c.api(c.repo(owner, repository)+"/refs/branches"), func(ref cloudRef) bool {
+		branches = append(branches, BitbucketBranch{ID: "refs/heads/" + ref.Name, Displayid: ref.Name,
+			Type: "BRANCH", Latestcommit: ref.Target.Hash})
 		return true
 	})
-	return branches
+	if err != nil {
+		return nil, err
+	}
+	return branches, nil
 }
 
 // GetTags lists the tags of a repository, each with the commit it names and
@@ -394,35 +394,33 @@ func (c *Bitbucket) GetBranches(owner string, repository string) []BitbucketBran
 //	the commit of each tag is asked for its date, one request each.
 //
 // @implements SR_8@1.1.1, SR_17@1.1.1
-func (c *Bitbucket) GetTags(owner string, repository string) []BitbucketTag {
+func (c *Bitbucket) GetTags(owner string, repository string) ([]BitbucketTag, error) {
 
 	var tags []BitbucketTag
 	if c.Cloud {
-		c.list(c.api(c.repo(owner, repository)+"/refs/tags"), func(raw json.RawMessage) bool {
-			var ref cloudRef
-			if decode(raw, &ref) {
-				tags = append(tags, BitbucketTag{ID: "refs/tags/" + ref.Name, Displayid: ref.Name, Type: "TAG",
-					Latestcommit: ref.Target.Hash, Date: ref.Target.Date})
-			}
+		err := list(c, c.api(c.repo(owner, repository)+"/refs/tags"), func(ref cloudRef) bool {
+			tags = append(tags, BitbucketTag{ID: "refs/tags/" + ref.Name, Displayid: ref.Name, Type: "TAG",
+				Latestcommit: ref.Target.Hash, Date: ref.Target.Date})
 			return true
 		})
+		if err != nil {
+			return nil, err
+		}
 	} else {
-		c.list(c.api(c.repo(owner, repository)+"/tags"), func(raw json.RawMessage) bool {
-			var tag BitbucketTag
-			if decode(raw, &tag) {
-				tags = append(tags, tag)
-			}
-			return true
-		})
+		var err error
+		if tags, err = all[BitbucketTag](c, c.api(c.repo(owner, repository)+"/tags")); err != nil {
+			return nil, err
+		}
 		for i := range tags {
 			var commit BitbucketCommit
-			if c.get(c.api(c.repo(owner, repository)+"/commits/"+url.PathEscape(tags[i].Latestcommit)), &commit) {
-				tags[i].Date = time.UnixMilli(commit.Committertimestamp).UTC()
+			if err := c.get(c.api(c.repo(owner, repository)+"/commits/"+url.PathEscape(tags[i].Latestcommit)), &commit); err != nil {
+				return nil, err
 			}
+			tags[i].Date = time.UnixMilli(commit.Committertimestamp).UTC()
 		}
 	}
 	sort.SliceStable(tags, func(i, j int) bool { return tags[i].Date.Before(tags[j].Date) })
-	return tags
+	return tags, nil
 }
 
 // GetCommitsOnBranch lists the commits of a branch, the newest first, each
@@ -433,34 +431,42 @@ func (c *Bitbucket) GetTags(owner string, repository string) []BitbucketTag {
 //	are asked for it, one request each.
 //
 // @implements SR_20@1.1.1
-func (c *Bitbucket) GetCommitsOnBranch(owner string, repository string, branch string, limit int) []BitbucketCommit {
+func (c *Bitbucket) GetCommitsOnBranch(owner string, repository string, branch string, limit int) ([]BitbucketCommit, error) {
+	commits, err := c.GetCommits(owner, repository, branch, limit)
+	if err != nil {
+		return nil, err
+	}
+	for i := range commits {
+		if commits[i].Changes, err = c.GetChangesOnCommit(owner, repository, commits[i].ID); err != nil {
+			return nil, err
+		}
+	}
+	return commits, nil
+}
+
+// GetCommits lists the commits of a branch as GetCommitsOnBranch does, but
+// without the files each changed: one request a page, not one a commit.
+//
+// @implements SR_20@1.1.1
+func (c *Bitbucket) GetCommits(owner string, repository string, branch string, limit int) ([]BitbucketCommit, error) {
 
 	var commits []BitbucketCommit
 	take := func(commit BitbucketCommit) bool {
 		commits = append(commits, commit)
 		return limit <= 0 || len(commits) < limit
 	}
+	var err error
 	if c.Cloud {
-		c.list(c.api(c.repo(owner, repository)+"/commits/"+url.PathEscape(branch)), func(raw json.RawMessage) bool {
-			var commit cloudCommit
-			if !decode(raw, &commit) {
-				return true
-			}
+		err = list(c, c.api(c.repo(owner, repository)+"/commits/"+url.PathEscape(branch)), func(commit cloudCommit) bool {
 			return take(commitOfCloud(commit))
 		})
 	} else {
-		c.list(c.api(c.repo(owner, repository)+"/commits?until="+url.QueryEscape(branch)), func(raw json.RawMessage) bool {
-			var commit BitbucketCommit
-			if !decode(raw, &commit) {
-				return true
-			}
-			return take(commit)
-		})
+		err = list(c, c.api(c.repo(owner, repository)+"/commits?until="+url.QueryEscape(branch)), take)
 	}
-	for i := range commits {
-		commits[i].Changes = c.GetChangesOnCommit(owner, repository, commits[i].ID)
+	if err != nil {
+		return nil, err
 	}
-	return commits
+	return commits, nil
 }
 
 // commitOfCloud is a commit of Bitbucket Cloud in the shape of a Data Center:
@@ -496,37 +502,24 @@ func shortID(id string) string {
 // each with its path and how, every page.
 //
 // @implements SR_20@1.1.1
-func (c *Bitbucket) GetChangesOnCommit(owner string, repository string, commitID string) []BitbucketChange {
+func (c *Bitbucket) GetChangesOnCommit(owner string, repository string, commitID string) ([]BitbucketChange, error) {
 	if c.Cloud {
 		return c.diffstat(c.api(c.repo(owner, repository) + "/diffstat/" + url.PathEscape(commitID)))
 	}
-	return c.changes(c.api(c.repo(owner, repository) + "/commits/" + url.PathEscape(commitID) + "/changes"))
+	return all[BitbucketChange](c, c.api(c.repo(owner, repository)+"/commits/"+url.PathEscape(commitID)+"/changes"))
 }
 
 // GetChangesBetween lists the files changed from the commit older to the
 // commit newer, each with its path and how, every page.
 //
 // @implements SR_21@1.1.1
-func (c *Bitbucket) GetChangesBetween(owner string, repository string, older string, newer string) []BitbucketChange {
+func (c *Bitbucket) GetChangesBetween(owner string, repository string, older string, newer string) ([]BitbucketChange, error) {
 	if c.Cloud {
 		//	topic=false: the difference of the two commits themselves, not of
 		//	newer against the merge base of both
 		return c.diffstat(c.api(c.repo(owner, repository) + "/diffstat/" + url.PathEscape(newer) + ".." + url.PathEscape(older) + "?topic=false"))
 	}
-	return c.changes(c.api(c.repo(owner, repository) + "/compare/changes?from=" + url.QueryEscape(newer) + "&to=" + url.QueryEscape(older)))
-}
-
-// changes lists the changes a Data Center answers.
-func (c *Bitbucket) changes(url string) []BitbucketChange {
-	var changes []BitbucketChange
-	c.list(url, func(raw json.RawMessage) bool {
-		var change BitbucketChange
-		if decode(raw, &change) {
-			changes = append(changes, change)
-		}
-		return true
-	})
-	return changes
+	return all[BitbucketChange](c, c.api(c.repo(owner, repository)+"/compare/changes?from="+url.QueryEscape(newer)+"&to="+url.QueryEscape(older)))
 }
 
 // how a change of Bitbucket Cloud is named on a Data Center
@@ -534,13 +527,9 @@ var changeTypes = map[string]string{"added": "ADD", "removed": "DELETE", "modifi
 
 // diffstat lists the changes Bitbucket Cloud answers, in the shape of a Data
 // Center: the new path, or the old one of a file removed.
-func (c *Bitbucket) diffstat(url string) []BitbucketChange {
+func (c *Bitbucket) diffstat(url string) ([]BitbucketChange, error) {
 	var changes []BitbucketChange
-	c.list(url, func(raw json.RawMessage) bool {
-		var stat cloudDiffstat
-		if !decode(raw, &stat) {
-			return true
-		}
+	err := list(c, url, func(stat cloudDiffstat) bool {
 		var change BitbucketChange
 		change.Type = changeTypes[stat.Status]
 		if change.Type == "" {
@@ -555,5 +544,8 @@ func (c *Bitbucket) diffstat(url string) []BitbucketChange {
 		changes = append(changes, change)
 		return true
 	})
-	return changes
+	if err != nil {
+		return nil, err
+	}
+	return changes, nil
 }

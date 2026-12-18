@@ -99,10 +99,10 @@ func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 		"/rest/api/content/2/child/attachment?expand=version&limit=100": "session=s2",
 	})
 	client := s.dataCenter()
-	client.GetSpaces()
-	client.GetAttachments("1")
-	client.GetAttachments("2")
-	client.GetAttachments("3")
+	must(client.GetSpaces())
+	must(client.GetAttachments("1"))
+	must(client.GetAttachments("2"))
+	must(client.GetAttachments("3"))
 	login := "Basic " + base64.StdEncoding.EncodeToString([]byte("user:token"))
 	if len(s.asked) != 4 {
 		t.Fatalf("asked %v", s.asked)
@@ -119,8 +119,8 @@ func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 	}
 
 	s.asked = nil
-	NewConfluenceClient(s.url, "", "pat", false, false).GetSpaces()
-	NewConfluenceClient(s.url, "", "", false, false).GetSpaces()
+	must(NewConfluenceClient(s.url, "", "pat", false, false).GetSpaces())
+	must(NewConfluenceClient(s.url, "", "", false, false).GetSpaces())
 	if len(s.asked) != 2 || !strings.Contains(s.asked[0], " Bearer pat ") || strings.Contains(s.asked[1], "Basic") || strings.Contains(s.asked[1], "Bearer") {
 		t.Errorf("asked %v: want the token alone as bearer, then no login", s.asked)
 	}
@@ -136,10 +136,10 @@ func Test_TheCertificateIsChecked(t *testing.T) {
 		_, _ = w.Write([]byte(`{"results": [{"key": "MOT"}]}`))
 	}))
 	defer server.Close()
-	if spaces := NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces(); len(spaces) != 0 {
-		t.Errorf("a certificate not trusted gave %v", spaces)
+	if spaces, err := NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces(); err == nil {
+		t.Errorf("a certificate not trusted gave %v, want an error", spaces)
 	}
-	if spaces := NewConfluenceClient(server.URL, "user", "token", false, true).GetSpaces(); len(spaces) != 1 {
+	if spaces, err := NewConfluenceClient(server.URL, "user", "token", false, true).GetSpaces(); err != nil || len(spaces) != 1 {
 		t.Errorf("with the check skipped: %v, want the space", spaces)
 	}
 }
@@ -157,7 +157,7 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 	}, nil)
 	for want, client := range map[string]*Confluence{"server=8.5.4, rest-api=1": s.dataCenter(), "server=, rest-api=1": s.cloud()} {
 		for range 2 {
-			if info := client.GetServerInfo(); info.Status != "ok" || info.Versions() != want {
+			if info, err := client.GetServerInfo(); err != nil || info.Status != "ok" || info.Versions() != want {
 				t.Errorf("%+v: %s, want ok and %s", info, info.Versions(), want)
 			}
 		}
@@ -165,7 +165,7 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 	if len(s.asked) != 4 {
 		t.Errorf("asked %v: want the system asked each time", s.asked)
 	}
-	if info := NewConfluenceClient(s.url+"/nothing", "user", "token", false, false).GetServerInfo(); info.Status == "ok" {
+	if info, err := NewConfluenceClient(s.url+"/nothing", "user", "token", false, false).GetServerInfo(); err == nil || info.Status == "ok" {
 		t.Errorf("a server that does not answer: %+v", info)
 	}
 }
@@ -188,13 +188,13 @@ func Test_EveryPage(t *testing.T) {
 	}, nil)
 	client := s.cloud()
 	var got []string
-	for _, space := range client.GetSpaces() {
+	for _, space := range must(client.GetSpaces()) {
 		got = append(got, space.Key)
 	}
-	for _, page := range client.GetPages("MOT") {
+	for _, page := range must(client.GetPages("MOT")) {
 		got = append(got, page.ID+"="+page.Title)
 	}
-	for _, attachment := range client.GetAttachments("1") {
+	for _, attachment := range must(client.GetAttachments("1")) {
 		got = append(got, attachment.ID+"="+attachment.Title)
 	}
 	if strings.Join(got, " ") != "MOT BRK 1=Home 2=Specs att3=a.pdf att4=b.png" {
@@ -224,7 +224,7 @@ func Test_ThePagesAsATree(t *testing.T) {
 			walk(page.Children, indent+"  ")
 		}
 	}
-	walk(s.dataCenter().GetPageTree("MOT"), "")
+	walk(must(s.dataCenter().GetPageTree("MOT")), "")
 	want := strings.Join([]string{
 		"1 Home v7 2026-12-01",
 		"  2 Specs v3 2026-12-02",
@@ -249,7 +249,7 @@ func Test_TheAttachmentsWithTheirVersion(t *testing.T) {
 			{"id": "12", "title": "logo.png", "version": {"number": 1, "when": "2026-12-01T10:00:00.000Z"}}]}`,
 	}, nil)
 	var got []string
-	for _, attachment := range s.dataCenter().GetAttachments("1") {
+	for _, attachment := range must(s.dataCenter().GetAttachments("1")) {
 		got = append(got, attachment.ID+" "+attachment.Title+" v"+strconv.Itoa(attachment.Version.Number)+" "+attachment.Version.When.Format("2006-01-02"))
 	}
 	if strings.Join(got, ", ") != "11 plan.pdf v2 2026-12-02, 12 logo.png v1 2026-12-01" {
@@ -272,17 +272,17 @@ func Test_TheTextOfAPageAndAnAttachment(t *testing.T) {
 		"/download/attachments/1/logo.png?version=1&api=v2":                   data,
 	}, nil)
 	client := s.dataCenter()
-	if got := client.GetPage("1"); got != "<p>newest <ac:link/></p>" {
+	if got := must(client.GetPage("1")); got != "<p>newest <ac:link/></p>" {
 		t.Errorf("the newest text %q", got)
 	}
-	if got := client.GetPageForVersion("1", 2); got != "<p>second</p>" {
+	if got := must(client.GetPageForVersion("1", 2)); got != "<p>second</p>" {
 		t.Errorf("the text of version 2 %q", got)
 	}
-	if got := client.GetAttachment("11"); !bytes.Equal(got, []byte(data)) {
+	if got := must(client.GetAttachment("11")); !bytes.Equal(got, []byte(data)) {
 		t.Errorf("the attachment %q, want %q", got, data)
 	}
-	if got := client.GetAttachment("99"); got != nil {
-		t.Errorf("an attachment not there %q", got)
+	if got, err := client.GetAttachment("99"); err == nil {
+		t.Errorf("an attachment not there %q, want an error", got)
 	}
 }
 
@@ -305,7 +305,7 @@ func Test_TheVersionsOfAPage(t *testing.T) {
 	}, nil)
 	for kind, client := range map[string]*Confluence{"dc": s.dataCenter(), "cloud": s.cloud()} {
 		var got []string
-		for _, version := range client.GetPageVersions("1") {
+		for _, version := range must(client.GetPageVersions("1")) {
 			got = append(got, strconv.Itoa(version.Number)+" "+version.By.DisplayName+" "+version.By.Username+version.By.AccountID+" "+version.When.Format("2006-01-02"))
 		}
 		want := map[string]string{"dc": "3 Ben ben 2026-12-03, 2 Anna anna 2026-12-02", "cloud": "3 Ben a-ben 2026-12-03, 2 Anna a-anna 2026-12-02"}[kind]
@@ -327,10 +327,43 @@ func Test_ThePauseAtTheRateLimit(t *testing.T) {
 			_, _ = w.Write([]byte(`{"results": []}`))
 		}))
 		start := time.Now()
-		NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces()
+		must(NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces())
 		server.Close()
 		if waited := time.Since(start) >= rateLimitPause; waited != wait {
 			t.Errorf("%s remaining: waited %v, want %v", remaining, waited, wait)
 		}
 	}
+}
+
+// A request the system answers with an error is said with its method, its
+// url, its status and the first 200 characters of the answer; a system that
+// cannot be reached with what the network said.
+//
+// @verifies SR_3@1.1.1
+func Test_AnErrorIsSaid(t *testing.T) {
+
+	answer := strings.Repeat("ä", 150) + strings.Repeat("x", 100)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(answer))
+	}))
+	client := NewConfluenceClient(server.URL, "user", "token", false, false)
+	_, err := client.GetSpaces()
+	want := "GET " + server.URL + "/rest/api/space?limit=100 answered 403 Forbidden: " + strings.Repeat("ä", 150) + strings.Repeat("x", 50) + " .."
+	if err == nil || err.Error() != want {
+		t.Errorf("error %v\nwant %s", err, want)
+	}
+	server.Close()
+	client = NewConfluenceClient(server.URL, "user", "token", false, false)
+	if _, err := client.GetSpaces(); err == nil || !strings.Contains(err.Error(), strings.TrimPrefix(server.URL, "http://")) {
+		t.Errorf("a system gone: %v, want the url and what the network said", err)
+	}
+}
+
+// must is the value of a call that has to succeed; an error ends the test.
+func must[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
 }

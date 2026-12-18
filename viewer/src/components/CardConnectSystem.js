@@ -15,6 +15,9 @@ const hints = {
 	SVN: { urlBase: "e.g. https://svn.example.com/repos/motor", urlRoot: "e.g. /trunk" },
 	GITHUB: { urlBase: "e.g. https://github.example.com", urlRoot: "e.g. /api/v3 for GitHub Enterprise" },
 	JFROG: { urlBase: "e.g. https://jfrog.example.com", urlRoot: "e.g. /artifactory" },
+	BITBUCKET: { urlBase: "e.g. https://bitbucket.example.com, or https://api.bitbucket.org for Bitbucket Cloud", urlRoot: "/rest/api/1.0 for a Data Center, /2.0 for Bitbucket Cloud" },
+	CONFLUENCE: { urlBase: "e.g. https://confluence.example.com, or https://<site>.atlassian.net/wiki for Confluence Cloud", urlRoot: "none" },
+	JIRA: { urlBase: "e.g. https://jira.example.com, or https://<site>.atlassian.net for Jira Cloud", urlRoot: "none" },
 };
 
 
@@ -81,6 +84,9 @@ export default class CardConnectSystem extends Component {
 									<option value="SVN">SVN</option>
 									<option value="GITHUB">GITHUB</option>
 									<option value="JFROG">JFROG</option>
+									<option value="BITBUCKET">BITBUCKET</option>
+									<option value="CONFLUENCE">CONFLUENCE</option>
+									<option value="JIRA">JIRA</option>
 								</Form.Control>
 							</Form.Group>
 							
