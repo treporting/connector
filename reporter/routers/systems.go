@@ -10,8 +10,11 @@ import (
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/gofiber/fiber/v2"
 
+	bitbucket "github.com/treporting/connector/bitbucket/client"
+	confluence "github.com/treporting/connector/confluence/client"
 	github "github.com/treporting/connector/github/client"
 	jfrog "github.com/treporting/connector/jfrog/client"
+	jira "github.com/treporting/connector/jira/client"
 	model "github.com/treporting/connector/reporter/model"
 	svn "github.com/treporting/connector/svn/client"
 )
@@ -22,7 +25,7 @@ import (
 // parameters:
 //   - name: body
 //     in: body
-//     description: the system, as json encrypted with pgp: name, system (GITHUB, SVN or JFROG), urls, user and password
+//     description: the system, as json encrypted with pgp: name, system (GITHUB, SVN, JFROG, BITBUCKET, CONFLUENCE or JIRA), urls, user and password
 //     schema:
 //     type: string
 //
@@ -94,9 +97,45 @@ func GetStatus(c *fiber.Ctx) error {
 		}
 		return c.Status(http.StatusOK).JSON(serverInfo)
 
+	case "BITBUCKET":
+		client := bitbucket.NewBitbucketClient(msg.UrlBase, msg.UrlRoot, msg.Username, msg.Password, false, false)
+		boundOutbound(client.Client)
+		serverInfo := client.GetServerInfo()
+		if serverInfo.Status != "ok" {
+			return unreachable(c, whyNot(client.LastError, msg.UrlBase))
+		}
+		return c.Status(http.StatusOK).JSON(serverInfo)
+
+	case "CONFLUENCE":
+		client := confluence.NewConfluenceClient(msg.UrlBase, msg.Username, msg.Password, false, false)
+		boundOutbound(client.Client)
+		serverInfo := client.GetServerInfo()
+		if serverInfo.Status != "ok" {
+			return unreachable(c, whyNot(client.LastError, msg.UrlBase))
+		}
+		return c.Status(http.StatusOK).JSON(serverInfo)
+
+	case "JIRA":
+		client := jira.NewJiraClient(msg.UrlBase, msg.Username, msg.Password, false, false)
+		boundOutbound(client.Client)
+		serverInfo := client.GetServerInfo()
+		if serverInfo.Status != "ok" {
+			return unreachable(c, whyNot(client.LastError, msg.UrlBase))
+		}
+		return c.Status(http.StatusOK).JSON(serverInfo)
+
 	default:
 		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "connect " + msg.System + " : not implemented yet"})
 	}
+}
+
+// whyNot is the error of a client that did not answer, or that it did not,
+// at its url, where the client names none.
+func whyNot(err error, url string) error {
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("%s did not answer", url)
 }
 
 // unreachable answers that a system cannot be reached, and why not: the

@@ -92,7 +92,8 @@ func Test_Connect_WhyASystemCannotBeReached(t *testing.T) {
 	goneURL := gone.URL
 	gone.Close()
 
-	for _, kind := range []struct{ system, root string }{{"SVN", "/repos/motor"}, {"GITHUB", "/api/v3"}, {"JFROG", "/artifactory"}} {
+	for _, kind := range []struct{ system, root string }{{"SVN", "/repos/motor"}, {"GITHUB", "/api/v3"}, {"JFROG", "/artifactory"},
+		{"BITBUCKET", "/rest/api/1.0"}, {"CONFLUENCE", ""}, {"JIRA", ""}} {
 		for url, want := range map[string]string{refusing.URL: "401", goneURL: "127.0.0.1"} {
 			got := connect(t, model.System{System: kind.system, Name: kind.system, UrlBase: url, UrlRoot: kind.root, Username: "user", Password: "word"})
 			reason, _ := got["reason"].(string)
@@ -121,5 +122,36 @@ func Test_Connect_ARequestItCannotRead(t *testing.T) {
 	}
 	if got["status"] != "error on decoding request" || got["reason"] == "" || got["reason"] == nil {
 		t.Errorf("%v, want the error and why", got)
+	}
+}
+
+// a bitbucket, a confluence and a jira system are connected to, and answer
+// "ok" with the versions they answer with
+//
+// @verifies SR_12@1.1.1
+func Test_Connect_BitbucketConfluenceJiraAnswerOk(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/rest/api/1.0/application-properties":
+			_, _ = w.Write([]byte(`{"version": "8.19.1", "displayName": "Bitbucket"}`))
+		case "/wiki/rest/applinks/1.0/manifest":
+			_, _ = w.Write([]byte(`<manifest><name>Confluence</name><version>8.5.4</version></manifest>`))
+		case "/rest/api/2/serverInfo":
+			_, _ = w.Write([]byte(`{"version": "9.12.2"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	for _, system := range []model.System{
+		{System: "BITBUCKET", UrlBase: server.URL, UrlRoot: "/rest/api/1.0"},
+		{System: "CONFLUENCE", UrlBase: server.URL + "/wiki"},
+		{System: "JIRA", UrlBase: server.URL},
+	} {
+		system.Name, system.Username, system.Password = system.System, "user", "token"
+		if got := connect(t, system); got["status"] != "ok" || got["version"] == "" {
+			t.Errorf("%s: %v, want ok and the version", system.System, got)
+		}
 	}
 }
