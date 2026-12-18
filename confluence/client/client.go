@@ -1,0 +1,345 @@
+// Package client does the single requests of connector-confluence to
+// CONFLUENCE, Confluence Cloud or a Confluence Data Center, over the REST API
+// 1.0 both answer: the spaces, the pages of a space as a tree, the
+// attachments of a page, the text of a page in its storage format and an
+// attachment byte for byte, the versions of a page, and the versions the
+// system answers with.
+//
+// Which of the two it is the client takes from the url: <site>.atlassian.net
+// is Confluence Cloud, any other host a Data Center. They differ where the
+// versions of a page are listed and in that Confluence Cloud names no version
+// of its server.
+package client
+
+import (
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// the path of the REST API, the same on both
+const restAPI = "/rest/api"
+
+// the version of the REST API at that path
+const restAPIVersion = "1"
+
+// the hosts of Confluence Cloud end in it
+const cloudHost = ".atlassian.net"
+
+// pageSize is how many values one page of a list asks for.
+const pageSize = 100
+
+// rateLimitPause is how long the client waits where the system allows one
+// request more in its rate limit.
+var rateLimitPause = 5 * time.Second
+
+type Confluence struct {
+	BaseUrl string
+	Client  *http.Client
+	Auth    *Auth
+	Verbose bool
+	// Confluence Cloud; otherwise a Data Center
+	Cloud bool
+}
+type Auth struct {
+	Login          string
+	Token          string
+	SessionCookies []*http.Cookie
+}
+
+// NewConfluenceClient is the client of the system at its url, <site>/wiki on
+// Confluence Cloud or <host> of a Data Center, with the user and the token of
+// the access: both as a basic login, the token alone - a personal access
+// token of a Data Center - as a bearer; the certificate is checked unless
+// insecureSkipVerify.
+//
+// @implements SR_1@1.1.1, SR_6@1.1.1
+func NewConfluenceClient(baseUrl string, login string, token string, verbose bool, insecureSkipVerify bool) *Confluence {
+	if verbose {
+		fmt.Println(".ConfluenceClient v2.0")
+	}
+	client := &http.Client{
+		Timeout: 60 * time.Second,
+		Transport: &http.Transport{
+			//nolint:gosec // G402: off by default; the access asks for it for a server with its own certificate
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureSkipVerify},
+		},
+	}
+	baseUrl = strings.TrimSuffix(baseUrl, "/")
+	return &Confluence{
+		BaseUrl: baseUrl,
+		Client:  client,
+		Auth:    &Auth{Login: login, Token: token},
+		Verbose: verbose,
+		Cloud:   isCloud(baseUrl),
+	}
+}
+
+// isCloud is whether the url names a site of Confluence Cloud.
+//
+// @implements SR_1@1.1.1
+func isCloud(baseUrl string) bool {
+	parsed, err := url.Parse(baseUrl)
+	return err == nil && strings.HasSuffix(strings.ToLower(parsed.Hostname()), cloudHost)
+}
+
+// api is the url of a path of the REST API.
+func (c *Confluence) api(path string) string {
+	return c.BaseUrl + restAPI + path
+}
+
+// keepCookies keeps the cookies an answer set: a cookie set anew replaces the
+// one of its name, the others stay.
+//
+// @implements SR_5@1.1.1
+func (c *Confluence) keepCookies(set []*http.Cookie) {
+	for _, cookie := range set {
+		replaced := false
+		for i, kept := range c.Auth.SessionCookies {
+			if kept.Name == cookie.Name {
+				c.Auth.SessionCookies[i] = cookie
+				replaced = true
+			}
+		}
+		if !replaced {
+			c.Auth.SessionCookies = append(c.Auth.SessionCookies, cookie)
+		}
+	}
+}
+
+// buildAndExecRequest sends a request with the login and the cookies the
+// system set, and answers its body as it came; nil where it failed or the
+// system answered with an error, the reason printed.
+//
+// @implements SR_2@1.1.1, SR_5@1.1.1
+func (c *Confluence) buildAndExecRequest(method string, url string, accept string) []byte {
+	if c.Verbose {
+		fmt.Println(". confluence.buildAndExecRequest .. url = " + url)
+	}
+
+	req, err := http.NewRequest(method, url, nil)
+	if err != nil {
+		fmt.Println("error: on url = " + url)
+		fmt.Println(err.Error())
+		return nil
+	}
+	for i := range c.Auth.SessionCookies {
+		req.AddCookie(c.Auth.SessionCookies[i])
+	}
+	//	no access, no login: an empty one is refused where reading is open
+	switch {
+	case c.Auth.Login != "":
+		a := c.Auth.Login + ":" + c.Auth.Token
+		req.Header.Add("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(a)))
+	case c.Auth.Token != "":
+		req.Header.Add("Authorization", "Bearer "+c.Auth.Token)
+	}
+	req.Header.Set("Accept", accept)
+
+	resp, err := c.Client.Do(req)
+	if err != nil {
+		fmt.Println(". error: on url = " + url)
+		fmt.Println(err.Error())
+		return nil
+	}
+	defer func() { _ = resp.Body.Close() }()
+	contents, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Println(". error: on url = " + url)
+		fmt.Println(err.Error())
+		return nil
+	}
+	c.keepCookies(resp.Cookies())
+	//	the system allows one request more in its rate limit: wait before the
+	//	next
+	if resp.Header.Get("X-Ratelimit-Remaining") == "1" {
+		time.Sleep(rateLimitPause)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		fmt.Println(". error: on url = " + url + " .. " + resp.Status)
+		return nil
+	}
+	return contents
+}
+
+// get decodes the answer of a GET into answer; false where there is none.
+func (c *Confluence) get(url string, answer any) bool {
+	contents := c.buildAndExecRequest("GET", url, "application/json")
+	if contents == nil {
+		return false
+	}
+	if err := json.Unmarshal(contents, answer); err != nil {
+		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
+		return false
+	}
+	return true
+}
+
+// list reads every page of a list, following the url of the next one.
+func list[T any](c *Confluence, url string) []T {
+
+	sep := "?"
+	if strings.Contains(url, "?") {
+		sep = "&"
+	}
+	var all []T
+	next := url + sep + "limit=" + strconv.Itoa(pageSize)
+	for next != "" {
+		var one page[T]
+		if !c.get(next, &one) {
+			break
+		}
+		all = append(all, one.Results...)
+		next = ""
+		if one.Links.Next != "" && len(one.Results) > 0 {
+			next = c.BaseUrl + one.Links.Next
+		}
+	}
+	return all
+}
+
+// GetServerInfo asks the system, each time it is called, whether it answers
+// and with which versions: the server of a Data Center from its manifest,
+// none of Confluence Cloud, and the REST API the client speaks.
+//
+// @implements SR_7@1.1.1
+func (c *Confluence) GetServerInfo() ConfluenceServerInfo {
+
+	info := ConfluenceServerInfo{Status: "connection error", RestAPI: restAPIVersion}
+	url := c.BaseUrl + "/rest/applinks/1.0/manifest"
+	contents := c.buildAndExecRequest("GET", url, "application/xml")
+	if contents == nil {
+		return info
+	}
+	if err := xml.Unmarshal(contents, &info); err != nil {
+		fmt.Println(". error: reading the answer from " + url + " .. " + err.Error())
+		return info
+	}
+	info.Status = "ok"
+	info.RestAPI = restAPIVersion
+	if c.Cloud {
+		//	the manifest of Confluence Cloud names a build, no version of a server
+		info.Version = ""
+		info.BuildNumber = ""
+	}
+	return info
+}
+
+// GetSpaces lists the spaces the access sees, every page.
+//
+// @implements SR_14@1.1.1
+func (c *Confluence) GetSpaces() []ConfluenceSpace {
+	return list[ConfluenceSpace](c, c.api("/space"))
+}
+
+// GetPages lists the pages of a space, every page, each with its id, its
+// title, its version - its number and date - and the pages above it.
+//
+// @implements SR_12@1.1.1, SR_15@1.1.1
+func (c *Confluence) GetPages(spaceKey string) []ConfluencePage {
+	return list[ConfluencePage](c, c.api("/content?spaceKey="+url.QueryEscape(spaceKey)+"&type=page&expand=version,ancestors"))
+}
+
+// GetPageTree lists the pages of a space as a tree: the pages at its top,
+// each with the pages right below it, as Confluence orders them.
+//
+// @implements SR_15@1.1.1
+func (c *Confluence) GetPageTree(spaceKey string) []*ConfluencePage {
+	return Tree(c.GetPages(spaceKey))
+}
+
+// Tree puts pages into a tree by the page right above each, the last of its
+// ancestors; a page whose parent is not among them is at the top.
+//
+// @implements SR_15@1.1.1
+func Tree(pages []ConfluencePage) []*ConfluencePage {
+
+	byID := make(map[string]*ConfluencePage, len(pages))
+	nodes := make([]*ConfluencePage, len(pages))
+	for i := range pages {
+		node := pages[i]
+		node.Children = nil
+		nodes[i] = &node
+		byID[node.ID] = &node
+	}
+	var top []*ConfluencePage
+	for _, node := range nodes {
+		if len(node.Ancestors) > 0 {
+			if parent, there := byID[node.Ancestors[len(node.Ancestors)-1].ID]; there && parent != node {
+				parent.Children = append(parent.Children, node)
+				continue
+			}
+		}
+		top = append(top, node)
+	}
+	return top
+}
+
+// GetPage fetches the text of a page named by its id, at its newest version,
+// in the storage format Confluence holds it in; empty where there is none.
+//
+// @implements SR_13@1.1.1, SR_17@1.1.1
+func (c *Confluence) GetPage(pageID string) string {
+	var page content
+	if !c.get(c.api("/content/"+url.PathEscape(pageID)+"?expand=body.storage"), &page) {
+		return ""
+	}
+	return page.Body.Storage.Value
+}
+
+// GetPageForVersion fetches the text of a page named by its id at a version
+// of it, in the storage format; empty where there is none.
+//
+// @implements SR_13@1.1.1, SR_17@1.1.1
+func (c *Confluence) GetPageForVersion(pageID string, version int) string {
+	var page content
+	if !c.get(c.api("/content/"+url.PathEscape(pageID)+"?status=historical&version="+strconv.Itoa(version)+"&expand=body.storage"), &page) {
+		return ""
+	}
+	return page.Body.Storage.Value
+}
+
+// GetAttachments lists the attachments of a page, every page, each with its
+// id, its file name and its version - its number and date.
+//
+// @implements SR_12@1.1.1, SR_16@1.1.1
+func (c *Confluence) GetAttachments(pageID string) []ConfluenceAttachment {
+	return list[ConfluenceAttachment](c, c.api("/content/"+url.PathEscape(pageID)+"/child/attachment?expand=version"))
+}
+
+// GetAttachment fetches an attachment named by its id, at its newest
+// version, byte for byte as Confluence holds it; nil where there is none.
+//
+// @implements SR_13@1.1.1, SR_17@1.1.1
+func (c *Confluence) GetAttachment(attachmentID string) []byte {
+	var attachment content
+	if !c.get(c.api("/content/"+url.PathEscape(attachmentID)), &attachment) {
+		return nil
+	}
+	if attachment.Links.Download == "" {
+		fmt.Println(". error: attachment " + attachmentID + " names nothing to download")
+		return nil
+	}
+	return c.buildAndExecRequest("GET", c.BaseUrl+attachment.Links.Download, "*/*")
+}
+
+// GetPageVersions lists the versions of a page, every page, each with its
+// number, its author and its date: the REST API of Confluence Cloud names
+// them, a Data Center its experimental REST API.
+//
+// @implements SR_18@1.1.1
+func (c *Confluence) GetPageVersions(pageID string) []ConfluenceVersion {
+	path := restAPI
+	if !c.Cloud {
+		path = "/rest/experimental"
+	}
+	return list[ConfluenceVersion](c, c.BaseUrl+path+"/content/"+url.PathEscape(pageID)+"/version")
+}
