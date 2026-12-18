@@ -130,6 +130,9 @@ type SvnStatus struct {
 	Revisions		string	`json:"revisions"`
 	CreatedAt    	string	`json:"createdAt"`
 	RepositoryID    string	`json:"repositoryID"`
+	// the path of the url asked from the root of the repository, e.g.
+	// subversion for .../repos/asf/subversion; empty at the root
+	RelativePath	string	`json:"relativePath"`
 }
 
 //

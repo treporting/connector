@@ -2,7 +2,8 @@
 // revision, their files and the content of a file, through its client. A
 // library is a folder at a revision - where it lies is the customer's, so a
 // run names it, e.g. trunk@1234; a library named alone is the folder of its
-// name below the url, at its last revision.
+// name below the url, at its last revision. The url is the root of the
+// repository or a folder below it; a folder is named from the url.
 package svn
 
 import (
@@ -12,24 +13,34 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/treporting/connector"
 	client "github.com/treporting/connector/svn/client"
 )
 
-// SVN is one repository of an SVN server.
+// SVN is one repository of an SVN server, read from a url.
 type SVN struct {
 	client *client.SvnClient
 	name   string
+	url    *url.URL
+	access connector.Access
+
+	// the root of the repository and the path of the url from there, asked
+	// once the first time they are needed
+	mutex sync.Mutex
+	root  *client.SvnClient
+	below string
 }
 
 var _ connector.Connector = (*SVN)(nil)
 
 // New is the connector of the repository at address, the url of its root,
-// e.g. https://svn.example.com/repos/motor; the password is the token of the
-// access, from SVN_TOKEN.
+// e.g. https://svn.example.com/repos/motor, or of a folder below it, e.g.
+// https://svn.example.com/repos/motor/projects; the password is the token of
+// the access, from SVN_TOKEN.
 //
-// @implements SR_28@1.1.1
+// @implements SR_28@2.1.1
 func New(address string, access connector.Access) (connector.Connector, error) {
 
 	parsed, err := url.Parse(address)
@@ -40,7 +51,59 @@ func New(address string, access connector.Access) (connector.Connector, error) {
 		return nil, fmt.Errorf("SVN url %q names no repository: http(s)://<host>/<path of the repository>", address)
 	}
 	return &SVN{client: client.NewSvnClient(false, address, "", access.User, access.Token, "", false),
-		name: "SVN/" + parsed.Host + strings.TrimSuffix(parsed.Path, "/")}, nil
+		name: "SVN/" + parsed.Host + strings.TrimSuffix(parsed.Path, "/"), url: parsed, access: access}, nil
+}
+
+// repository is the client at the root of the repository and the path of the
+// url from there, empty at the root.
+//
+//	A folder or file at a revision, !svn/rvr/<revision>/<path>, is asked at
+//	the root of the repository: below it the server answers 404. The server
+//	names the path of the url from the root, and the url less that path is
+//	the root. Asked once; an error is asked again the next time.
+//
+// @implements SR_28@2.1.1
+func (s *SVN) repository() (*client.SvnClient, string, error) {
+
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.root != nil {
+		return s.root, s.below, nil
+	}
+	status, err := s.client.GetStatus("")
+	if err != nil {
+		return nil, "", err
+	}
+	below := strings.Trim(status.RelativePath, "/")
+	if below == "" {
+		s.root = s.client
+		return s.root, "", nil
+	}
+	folder := strings.TrimSuffix(s.url.Path, "/")
+	if !strings.HasSuffix(folder, "/"+below) {
+		return nil, "", fmt.Errorf("%s: the server names its path from the root of the repository %s, and the url does not end on it",
+			s.url.Redacted(), below)
+	}
+	root := s.url.Scheme + "://" + s.url.Host + strings.TrimSuffix(folder, "/"+below)
+	s.root = client.NewSvnClient(false, root, "", s.access.User, s.access.Token, "", false)
+	s.below = below
+	return s.root, s.below, nil
+}
+
+// belowURL is the path of a path from the root of the repository below the
+// url, and whether it lies there at all; the url itself is empty.
+func belowURL(below, fromRoot string) (string, bool) {
+
+	fromRoot = strings.Trim(fromRoot, "/")
+	switch {
+	case below == "":
+		return fromRoot, true
+	case fromRoot == below:
+		return "", true
+	case strings.HasPrefix(fromRoot, below+"/"):
+		return strings.TrimPrefix(fromRoot, below+"/"), true
+	}
+	return "", false
 }
 
 // Name names the repository as the information is kept under:
@@ -59,18 +122,22 @@ func at(revision, inRepository string) string {
 // @implements SR_27@1.1.1
 func (s *SVN) Labels() ([]connector.Label, error) {
 
+	root, below, err := s.repository()
+	if err != nil {
+		return nil, err
+	}
 	status, err := s.client.GetStatus("")
 	if err != nil {
 		return nil, err
 	}
-	list, err := s.client.GetListOfDepth(at(status.Revisions, ""), status.Revisions, "immediates")
+	list, err := root.GetListOfDepth(at(status.Revisions, below), status.Revisions, "immediates")
 	if err != nil {
 		return nil, err
 	}
 	var labels []connector.Label
 	for _, item := range list.Items {
-		folder := strings.Trim(item.Path, "/")
-		if item.Type != "dir" || folder == "" {
+		folder, there := belowURL(below, item.Path)
+		if item.Type != "dir" || !there || folder == "" {
 			continue
 		}
 		labels = append(labels, connector.Label{Name: folder, ID: strconv.Itoa(item.Revision), Date: item.CreatedAt, Folder: folder})
@@ -90,14 +157,18 @@ func (s *SVN) At(name, folder, revision string) (connector.Label, error) {
 		return connector.Label{}, fmt.Errorf("the revision of %s is %q, no number", folder, revision)
 	}
 	folder = strings.Trim(folder, "/")
-	list, err := s.client.GetListOfDepth(at(revision, folder), revision, "empty")
+	root, below, err := s.repository()
+	if err != nil {
+		return connector.Label{}, err
+	}
+	list, err := root.GetListOfDepth(at(revision, path.Join(below, folder)), revision, "empty")
 	if err != nil {
 		return connector.Label{}, err
 	}
 	if len(list.Items) != 1 || list.Items[0].Type != "dir" {
 		return connector.Label{}, fmt.Errorf("%s holds no folder %s at revision %s", s.name, folder, revision)
 	}
-	logs, err := s.client.GetLogs("", revision, revision)
+	logs, err := root.GetLogs("", revision, revision)
 	if err != nil {
 		return connector.Label{}, err
 	}
@@ -114,11 +185,16 @@ func (s *SVN) At(name, folder, revision string) (connector.Label, error) {
 // @implements SR_8@1.1.1
 func (s *SVN) Walk(label connector.Label, visit func(connector.File) error) error {
 
-	list, err := s.client.GetListOfDepth(at(label.ID, label.Folder), label.ID, "infinity")
+	root, below, err := s.repository()
 	if err != nil {
 		return err
 	}
-	prefix := "/" + label.Folder + "/"
+	folder := path.Join(below, label.Folder)
+	list, err := root.GetListOfDepth(at(label.ID, folder), label.ID, "infinity")
+	if err != nil {
+		return err
+	}
+	prefix := "/" + folder + "/"
 	for _, item := range list.Items {
 		if item.Type != "file" || !strings.HasPrefix(item.Path, prefix) {
 			continue
@@ -132,11 +208,16 @@ func (s *SVN) Walk(label connector.Label, visit func(connector.File) error) erro
 	return nil
 }
 
-// Content is the content of a file at the revision of its library.
+// Content is the content of a file at the revision of its library; the file
+// names its path from the root of the repository.
 //
 // @implements SR_11@1.1.1
 func (s *SVN) Content(label connector.Label, file connector.File) ([]byte, error) {
-	return s.client.GetFileAsStream(file.InRepository, label.ID)
+	root, _, err := s.repository()
+	if err != nil {
+		return nil, err
+	}
+	return root.GetFileAsStream(file.InRepository, label.ID)
 }
 
 // Revision is the revision that last changed the file, up to the revision
