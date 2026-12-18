@@ -39,6 +39,10 @@ after them (SR_11). A title is unique in its space, so the path names one page.
 Confluence keeps a version of each page and of each attachment, numbered and dated. That is the
 revision of each (SR_12), and a page or an attachment unchanged keeps its version.
 
+What Confluence keeps beside the text are the attributes of a page: its labels and its content
+properties, the page properties a customer sets among them. An attachment has labels and a media
+type. Each goes with its page or attachment as Confluence holds it (SR_21).
+
 ## Libraries
 
 Confluence has no tags or other baselines of its own. Where a library lies is the customer's choice

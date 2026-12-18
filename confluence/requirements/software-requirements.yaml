@@ -240,3 +240,15 @@ requirements:
   status: draft
   verification_method:
   - test
+- object_key: SR_21
+  object_version: '1.1.1'
+  component: files
+  object_text: hand each page with its labels and its content properties, and each attachment with its
+    labels and its media type, as Confluence holds them
+  source_ids:
+  - ARC_311@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
