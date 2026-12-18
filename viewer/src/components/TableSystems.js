@@ -73,6 +73,12 @@ export default function TableSystems ({ initialRows, onContextMenuChange, onCont
 					reqUrl = reqUrl + "/app-connector-jfrog.html?systemId=" + props.id;
 				} else if (props.system == "SVN") {
 					reqUrl = reqUrl + "/app-connector-svn.html?systemId=" + props.id;
+				} else if (props.system == "BITBUCKET") {
+					reqUrl = reqUrl + "/app-connector-bitbucket.html?systemId=" + props.id;
+				} else if (props.system == "CONFLUENCE") {
+					reqUrl = reqUrl + "/app-connector-confluence.html?systemId=" + props.id;
+				} else if (props.system == "JIRA") {
+					reqUrl = reqUrl + "/app-connector-jira.html?systemId=" + props.id;
 				}
 				console.log('reqUrl = ' + reqUrl);
 				
