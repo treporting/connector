@@ -10,12 +10,17 @@ import TableGithubRepositories from './components/TableGithubRepositories';
 import TableGithubBranches from './components/TableGithubBranches';
 import TableGithubTags from './components/TableGithubTags';
 import TableGithubCommits from './components/TableGithubCommits';
+import LimitNote from './components/LimitNote';
 import TableGithubFiles from './components/TableGithubFiles';
 
 //import { GiHamburgerMenu } from 'react-icons/gi';
 //import { BsDownload } from 'react-icons/bs';
 import { BsSearch } from 'react-icons/bs';
 import { apiBase } from './urls';
+
+//	how many commits of a branch the reporter answers, the newest - the first
+//	page of the system (GET /github/commits)
+const commitsLimit = 30;
 
 // to stringify int64 .. localizing thousands separators
 function replaceInt64(key, value) {
@@ -25,7 +30,7 @@ function replaceInt64(key, value) {
     return value;
 }
 
-// @implements SR_1@1.2.1, SR_2@1.2.1, SR_3@1.2.1, SR_4@1.2.1, SR_6@2.1.1
+// @implements SR_1@1.2.1, SR_2@1.2.1, SR_3@1.2.1, SR_4@1.2.1, SR_6@2.1.1, SR_13@1.1.1
 export default class App extends Component {
 	constructor(props) {
 		super(props);
@@ -520,7 +525,10 @@ export default class App extends Component {
 			}
 			{ 
 				(this.state.selectedNavItem === "7") ? 
-					<TableGithubCommits initialRows={this.state.commits} /> 
+					<>
+						<LimitNote count={this.state.commits.length} limit={commitsLimit} what="commits" holder="branch" />
+						<TableGithubCommits initialRows={this.state.commits} />
+					</>
 				: 
 					null 
 			}
