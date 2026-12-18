@@ -1,0 +1,315 @@
+package client
+
+import (
+	"bytes"
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// system is a server that answers as Confluence Cloud or a Confluence Data
+// Center does, by path and query, and keeps what it was asked: the method,
+// the path and query, the login and the cookies.
+type system struct {
+	mutex sync.Mutex
+	asked []string
+	url   string
+}
+
+func newSystem(t *testing.T, answers map[string]string, cookies map[string]string) *system {
+	t.Helper()
+
+	s := &system{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mutex.Lock()
+		s.asked = append(s.asked, r.Method+" "+r.URL.RequestURI()+" "+r.Header.Get("Authorization")+" "+r.Header.Get("Cookie"))
+		s.mutex.Unlock()
+		answer, there := answers[r.URL.RequestURI()]
+		if !there {
+			http.NotFound(w, r)
+			return
+		}
+		if cookie, set := cookies[r.URL.RequestURI()]; set {
+			name, value, _ := strings.Cut(cookie, "=")
+			http.SetCookie(w, &http.Cookie{Name: name, Value: value, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+		}
+		_, _ = w.Write([]byte(answer))
+	}))
+	s.url = server.URL
+	t.Cleanup(server.Close)
+	return s
+}
+
+func (s *system) dataCenter() *Confluence {
+	return NewConfluenceClient(s.url, "user", "token", false, false)
+}
+
+// cloud is the client as it is for a site of Confluence Cloud, at the local
+// server.
+func (s *system) cloud() *Confluence {
+	client := NewConfluenceClient(s.url+"/wiki", "user", "token", false, false)
+	client.Cloud = true
+	return client
+}
+
+// The url says which of the two the system is: a site of Confluence Cloud,
+// or a Data Center at a host of its own.
+//
+// @verifies SR_1@1.1.1
+func Test_TheUrlNamesTheSystem(t *testing.T) {
+
+	for address, cloud := range map[string]bool{
+		"https://motor.atlassian.net/wiki":   true,
+		"https://Motor.Atlassian.NET/wiki/":  true,
+		"https://wiki.example.com":           false,
+		"https://example.com/confluence":     false,
+		"https://atlassian.net.example.com/": false,
+	} {
+		client := NewConfluenceClient(address, "user", "token", false, false)
+		if client.Cloud != cloud {
+			t.Errorf("%s: cloud %v, want %v", address, client.Cloud, cloud)
+		}
+		if strings.HasSuffix(client.BaseUrl, "/") {
+			t.Errorf("%s: base url %s", address, client.BaseUrl)
+		}
+	}
+}
+
+// Each request is a GET; the user and the token go as a basic login, a token
+// alone as a bearer, and without an access no login is sent. Each request
+// carries the cookies the system set before: a cookie set anew replaces the
+// one of its name, an answer that sets none keeps them.
+//
+// @verifies SR_1@1.1.1, SR_2@1.1.1, SR_5@1.1.1
+func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/space?limit=100":                                     `{"results": []}`,
+		"/rest/api/content/1/child/attachment?expand=version&limit=100": `{"results": []}`,
+		"/rest/api/content/2/child/attachment?expand=version&limit=100": `{"results": []}`,
+		"/rest/api/content/3/child/attachment?expand=version&limit=100": `{"results": []}`,
+	}, map[string]string{
+		"/rest/api/space?limit=100":                                     "session=s1",
+		"/rest/api/content/1/child/attachment?expand=version&limit=100": "route=r1",
+		"/rest/api/content/2/child/attachment?expand=version&limit=100": "session=s2",
+	})
+	client := s.dataCenter()
+	client.GetSpaces()
+	client.GetAttachments("1")
+	client.GetAttachments("2")
+	client.GetAttachments("3")
+	login := "Basic " + base64.StdEncoding.EncodeToString([]byte("user:token"))
+	if len(s.asked) != 4 {
+		t.Fatalf("asked %v", s.asked)
+	}
+	for _, each := range s.asked {
+		if !strings.HasPrefix(each, "GET ") || !strings.Contains(each, login) {
+			t.Errorf("asked %q: want GET with the basic login", each)
+		}
+	}
+	for i, want := range []string{"", "session=s1", "session=s1; route=r1", "session=s2; route=r1"} {
+		if got := s.asked[i][strings.LastIndex(s.asked[i], login)+len(login)+1:]; got != want {
+			t.Errorf("request %d carried the cookies %q, want %q", i+1, got, want)
+		}
+	}
+
+	s.asked = nil
+	NewConfluenceClient(s.url, "", "pat", false, false).GetSpaces()
+	NewConfluenceClient(s.url, "", "", false, false).GetSpaces()
+	if len(s.asked) != 2 || !strings.Contains(s.asked[0], " Bearer pat ") || strings.Contains(s.asked[1], "Basic") || strings.Contains(s.asked[1], "Bearer") {
+		t.Errorf("asked %v: want the token alone as bearer, then no login", s.asked)
+	}
+}
+
+// The certificate of the system is checked; a server whose certificate is not
+// trusted answers nothing, unless the client is made to skip the check.
+//
+// @verifies SR_6@1.1.1
+func Test_TheCertificateIsChecked(t *testing.T) {
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"results": [{"key": "MOT"}]}`))
+	}))
+	defer server.Close()
+	if spaces := NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces(); len(spaces) != 0 {
+		t.Errorf("a certificate not trusted gave %v", spaces)
+	}
+	if spaces := NewConfluenceClient(server.URL, "user", "token", false, true).GetSpaces(); len(spaces) != 1 {
+		t.Errorf("with the check skipped: %v, want the space", spaces)
+	}
+}
+
+// The versions the system answers with, asked each time: of a Data Center
+// the server from its manifest, of Confluence Cloud none; the REST API 1 of
+// both.
+//
+// @verifies SR_7@1.1.1
+func Test_GetServerInfo_TheVersions(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/applinks/1.0/manifest":      `<?xml version="1.0"?><manifest><name>Confluence</name><version>8.5.4</version><buildNumber>9012</buildNumber></manifest>`,
+		"/wiki/rest/applinks/1.0/manifest": `<?xml version="1.0"?><manifest><name>Confluence</name><version>1000.0.0-abc</version><buildNumber>6452</buildNumber></manifest>`,
+	}, nil)
+	for want, client := range map[string]*Confluence{"server=8.5.4, rest-api=1": s.dataCenter(), "server=, rest-api=1": s.cloud()} {
+		for range 2 {
+			if info := client.GetServerInfo(); info.Status != "ok" || info.Versions() != want {
+				t.Errorf("%+v: %s, want ok and %s", info, info.Versions(), want)
+			}
+		}
+	}
+	if len(s.asked) != 4 {
+		t.Errorf("asked %v: want the system asked each time", s.asked)
+	}
+	if info := NewConfluenceClient(s.url+"/nothing", "user", "token", false, false).GetServerInfo(); info.Status == "ok" {
+		t.Errorf("a server that does not answer: %+v", info)
+	}
+}
+
+// A list of more than one page is read to its end, by the url of the next
+// one: the spaces, the pages of a space, the attachments of a page.
+//
+// @verifies SR_14@1.1.1, SR_15@1.1.1, SR_16@1.1.1
+func Test_EveryPage(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/wiki/rest/api/space?limit=100":                   `{"results": [{"key": "MOT"}], "_links": {"next": "/rest/api/space?next=true&limit=100&start=1"}}`,
+		"/wiki/rest/api/space?next=true&limit=100&start=1": `{"results": [{"key": "BRK"}], "_links": {}}`,
+		"/wiki/rest/api/content?spaceKey=MOT&type=page&expand=version,ancestors&limit=100": `{"results": [{"id": "1", "title": "Home"}],
+			"_links": {"next": "/rest/api/content?spaceKey=MOT&type=page&expand=version,ancestors&limit=100&start=1"}}`,
+		"/wiki/rest/api/content?spaceKey=MOT&type=page&expand=version,ancestors&limit=100&start=1": `{"results": [{"id": "2", "title": "Specs"}]}`,
+		"/wiki/rest/api/content/1/child/attachment?expand=version&limit=100": `{"results": [{"id": "att3", "title": "a.pdf"}],
+			"_links": {"next": "/rest/api/content/1/child/attachment?expand=version&limit=100&start=1"}}`,
+		"/wiki/rest/api/content/1/child/attachment?expand=version&limit=100&start=1": `{"results": [{"id": "att4", "title": "b.png"}]}`,
+	}, nil)
+	client := s.cloud()
+	var got []string
+	for _, space := range client.GetSpaces() {
+		got = append(got, space.Key)
+	}
+	for _, page := range client.GetPages("MOT") {
+		got = append(got, page.ID+"="+page.Title)
+	}
+	for _, attachment := range client.GetAttachments("1") {
+		got = append(got, attachment.ID+"="+attachment.Title)
+	}
+	if strings.Join(got, " ") != "MOT BRK 1=Home 2=Specs att3=a.pdf att4=b.png" {
+		t.Errorf("got %v", got)
+	}
+}
+
+// The pages of a space as a tree, each with its id, its title and its
+// version, the number and the date of it.
+//
+// @verifies SR_12@1.1.1, SR_15@1.1.1
+func Test_ThePagesAsATree(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/content?spaceKey=MOT&type=page&expand=version,ancestors&limit=100": `{"results": [
+			{"id": "1", "title": "Home", "version": {"number": 7, "when": "2026-12-01T10:00:00.000Z"}, "ancestors": []},
+			{"id": "2", "title": "Specs", "version": {"number": 3, "when": "2026-12-02T10:00:00.000Z"}, "ancestors": [{"id": "1"}]},
+			{"id": "4", "title": "SYS", "version": {"number": 1, "when": "2026-12-04T10:00:00.000Z"}, "ancestors": [{"id": "1"}, {"id": "2"}]},
+			{"id": "3", "title": "Notes", "version": {"number": 2, "when": "2026-12-03T10:00:00.000Z"}, "ancestors": [{"id": "1"}]},
+			{"id": "5", "title": "Other", "version": {"number": 1, "when": "2026-12-05T10:00:00.000Z"}, "ancestors": []}]}`,
+	}, nil)
+	var lines []string
+	var walk func(pages []*ConfluencePage, indent string)
+	walk = func(pages []*ConfluencePage, indent string) {
+		for _, page := range pages {
+			lines = append(lines, indent+page.ID+" "+page.Title+" v"+strconv.Itoa(page.Version.Number)+" "+page.Version.When.Format("2006-01-02"))
+			walk(page.Children, indent+"  ")
+		}
+	}
+	walk(s.dataCenter().GetPageTree("MOT"), "")
+	want := strings.Join([]string{
+		"1 Home v7 2026-12-01",
+		"  2 Specs v3 2026-12-02",
+		"    4 SYS v1 2026-12-04",
+		"  3 Notes v2 2026-12-03",
+		"5 Other v1 2026-12-05",
+	}, "\n")
+	if got := strings.Join(lines, "\n"); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+// The attachments of a page, each with its id, its file name and its version,
+// the number and the date of it.
+//
+// @verifies SR_12@1.1.1, SR_16@1.1.1
+func Test_TheAttachmentsWithTheirVersion(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/content/1/child/attachment?expand=version&limit=100": `{"results": [
+			{"id": "11", "title": "plan.pdf", "version": {"number": 2, "when": "2026-12-02T10:00:00.000Z"}},
+			{"id": "12", "title": "logo.png", "version": {"number": 1, "when": "2026-12-01T10:00:00.000Z"}}]}`,
+	}, nil)
+	var got []string
+	for _, attachment := range s.dataCenter().GetAttachments("1") {
+		got = append(got, attachment.ID+" "+attachment.Title+" v"+strconv.Itoa(attachment.Version.Number)+" "+attachment.Version.When.Format("2006-01-02"))
+	}
+	if strings.Join(got, ", ") != "11 plan.pdf v2 2026-12-02, 12 logo.png v1 2026-12-01" {
+		t.Errorf("got %v", got)
+	}
+}
+
+// The text of a page named by its id, in the storage format, at its newest
+// version and at a version named; an attachment named by its id, byte for
+// byte as Confluence holds it.
+//
+// @verifies SR_13@1.1.1, SR_17@1.1.1
+func Test_TheTextOfAPageAndAnAttachment(t *testing.T) {
+
+	data := "\x89PNG\r\n\x1a\n\x00\x01\xff"
+	s := newSystem(t, map[string]string{
+		"/rest/api/content/1?expand=body.storage":                             `{"id": "1", "body": {"storage": {"value": "<p>newest <ac:link/></p>", "representation": "storage"}}}`,
+		"/rest/api/content/1?status=historical&version=2&expand=body.storage": `{"id": "1", "body": {"storage": {"value": "<p>second</p>", "representation": "storage"}}}`,
+		"/rest/api/content/11":                                                `{"id": "11", "_links": {"download": "/download/attachments/1/logo.png?version=1&api=v2"}}`,
+		"/download/attachments/1/logo.png?version=1&api=v2":                   data,
+	}, nil)
+	client := s.dataCenter()
+	if got := client.GetPage("1"); got != "<p>newest <ac:link/></p>" {
+		t.Errorf("the newest text %q", got)
+	}
+	if got := client.GetPageForVersion("1", 2); got != "<p>second</p>" {
+		t.Errorf("the text of version 2 %q", got)
+	}
+	if got := client.GetAttachment("11"); !bytes.Equal(got, []byte(data)) {
+		t.Errorf("the attachment %q, want %q", got, data)
+	}
+	if got := client.GetAttachment("99"); got != nil {
+		t.Errorf("an attachment not there %q", got)
+	}
+}
+
+// The versions of a page, each with its number, its author and its date:
+// from the REST API of Confluence Cloud, from the experimental one of a Data
+// Center, every page.
+//
+// @verifies SR_18@1.1.1
+func Test_TheVersionsOfAPage(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/experimental/content/1/version?limit=100": `{"results": [
+			{"number": 3, "when": "2026-12-03T10:00:00.000Z", "by": {"username": "ben", "displayName": "Ben"}}],
+			"_links": {"next": "/rest/experimental/content/1/version?limit=100&start=1"}}`,
+		"/rest/experimental/content/1/version?limit=100&start=1": `{"results": [
+			{"number": 2, "when": "2026-12-02T10:00:00.000Z", "by": {"username": "anna", "displayName": "Anna"}}]}`,
+		"/wiki/rest/api/content/1/version?limit=100": `{"results": [
+			{"number": 3, "when": "2026-12-03T10:00:00.000Z", "by": {"accountId": "a-ben", "displayName": "Ben"}},
+			{"number": 2, "when": "2026-12-02T10:00:00.000Z", "by": {"accountId": "a-anna", "displayName": "Anna"}}]}`,
+	}, nil)
+	for kind, client := range map[string]*Confluence{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		var got []string
+		for _, version := range client.GetPageVersions("1") {
+			got = append(got, strconv.Itoa(version.Number)+" "+version.By.DisplayName+" "+version.By.Username+version.By.AccountID+" "+version.When.Format("2006-01-02"))
+		}
+		want := map[string]string{"dc": "3 Ben ben 2026-12-03, 2 Anna anna 2026-12-02", "cloud": "3 Ben a-ben 2026-12-03, 2 Anna a-anna 2026-12-02"}[kind]
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%s: %v, want %s", kind, got, want)
+		}
+	}
+}
