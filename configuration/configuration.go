@@ -108,12 +108,18 @@ var Systems = []string{"GITHUB", "SVN", "JFROG", "FILE", "BITBUCKET", "CONFLUENC
 //	extractor, each with its own SR_1. A run of such a repository
 //	names the subsystem and reads the files below its folder only. Left out,
 //	the subsystem is the whole repository, which then holds no other.
+//
+//	Files are files of the repository outside that folder that its runs read
+//	too, each by its path from the root: the object code report at the root
+//	of trace, testreports/object-code.md, holds the functions of every
+//	subsystem.
 type LProject struct {
 	Name       string   `yaml:"name"`
 	Repository string   `yaml:"repository"`
 	System     string   `yaml:"system"`
 	URL        string   `yaml:"url"`
 	Path       string   `yaml:"path"`
+	Files      []string `yaml:"files"`
 	Head       []Column `yaml:"head"`
 }
 
@@ -298,6 +304,16 @@ func Parse(content []byte) (*Configuration, error) {
 		if len(each.Head) == 0 {
 			problems = append(problems, fmt.Sprintf("lproject %q without a head", each.Name))
 		}
+		if each.Files != nil && len(each.Files) == 0 {
+			problems = append(problems, fmt.Sprintf("lproject %q names files and none", each.Name))
+		}
+		named := map[string]bool{}
+		for _, file := range each.Files {
+			if file == "" || named[file] {
+				problems = append(problems, fmt.Sprintf("lproject %q: file %q empty or named twice", each.Name, file))
+			}
+			named[file] = true
+		}
 		if each.System != "" && !slices.Contains(Systems, each.System) {
 			problems = append(problems, fmt.Sprintf("lproject %q: system %q, not one of %s",
 				each.Name, each.System, strings.Join(Systems, ", ")))
@@ -476,6 +492,21 @@ func (c *Configuration) PathOf(project string) string {
 		}
 	}
 	return ""
+}
+
+// FilesOf is the files of the repository outside its folder a subsystem's
+// runs read too, by their paths from the root: none for the rproject and
+// for a subsystem that names none
+//
+// @implements SR_1@1.1.1
+func (c *Configuration) FilesOf(project string) []string {
+
+	for _, each := range c.LProjects {
+		if each.Name == project {
+			return each.Files
+		}
+	}
+	return nil
 }
 
 // HeadOf is the levels a project holds in a repository: what a run of it

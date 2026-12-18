@@ -1,6 +1,7 @@
 package configuration
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -284,6 +285,41 @@ func Test_Parse_AColumnOfSeveralPrefixes(t *testing.T) {
 	mapped := strings.Replace(architecture, "prefix: SR}", "prefix: {SR: x}}", 1)
 	if _, err := Parse([]byte(mapped)); err == nil {
 		t.Error("a prefix that is neither one nor a list was taken")
+	}
+}
+
+// an lproject names files of its repository outside its folder that its
+// runs read too; the rproject and an lproject naming none have none, and
+// files named but none, an empty one or one named twice are refused
+//
+// @verifies SR_1@1.1.1
+func Test_Parse_TheFilesOfAnLProject(t *testing.T) {
+
+	named := strings.Replace(architecture, "    path: reporter\n",
+		"    path: reporter\n    files: [testreports/object-code.md, sbom/sbom.md]\n", 1)
+	c, err := Parse([]byte(named))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.FilesOf("reporter"); !slices.Equal(got, []string{"testreports/object-code.md", "sbom/sbom.md"}) {
+		t.Errorf("the files of reporter are %q", got)
+	}
+	if got := c.FilesOf("product"); got != nil {
+		t.Errorf("the rproject has the files %q", got)
+	}
+	plain, err := Parse([]byte(architecture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plain.FilesOf("reporter"); got != nil {
+		t.Errorf("reporter names none and has %q", got)
+	}
+
+	for _, files := range []string{"[]", `[""]`, "[a.md, a.md]"} {
+		wrong := strings.Replace(architecture, "    path: reporter\n", "    path: reporter\n    files: "+files+"\n", 1)
+		if _, err := Parse([]byte(wrong)); err == nil {
+			t.Errorf("files: %s was taken", files)
+		}
 	}
 }
 
