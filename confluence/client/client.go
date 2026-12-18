@@ -16,6 +16,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -115,6 +116,28 @@ func (c *Confluence) keepCookies(set []*http.Cookie) {
 	}
 }
 
+// AnswerError is a request the system answered with an error: its method, its
+// url, its status and the first 200 characters of the answer.
+type AnswerError struct {
+	Method, URL, Status string
+	StatusCode          int
+	Detail              string
+}
+
+func (e *AnswerError) Error() string {
+	return e.Method + " " + e.URL + " answered " + e.Status + ": " + e.Detail
+}
+
+// ErrNotHeld is what the system does not hold, e.g. a page of a title.
+var ErrNotHeld = errors.New("not held")
+
+// NotHeld is whether an error says the system holds nothing at what was
+// asked: an answer 404, or ErrNotHeld.
+func NotHeld(err error) bool {
+	var answer *AnswerError
+	return errors.Is(err, ErrNotHeld) || (errors.As(err, &answer) && answer.StatusCode == http.StatusNotFound)
+}
+
 // failed prints why a request failed, for the log, and answers it as the
 // error.
 func failed(err error) error {
@@ -172,7 +195,8 @@ func (c *Confluence) buildAndExecRequest(method string, url string, accept strin
 		if runes := []rune(detail); len(runes) > 200 {
 			detail = string(runes[:200]) + " .."
 		}
-		return nil, failed(fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail)))
+		return nil, failed(&AnswerError{Method: method, URL: url, Status: resp.Status, StatusCode: resp.StatusCode,
+			Detail: strings.TrimSpace(detail)})
 	}
 	return contents, nil
 }
@@ -317,11 +341,12 @@ func (c *Confluence) GetPageForVersion(pageID string, version int) (string, erro
 }
 
 // GetAttachments lists the attachments of a page, every page, each with its
-// id, its file name and its version - its number and date.
+// id, its file name, its version - its number and date -, its labels and its
+// media type.
 //
-// @implements SR_12@1.1.1, SR_16@1.1.1
+// @implements SR_12@1.1.1, SR_16@1.1.1, SR_21@1.1.1
 func (c *Confluence) GetAttachments(pageID string) ([]ConfluenceAttachment, error) {
-	return list[ConfluenceAttachment](c, c.api("/content/"+url.PathEscape(pageID)+"/child/attachment?expand=version"))
+	return list[ConfluenceAttachment](c, c.api("/content/"+url.PathEscape(pageID)+"/child/attachment?expand=version,metadata.labels"))
 }
 
 // GetAttachment fetches an attachment named by its id, at its newest
@@ -350,4 +375,64 @@ func (c *Confluence) GetPageVersions(pageID string) ([]ConfluenceVersion, error)
 		path = "/rest/experimental"
 	}
 	return list[ConfluenceVersion](c, c.BaseUrl+path+"/content/"+url.PathEscape(pageID)+"/version")
+}
+
+// GetContent is a page or an attachment named by its id: its id, its type,
+// its title and its version - its number and date. One the system does not
+// hold is an error NotHeld says so of.
+//
+// @implements SR_8@1.1.1, SR_12@1.1.1
+func (c *Confluence) GetContent(id string) (ConfluencePage, error) {
+	var content ConfluencePage
+	if err := c.get(c.api("/content/"+url.PathEscape(id)+"?expand=version"), &content); err != nil {
+		return ConfluencePage{}, err
+	}
+	return content, nil
+}
+
+// FindPage is the page of a title in a space, with its id and its version.
+// A space without a page of that title is an error NotHeld says so of.
+//
+// @implements SR_8@1.1.1, SR_9@1.1.1
+func (c *Confluence) FindPage(spaceKey string, title string) (ConfluencePage, error) {
+	var found page[ConfluencePage]
+	if err := c.get(c.api("/content?spaceKey="+url.QueryEscape(spaceKey)+"&title="+url.QueryEscape(title)+"&type=page&expand=version"), &found); err != nil {
+		return ConfluencePage{}, err
+	}
+	if len(found.Results) == 0 {
+		return ConfluencePage{}, fmt.Errorf("CONFLUENCE space %s holds no page %q: %w", spaceKey, title, ErrNotHeld)
+	}
+	return found.Results[0], nil
+}
+
+// GetChildPages lists the pages right below a page, every page, each with
+// its id, its title and its version.
+//
+// @implements SR_11@1.1.1
+func (c *Confluence) GetChildPages(pageID string) ([]ConfluencePage, error) {
+	return list[ConfluencePage](c, c.api("/content/"+url.PathEscape(pageID)+"/child/page?expand=version"))
+}
+
+// GetLabels lists the labels of a page or an attachment, as Confluence holds
+// them.
+//
+// @implements SR_21@1.1.1
+func (c *Confluence) GetLabels(id string) ([]string, error) {
+	labels, err := list[ConfluenceLabel](c, c.api("/content/"+url.PathEscape(id)+"/label"))
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(labels))
+	for _, label := range labels {
+		names = append(names, label.Name)
+	}
+	return names, nil
+}
+
+// GetProperties lists the content properties of a page, each with its key
+// and its value as Confluence holds it.
+//
+// @implements SR_21@1.1.1
+func (c *Confluence) GetProperties(pageID string) ([]ConfluenceProperty, error) {
+	return list[ConfluenceProperty](c, c.api("/content/"+url.PathEscape(pageID)+"/property"))
 }

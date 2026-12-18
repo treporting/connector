@@ -1,9 +1,9 @@
 // Package connector is what extractor-trace asks of the system that holds a
-// repository - GITHUB, SVN, JFROG, FILE or BITBUCKET: its libraries, their
-// files and the content of a file (ARC_15, ARC_297). The connector gives
-// access only; the run of an extraction is extractor-trace's, and so is the
-// choice of the connector by the system the configuration names (Of in
-// extractor-trace).
+// repository - GITHUB, SVN, JFROG, FILE, BITBUCKET or CONFLUENCE: its
+// libraries, their files and the content of a file (ARC_15, ARC_297). The
+// connector gives access only; the run of an extraction is extractor-trace's,
+// and so is the choice of the connector by the system the configuration names
+// (Of in extractor-trace).
 //
 // The interface and its types are the contract of ARC_15, no behaviour of
 // their own: no requirement names them.
