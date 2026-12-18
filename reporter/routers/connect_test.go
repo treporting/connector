@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
@@ -74,4 +75,51 @@ func connect(t *testing.T, system model.System) map[string]any {
 		t.Fatalf("POST /connect answered no json: %v", err)
 	}
 	return got
+}
+
+// a system that cannot be reached is said so, and why not, for every kind:
+// a server that refuses the access names its status, one that is not there
+// what the network said
+//
+// @verifies SR_12@1.1.1
+func Test_Connect_WhyASystemCannotBeReached(t *testing.T) {
+	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message": "Bad credentials"}`))
+	}))
+	defer refusing.Close()
+	gone := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	goneURL := gone.URL
+	gone.Close()
+
+	for _, kind := range []struct{ system, root string }{{"SVN", "/repos/motor"}, {"GITHUB", "/api/v3"}, {"JFROG", "/artifactory"}} {
+		for url, want := range map[string]string{refusing.URL: "401", goneURL: "127.0.0.1"} {
+			got := connect(t, model.System{System: kind.system, Name: kind.system, UrlBase: url, UrlRoot: kind.root, Username: "user", Password: "word"})
+			reason, _ := got["reason"].(string)
+			if got["status"] != "connection error" || !strings.Contains(reason, want) {
+				t.Errorf("%s at %s: %v, want connection error and why, with %s", kind.system, url, got, want)
+			}
+		}
+	}
+}
+
+// a request that is no system encrypted with the passphrase is said so, and
+// why not
+//
+// @verifies SR_12@1.1.1
+func Test_Connect_ARequestItCannotRead(t *testing.T) {
+	router := fiber.New()
+	router.Post("/connect", GetStatus)
+	resp, err := router.Test(httptest.NewRequest(http.MethodPost, "/connect", strings.NewReader("no system")), 10000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var got map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got["status"] != "error on decoding request" || got["reason"] == "" || got["reason"] == nil {
+		t.Errorf("%v, want the error and why", got)
+	}
 }

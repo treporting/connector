@@ -29,7 +29,7 @@ import (
 // responses:
 //
 //	'200':
-//	  description: success - the server info of the system, or a status saying why there is none
+//	  description: success - the server info of the system; where it cannot be reached, the status "connection error" and in reason why not, as the system or the network said it
 //
 // @implements SR_12@1.1.1
 func GetStatus(c *fiber.Ctx) error {
@@ -44,16 +44,18 @@ func GetStatus(c *fiber.Ctx) error {
 	encrypted := c.Body()
 	fmt.Println(string(encrypted))
 
-	decrypted, _ := model.Decrypt(encrypted, model.PgpPassword, packetConfig)
-
 	var msg model.System
-	if err := json.Unmarshal(decrypted, &msg); err != nil {
-		fmt.Println(err.Error())
+	decrypted, err := model.Decrypt(encrypted, model.PgpPassword, packetConfig)
+	if err == nil {
+		err = json.Unmarshal(decrypted, &msg)
+	}
+	if err != nil {
+		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on decoding request", "reason": err.Error()})
 	}
 
 	switch msg.System {
 	case "":
-		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on decoding request"})
+		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on decoding request", "reason": "the request names no kind of system"})
 
 	case "SVN":
 		// svn client
@@ -64,11 +66,11 @@ func GetStatus(c *fiber.Ctx) error {
 			msg.UrlRoot = msg.UrlRoot + "/"
 		}
 		if err := svnClient.Options(msg.UrlRoot); err != nil {
-			return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on Options"})
+			return unreachable(c, err)
 		}
 		status, err := svnClient.GetStatus(msg.UrlRoot)
 		if err != nil {
-			return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on GetStatus"})
+			return unreachable(c, err)
 		}
 		return c.Status(http.StatusOK).JSON(status)
 
@@ -78,7 +80,7 @@ func GetStatus(c *fiber.Ctx) error {
 		boundOutbound(githubClient.Client)
 		serverInfo, err := githubClient.GetServerInfo()
 		if err != nil {
-			fmt.Println(err)
+			return unreachable(c, err)
 		}
 		return c.Status(http.StatusOK).JSON(serverInfo)
 
@@ -88,13 +90,26 @@ func GetStatus(c *fiber.Ctx) error {
 		boundOutbound(jfrogClient.Client)
 		serverInfo, err := jfrogClient.GetServerInfo()
 		if err != nil {
-			fmt.Println(err)
+			return unreachable(c, err)
 		}
 		return c.Status(http.StatusOK).JSON(serverInfo)
 
 	default:
 		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "connect " + msg.System + " : not implemented yet"})
 	}
+}
+
+// unreachable answers that a system cannot be reached, and why not: the
+// error of its client, which names the url asked and the status and the
+// beginning of the answer, or what the network said.
+//
+//	The reason went to the log only, and the answer said the step that
+//	failed, or nothing; whoever added a system could not tell a wrong
+//	address from a wrong password.
+//
+// @implements SR_12@1.1.1
+func unreachable(c *fiber.Ctx, err error) error {
+	return c.Status(http.StatusOK).JSON(fiber.Map{"status": "connection error", "reason": err.Error()})
 }
 
 // swagger:operation Delete /systems systems deleteSystem
