@@ -14,6 +14,7 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -145,6 +146,25 @@ func (c *Bitbucket) keepCookies(set []*http.Cookie) {
 	}
 }
 
+// AnswerError is a request the system answered with an error: its method, its
+// url, its status and the first 200 characters of the answer.
+type AnswerError struct {
+	Method, URL, Status string
+	StatusCode          int
+	Detail              string
+}
+
+func (e *AnswerError) Error() string {
+	return e.Method + " " + e.URL + " answered " + e.Status + ": " + e.Detail
+}
+
+// NotHeld is whether an error is the answer that the system holds nothing
+// at the url asked, 404.
+func NotHeld(err error) bool {
+	var answer *AnswerError
+	return errors.As(err, &answer) && answer.StatusCode == http.StatusNotFound
+}
+
 // failed prints why a request failed, for the log, and answers it as the
 // error.
 func failed(err error) error {
@@ -158,7 +178,7 @@ func failed(err error) error {
 // the network said.
 //
 // @implements SR_2@1.1.1, SR_3@1.1.1, SR_5@1.1.1
-func (c *Bitbucket) buildAndExecRequest(method string, url string) ([]byte, error) {
+func (c *Bitbucket) buildAndExecRequest(method string, url string, accept string) ([]byte, error) {
 	if c.Verbose {
 		fmt.Println(". bitbucket.buildAndExecRequest .. url = " + url)
 	}
@@ -175,7 +195,7 @@ func (c *Bitbucket) buildAndExecRequest(method string, url string) ([]byte, erro
 		a := c.Auth.Login + ":" + c.Auth.Password
 		req.Header.Add("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(a)))
 	}
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", accept)
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
@@ -194,14 +214,15 @@ func (c *Bitbucket) buildAndExecRequest(method string, url string) ([]byte, erro
 		if runes := []rune(detail); len(runes) > 200 {
 			detail = string(runes[:200]) + " .."
 		}
-		return nil, failed(fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail)))
+		return nil, failed(&AnswerError{Method: method, URL: url, Status: resp.Status, StatusCode: resp.StatusCode,
+			Detail: strings.TrimSpace(detail)})
 	}
 	return contents, nil
 }
 
 // get decodes the answer of a GET into answer.
 func (c *Bitbucket) get(url string, answer any) error {
-	contents, err := c.buildAndExecRequest("GET", url)
+	contents, err := c.buildAndExecRequest("GET", url, "application/json")
 	if err != nil {
 		return err
 	}
@@ -548,4 +569,137 @@ func (c *Bitbucket) diffstat(url string) ([]BitbucketChange, error) {
 		return nil, err
 	}
 	return changes, nil
+}
+
+// GetCommit is the commit a revision names - its id, a tag or a branch -
+// with its id and its date.
+//
+//	A Data Center takes no tag or branch for a commit asked by its id, so it
+//	is asked for the newest commit until the revision, which is the one the
+//	revision names.
+//
+// @implements SR_10@1.1.1
+func (c *Bitbucket) GetCommit(owner string, repository string, revision string) (BitbucketCommit, error) {
+	if c.Cloud {
+		var commit cloudCommit
+		if err := c.get(c.api(c.repo(owner, repository)+"/commit/"+url.PathEscape(revision)), &commit); err != nil {
+			return BitbucketCommit{}, err
+		}
+		return commitOfCloud(commit), nil
+	}
+	var page struct {
+		Values []BitbucketCommit `json:"values"`
+	}
+	if err := c.get(c.api(c.repo(owner, repository)+"/commits?until="+url.QueryEscape(revision)+"&limit=1"), &page); err != nil {
+		return BitbucketCommit{}, err
+	}
+	if len(page.Values) == 0 {
+		return BitbucketCommit{}, fmt.Errorf("BITBUCKET %s/%s names no commit at %s", owner, repository, revision)
+	}
+	return page.Values[0], nil
+}
+
+// pathOf is a path of a repository in a url, each part of it escaped.
+func pathOf(path string) string {
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	for i := range parts {
+		parts[i] = url.PathEscape(parts[i])
+	}
+	return strings.Join(parts, "/")
+}
+
+// GetFiles lists every file below a folder of the tree of a commit - its id,
+// a tag or a branch -, with its path below that folder; every file of the
+// tree where no folder is named. A
+// folder the tree does not hold is an error NotHeld says so of.
+//
+//	A Data Center lists the files below a folder in one list. Bitbucket Cloud
+//	lists one folder at a time, so each folder below is one more list.
+//
+// @implements SR_12@1.1.1, SR_18@1.1.1
+func (c *Bitbucket) GetFiles(owner string, repository string, commitID string, folder string) ([]string, error) {
+
+	folder = strings.Trim(folder, "/")
+	if !c.Cloud {
+		at := c.api(c.repo(owner, repository) + "/files")
+		if folder != "" {
+			at += "/" + pathOf(folder)
+		}
+		return all[string](c, at+"?at="+url.QueryEscape(commitID))
+	}
+	var files []string
+	var walk func(dir string) error
+	walk = func(dir string) error {
+		at := c.api(c.repo(owner, repository) + "/src/" + url.PathEscape(commitID) + "/")
+		if dir != "" {
+			at += pathOf(dir) + "/"
+		}
+		entries, err := all[cloudSrcEntry](c, at)
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			switch entry.Type {
+			case "commit_directory":
+				if err := walk(entry.Path); err != nil {
+					return err
+				}
+			case "commit_file":
+				path := entry.Path
+				if folder != "" {
+					path = strings.TrimPrefix(path, folder+"/")
+				}
+				files = append(files, path)
+			}
+		}
+		return nil
+	}
+	if err := walk(folder); err != nil {
+		return nil, err
+	}
+	return files, nil
+}
+
+// GetContent is the content of a file of the tree of a commit - its id, a tag
+// or a branch -, named by its path in the repository, byte for byte as the
+// system holds it.
+//
+// @implements SR_14@1.1.1, SR_19@1.1.1
+func (c *Bitbucket) GetContent(owner string, repository string, commitID string, path string) ([]byte, error) {
+	if c.Cloud {
+		return c.buildAndExecRequest("GET", c.api(c.repo(owner, repository)+"/src/"+url.PathEscape(commitID)+"/"+pathOf(path)), "*/*")
+	}
+	return c.buildAndExecRequest("GET", c.api(c.repo(owner, repository)+"/raw/"+pathOf(path)+"?at="+url.QueryEscape(commitID)), "*/*")
+}
+
+// GetLastCommitOfPath is the id of the commit that last changed a file, up
+// to a commit.
+//
+// @implements SR_13@1.1.1
+func (c *Bitbucket) GetLastCommitOfPath(owner string, repository string, commitID string, path string) (string, error) {
+
+	var at string
+	if c.Cloud {
+		at = c.api(c.repo(owner, repository) + "/commits/" + url.PathEscape(commitID) + "?path=" + url.QueryEscape(strings.Trim(path, "/")))
+	} else {
+		at = c.api(c.repo(owner, repository) + "/commits?path=" + url.QueryEscape(strings.Trim(path, "/")) + "&until=" + url.QueryEscape(commitID))
+	}
+	var last string
+	take := func(id string) bool {
+		last = id
+		return false
+	}
+	var err error
+	if c.Cloud {
+		err = list(c, at, func(commit cloudCommit) bool { return take(commit.Hash) })
+	} else {
+		err = list(c, at, func(commit BitbucketCommit) bool { return take(commit.ID) })
+	}
+	if err != nil {
+		return "", err
+	}
+	if last == "" {
+		return "", fmt.Errorf("BITBUCKET %s/%s: no commit up to %s changed %s", owner, repository, commitID, path)
+	}
+	return last, nil
 }

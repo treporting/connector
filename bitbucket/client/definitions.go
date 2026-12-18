@@ -155,6 +155,10 @@ type (
 			Hash string `json:"hash"`
 		} `json:"parents"`
 	}
+	cloudSrcEntry struct {
+		Path string `json:"path"`
+		Type string `json:"type"`
+	}
 	cloudDiffstat struct {
 		Status string `json:"status"`
 		Old    *struct {
