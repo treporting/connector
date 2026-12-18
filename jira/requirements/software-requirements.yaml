@@ -215,6 +215,6 @@ requirements:
   - ARC_298@4.1.1
   priority: 'medium'
   safety: ''
-  status: review
+  status: approved
   verification_method:
   - test
