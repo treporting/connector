@@ -1,0 +1,70 @@
+#
+# reporter-connector and viewer-connector together, from the root of this repo:
+#
+#	REVISION=$(git rev-parse --short HEAD) \
+#	BUILT=$(date -u +%Y-%m-%dT%H:%MZ) \
+#	VIEWER_BUILD=$(git rev-list --count HEAD) \
+#	docker compose up -d --build
+#
+#	PGP_PASSPHRASE comes from the environment or from .env beside this file,
+#	which git does not track: the systems and their access are kept
+#	encrypted with it, and the viewer sends a system encrypted with it. The
+#	stack does not start without one.
+#
+#	The viewer is the one to open: http://localhost:8097/index.html. Its
+#	nginx hands /api on to reporter-connector:8080 over the network of this
+#	stack, which is why the service of the api has that name.
+#
+#	REVISION, BUILT and VIEWER_BUILD say what was built: the api answers its
+#	revision and build time, the viewer shows its count. git cannot be read
+#	inside the build, so they come from here; left out, both say "unknown".
+#
+# The systems
+#
+#	The reporter keeps the systems added, encrypted, in
+#	/app/data/systems.json.pgp. That folder is the volume connector-systems,
+#	so the systems stay when the container is built anew or restarted;
+#	docker compose down -v removes them.
+#
+name: connector
+
+services:
+
+  reporter-connector:
+    image: reporter-connector
+    container_name: reporter-connector
+    build:
+      dockerfile: reporter/Dockerfile
+      context: .
+      args:
+        REVISION: ${REVISION:-unknown}
+        BUILT: ${BUILT:-unknown}
+    #	the host port of the api, 8096 unless CONNECTOR_API_PORT says otherwise
+    ports:
+      - ${CONNECTOR_API_PORT:-8096}:8080
+    restart: on-failure
+    environment:
+      PGP_PASSPHRASE: ${PGP_PASSPHRASE:?set PGP_PASSPHRASE in the environment or in .env}
+    volumes:
+      - connector-systems:/app/data
+
+  viewer-connector:
+    image: viewer-connector
+    container_name: viewer-connector
+    build:
+      dockerfile: Dockerfile
+      context: viewer
+      args:
+        VIEWER_BUILD: ${VIEWER_BUILD:-}
+    #	the host port of the viewer, 8097 unless CONNECTOR_VIEWER_PORT says
+    #	otherwise
+    ports:
+      - ${CONNECTOR_VIEWER_PORT:-8097}:80
+    restart: on-failure
+    depends_on:
+      - reporter-connector
+
+volumes:
+  connector-systems:
+    #	the name as it is, not prefixed with the name of the stack
+    name: connector-systems
