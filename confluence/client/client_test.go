@@ -89,14 +89,14 @@ func Test_TheUrlNamesTheSystem(t *testing.T) {
 func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
-		"/rest/api/space?limit=100":                                     `{"results": []}`,
-		"/rest/api/content/1/child/attachment?expand=version&limit=100": `{"results": []}`,
-		"/rest/api/content/2/child/attachment?expand=version&limit=100": `{"results": []}`,
-		"/rest/api/content/3/child/attachment?expand=version&limit=100": `{"results": []}`,
+		"/rest/api/space?limit=100": `{"results": []}`,
+		"/rest/api/content/1/child/attachment?expand=version,metadata.labels&limit=100": `{"results": []}`,
+		"/rest/api/content/2/child/attachment?expand=version,metadata.labels&limit=100": `{"results": []}`,
+		"/rest/api/content/3/child/attachment?expand=version,metadata.labels&limit=100": `{"results": []}`,
 	}, map[string]string{
-		"/rest/api/space?limit=100":                                     "session=s1",
-		"/rest/api/content/1/child/attachment?expand=version&limit=100": "route=r1",
-		"/rest/api/content/2/child/attachment?expand=version&limit=100": "session=s2",
+		"/rest/api/space?limit=100": "session=s1",
+		"/rest/api/content/1/child/attachment?expand=version,metadata.labels&limit=100": "route=r1",
+		"/rest/api/content/2/child/attachment?expand=version,metadata.labels&limit=100": "session=s2",
 	})
 	client := s.dataCenter()
 	must(client.GetSpaces())
@@ -182,9 +182,9 @@ func Test_EveryPage(t *testing.T) {
 		"/wiki/rest/api/content?spaceKey=MOT&type=page&expand=version,ancestors&limit=100": `{"results": [{"id": "1", "title": "Home"}],
 			"_links": {"next": "/rest/api/content?spaceKey=MOT&type=page&expand=version,ancestors&limit=100&start=1"}}`,
 		"/wiki/rest/api/content?spaceKey=MOT&type=page&expand=version,ancestors&limit=100&start=1": `{"results": [{"id": "2", "title": "Specs"}]}`,
-		"/wiki/rest/api/content/1/child/attachment?expand=version&limit=100": `{"results": [{"id": "att3", "title": "a.pdf"}],
-			"_links": {"next": "/rest/api/content/1/child/attachment?expand=version&limit=100&start=1"}}`,
-		"/wiki/rest/api/content/1/child/attachment?expand=version&limit=100&start=1": `{"results": [{"id": "att4", "title": "b.png"}]}`,
+		"/wiki/rest/api/content/1/child/attachment?expand=version,metadata.labels&limit=100": `{"results": [{"id": "att3", "title": "a.pdf"}],
+			"_links": {"next": "/rest/api/content/1/child/attachment?expand=version,metadata.labels&limit=100&start=1"}}`,
+		"/wiki/rest/api/content/1/child/attachment?expand=version,metadata.labels&limit=100&start=1": `{"results": [{"id": "att4", "title": "b.png"}]}`,
 	}, nil)
 	client := s.cloud()
 	var got []string
@@ -244,7 +244,7 @@ func Test_ThePagesAsATree(t *testing.T) {
 func Test_TheAttachmentsWithTheirVersion(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
-		"/rest/api/content/1/child/attachment?expand=version&limit=100": `{"results": [
+		"/rest/api/content/1/child/attachment?expand=version,metadata.labels&limit=100": `{"results": [
 			{"id": "11", "title": "plan.pdf", "version": {"number": 2, "when": "2026-12-02T10:00:00.000Z"}},
 			{"id": "12", "title": "logo.png", "version": {"number": 1, "when": "2026-12-01T10:00:00.000Z"}}]}`,
 	}, nil)
@@ -366,4 +366,29 @@ func must[T any](value T, err error) T {
 		panic(err)
 	}
 	return value
+}
+
+// The labels and the content properties of a page, the labels and the media
+// type of an attachment, as Confluence holds them.
+//
+// @verifies SR_21@1.1.1
+func Test_TheLabelsPropertiesAndMediaType(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/content/1/label?limit=100":    `{"results": [{"prefix": "global", "name": "sys"}, {"prefix": "global", "name": "approved"}]}`,
+		"/rest/api/content/1/property?limit=100": `{"results": [{"key": "status", "value": {"state": "released"}}]}`,
+		"/rest/api/content/1/child/attachment?expand=version,metadata.labels&limit=100": `{"results": [
+			{"id": "11", "title": "plan.pdf", "metadata": {"mediaType": "application/pdf", "labels": {"results": [{"name": "draft"}]}}}]}`,
+	}, nil)
+	client := s.dataCenter()
+	if labels := must(client.GetLabels("1")); strings.Join(labels, " ") != "sys approved" {
+		t.Errorf("labels %v", labels)
+	}
+	if properties := must(client.GetProperties("1")); len(properties) != 1 || properties[0].Key != "status" || string(properties[0].Value) != `{"state": "released"}` {
+		t.Errorf("properties %+v", properties)
+	}
+	attachments := must(client.GetAttachments("1"))
+	if len(attachments) != 1 || attachments[0].Metadata.MediaType != "application/pdf" || attachments[0].Metadata.Labels.Results[0].Name != "draft" {
+		t.Errorf("attachments %+v", attachments)
+	}
 }

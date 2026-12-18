@@ -1,6 +1,7 @@
 package client
 
 import (
+	"encoding/json"
 	"time"
 )
 
@@ -45,12 +46,31 @@ type ConfluencePage struct {
 	Children  []*ConfluencePage    `json:"children,omitempty"`
 }
 
-// ConfluenceAttachment is an attachment of a page: its id, its file name and
-// its version.
+// ConfluenceAttachment is an attachment of a page: its id, its file name, its
+// version, and its media type and labels.
 type ConfluenceAttachment struct {
-	ID      string            `json:"id"`
-	Title   string            `json:"title"`
-	Version ConfluenceVersion `json:"version"`
+	ID       string            `json:"id"`
+	Title    string            `json:"title"`
+	Version  ConfluenceVersion `json:"version"`
+	Metadata struct {
+		MediaType string `json:"mediaType"`
+		Labels    struct {
+			Results []ConfluenceLabel `json:"results"`
+		} `json:"labels"`
+	} `json:"metadata"`
+}
+
+// ConfluenceLabel is a label of a page or an attachment.
+type ConfluenceLabel struct {
+	Prefix string `json:"prefix"`
+	Name   string `json:"name"`
+}
+
+// ConfluenceProperty is a content property of a page: its key and its value
+// as Confluence holds it.
+type ConfluenceProperty struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
 }
 
 // ConfluenceVersion is a version of a page or an attachment: its number, its
