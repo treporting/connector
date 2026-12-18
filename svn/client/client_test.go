@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -61,7 +62,8 @@ func Test_AnErrorPageIsAnError(t *testing.T) {
 // An empty log or list is no panic: a folder with no revision in the span,
 // or with no file.
 //
-// @verifies SR_8@1.1.1, SR_20@1.1.1
+// @implements TC_10@1.1.1
+// @verifies SR_8@1.1.1
 func Test_AnEmptyLogOrList(t *testing.T) {
 
 	client := svn(t, map[string]string{
@@ -71,6 +73,9 @@ func Test_AnEmptyLogOrList(t *testing.T) {
 	if log, err := client.GetLogs("/trunk", "1", "2"); err != nil || len(log.Items) != 0 {
 		t.Errorf("GetLogs = %+v, %v", log, err)
 	}
+	if revisions, err := client.GetRevisions("/trunk", "2", "1", 5); err != nil || len(revisions.Items) != 0 {
+		t.Errorf("GetRevisions = %+v, %v", revisions, err)
+	}
 	if list, err := client.GetList("/empty", "2"); err != nil || len(list.Items) != 0 {
 		t.Errorf("GetList = %+v, %v", list, err)
 	}
@@ -79,7 +84,7 @@ func Test_AnEmptyLogOrList(t *testing.T) {
 // An answer that is no XML, and an end revision that is no number, are the
 // error of the call, and not only printed.
 //
-// @verifies SR_20@1.1.1
+// @implements TC_11@1.1.1
 func Test_AnAnswerOrARevisionItCannotRead(t *testing.T) {
 
 	client := svn(t, map[string]string{
@@ -94,6 +99,125 @@ func Test_AnAnswerOrARevisionItCannotRead(t *testing.T) {
 	}
 	if _, err := client.GetLogs("/trunk", "1", "HEADS"); err == nil || !strings.Contains(err.Error(), "HEADS") {
 		t.Errorf("GetLogs to the revision HEADS: %v", err)
+	}
+	if revisions, err := client.GetRevisions("/broken", "2", "1", 5); err == nil || len(revisions.Items) != 0 {
+		t.Errorf("GetRevisions of what is no XML = %+v, %v", revisions, err)
+	}
+	if revisions, err := client.GetRevisions("/trunk", "2", "HEADS", 5); err == nil || !strings.Contains(err.Error(), "HEADS") ||
+		len(revisions.Items) != 0 {
+		t.Errorf("GetRevisions to the revision HEADS = %+v, %v", revisions, err)
+	}
+}
+
+// The revisions of a folder: the report names the path asked and the limit,
+// and runs from the newer revision to the older, also where the span is
+// given oldest first. The log of the repository names neither.
+//
+// @implements TC_1@1.1.1
+func Test_GetRevisions_ThePathAndTheLimit(t *testing.T) {
+
+	var bodies []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(body))
+		_, _ = w.Write([]byte(`<?xml version="1.0" encoding="utf-8"?>
+<S:log-report xmlns:S="svn:" xmlns:D="DAV:">
+<S:log-item><D:version-name>9</D:version-name><D:creator-displayname>ben</D:creator-displayname><S:date>2026-12-12T08:51:54.770528Z</S:date><S:modified-path node-kind="file">/trunk/a.yaml</S:modified-path></S:log-item>
+<S:log-item><D:version-name>4</D:version-name><D:creator-displayname>anna</D:creator-displayname><S:date>2026-12-10T08:51:54.770528Z</S:date><S:added-path node-kind="file">/trunk/b.md</S:added-path></S:log-item>
+</S:log-report>`))
+	}))
+	defer server.Close()
+	client := NewSvnClient(false, server.URL+"/svn/repo", "", "user", "secret", "", false)
+
+	revisions, err := client.GetRevisions("/trunk", "0", "9", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, item := range revisions.Items {
+		got = append(got, fmt.Sprintf("r%d %s %s %d %d", item.Revision, item.CreatedFrom, item.CreatedAt.Format("2006-01-02"),
+			len(item.ActionsMod), len(item.ActionsAdd)))
+	}
+	if strings.Join(got, ", ") != "r9 ben 2026-12-12 1 0, r4 anna 2026-12-10 0 1" {
+		t.Errorf("revisions %v", got)
+	}
+	if _, err := client.GetLogs("/trunk", "9", "0"); err != nil {
+		t.Fatal(err)
+	}
+	asked, logged := bodies[0], bodies[1]
+	for _, part := range []string{"<S:start-revision>9</S:start-revision>", "<S:end-revision>0</S:end-revision>",
+		"<S:limit>5</S:limit>", "<S:path></S:path>"} {
+		if !strings.Contains(asked, part) {
+			t.Errorf("the report of the revisions has no %s:\n%s", part, asked)
+		}
+	}
+	if strings.Contains(logged, "<S:path>") || strings.Contains(logged, "<S:limit>") {
+		t.Errorf("the log of the repository names a path or a limit:\n%s", logged)
+	}
+}
+
+// The status names the path of the url from the root of the repository, as
+// the server answers it: subversion below the root, nothing at the root.
+//
+// @implements TC_8@1.1.1, TC_9@1.1.1
+func Test_GetStatus_ThePathFromTheRoot(t *testing.T) {
+
+	answer := func(relative string) string {
+		return `<?xml version="1.0" encoding="utf-8"?>
+<D:multistatus xmlns:D="DAV:" xmlns:ns1="http://subversion.tigris.org/xmlns/dav/" xmlns:ns0="DAV:">
+<D:response xmlns:lp1="DAV:" xmlns:lp3="http://subversion.tigris.org/xmlns/dav/">
+<D:href>/repos/asf/subversion/</D:href>
+<D:propstat><D:prop>
+<lp1:version-name>1942247</lp1:version-name>
+<lp3:baseline-relative-path>` + relative + `</lp3:baseline-relative-path>
+</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+</D:response></D:multistatus>`
+	}
+	client := svn(t, map[string]string{
+		"PROPFIND /svn/repo/subversion":  answer("subversion"),
+		"PROPFIND /svn/repo/":            strings.Replace(answer(""), "<lp3:baseline-relative-path></lp3:baseline-relative-path>", "<lp3:baseline-relative-path/>", 1),
+	})
+	for path, want := range map[string]string{"/subversion": "subversion", "": ""} {
+		status, err := client.GetStatus(path)
+		if err != nil || status.RelativePath != want || status.Revisions != "1942247" {
+			t.Errorf("GetStatus(%q) = %+v, %v; want the path %q", path, status, err, want)
+		}
+	}
+}
+
+// The newest revision of the repository is the header SVN-Youngest-Rev of
+// the answer to OPTIONS, the same at a tag as at the root.
+//
+// @implements TC_4@1.1.1
+func Test_GetYoungestRevision_TheHeaderOfOptions(t *testing.T) {
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "OPTIONS" {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("SVN-Youngest-Rev", "1942247")
+		w.Header().Set("SVN-Repository-Root", "/svn/repo")
+	}))
+	defer server.Close()
+	client := NewSvnClient(false, server.URL+"/svn/repo", "", "user", "secret", "", false)
+	for _, path := range []string{"", "/subversion/tags/0.18.0/build"} {
+		if youngest, err := client.GetYoungestRevision(path); err != nil || youngest != "1942247" {
+			t.Errorf("GetYoungestRevision(%q) = %q, %v", path, youngest, err)
+		}
+	}
+}
+
+// An answer to OPTIONS without SVN-Youngest-Rev is an error naming the url:
+// no server of SVN, or one in front of it that drops the header.
+func Test_GetYoungestRevision_NoHeader(t *testing.T) {
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
+	defer server.Close()
+	client := NewSvnClient(false, server.URL+"/svn/repo", "", "user", "secret", "", false)
+	if youngest, err := client.GetYoungestRevision("/trunk"); err == nil || !strings.Contains(err.Error(), "/svn/repo/trunk") ||
+		!strings.Contains(err.Error(), "SVN-Youngest-Rev") {
+		t.Errorf("GetYoungestRevision = %q, %v; want an error with the url", youngest, err)
 	}
 }
 

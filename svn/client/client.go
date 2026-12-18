@@ -10,7 +10,7 @@ package client
 import (
 	//"bytes"
 	"encoding/xml"
-	//"io"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -260,8 +260,16 @@ func (svnClient *SvnClient) GetInfo(path string) (SvnInfo, error) {
 	return info, err
 }
 
-// GetStatus returns some information similar to Stat like svn.Info
-// @implements SR_23@1.1.1
+// GetStatus returns some information similar to Stat like svn.Info: of the
+// path its revision, its date and its author, and its path from the root of
+// the repository.
+//
+//	The revision, version-name, is the one that last changed the path, not
+//	the newest of the repository: they are the same at the root only. A copy,
+//	such as a tag, answers the revision of what it was copied from, from
+//	before the copy was made; GetYoungestRevision is the newest.
+//
+// @implements SR_23@1.1.1, SR_29@1.1.1
 func (svnClient *SvnClient) GetStatus(path string) (SvnStatus, error) {
 	if svnClient.verbose {
 		fmt.Println("client.GetStatus")
@@ -308,6 +316,13 @@ func (svnClient *SvnClient) GetStatus(path string) (SvnStatus, error) {
 						status.Revisions = s
 					}				
 				}
+				if startElement == "baseline-relative-path" {
+					s := string(xml.CharData(t))
+					s = strings.TrimSpace(s)
+					if s != "" {
+						status.RelativePath = s
+					}
+				}
 				if startElement == "repository-uuid" {
 					s := string(xml.CharData(t))
 					s = strings.TrimSpace(s)
@@ -353,18 +368,65 @@ func (svnClient *SvnClient) GetStatus(path string) (SvnStatus, error) {
 // using wireshark-capture
 // <S:get-locks-report xmlns:S="svn:" depth="infinity"></S:get-locks-report>
 //
-// @implements SR_20@1.1.1
+//	Every revision of the repository in the span, whatever path is asked:
+//	the report names no path. GetRevisions is the revisions of a path.
 func (svnClient *SvnClient) GetLogs(path string, revisionStart string, revisionEnd string) (*SvnLogReport, error) {
+	return svnClient.logReport(path, revisionStart, revisionEnd, false, 0)
+}
+
+// GetRevisions is the revisions that changed the folder or file at path,
+// from revisionStart down to revisionEnd, the newest first, and at most limit
+// of them; a limit of 0 bounds nothing. Each names its number, its author,
+// its date and the paths it changed.
+//
+//	The report names the path asked, empty: the url it is sent to. Without
+//	it, as GetLogs asks, the server answers every revision of the
+//	repository - 15,686 changed paths for /subversion/branches on
+//	svn.apache.org. A span of numbers does not bound them either: a folder
+//	changes in few revisions, and the newest hundred numbers there held 4
+//	that changed /subversion/branches. The limit does. A span given oldest
+//	first is turned, so that the newest come first and the limit keeps them.
+//
+// @implements SR_20@2.1.1
+func (svnClient *SvnClient) GetRevisions(path string, revisionStart string, revisionEnd string, limit int) (*SvnLogReport, error) {
+
+	start, err := strconv.Atoi(revisionStart)
+	if err != nil {
+		return new(SvnLogReport), newPathErrorErr("REPORT", path, err)
+	}
+	end, err := strconv.Atoi(revisionEnd)
+	if err != nil {
+		return new(SvnLogReport), newPathErrorErr("REPORT", path, err)
+	}
+	if start < end {
+		revisionStart, revisionEnd = revisionEnd, revisionStart
+	}
+	return svnClient.logReport(path, revisionStart, revisionEnd, true, limit)
+}
+
+// logReport asks the log report of the span, of the path asked where
+// itsPath, at most limit revisions where limit is more than 0.
+func (svnClient *SvnClient) logReport(path string, revisionStart string, revisionEnd string, itsPath bool, limit int) (*SvnLogReport, error) {
 		
 	if svnClient.verbose {
 		fmt.Println("client.GetLogs .. revisionStart = " + revisionStart + ", revisionEnd = " + revisionEnd)
 	}
 	
 	var responseString string
+	bounds := ""
+	if limit > 0 {
+		bounds = `
+    <S:limit>` + strconv.Itoa(limit) + `</S:limit>`
+	}
+	paths := ""
+	if itsPath {
+		paths = `
+    <S:path></S:path>`
+	}
 	requestCommand := `<S:log-report xmlns:S="svn:">
     <S:start-revision>` + revisionStart + `</S:start-revision>
-    <S:end-revision>` + revisionEnd + `</S:end-revision>
-    <S:discover-changed-paths/>
+    <S:end-revision>` + revisionEnd + `</S:end-revision>` + bounds + `
+    <S:discover-changed-paths/>` + paths + `
   </S:log-report>`
 		   
 	log := new(SvnLogReport)   
@@ -379,7 +441,7 @@ func (svnClient *SvnClient) GetLogs(path string, revisionStart string, revisionE
 		b := []byte(responseString)
 		//	an error of the answer or of the end revision is the error of
 		//	the call - both were printed and the call went on until
-		//	2026-12-11 (SR_20)
+		//	2026-12-11
 		if err := xml.Unmarshal(b, log); err != nil {
 			return log, newPathErrorErr("REPORT", path, err)
 		}
@@ -542,6 +604,40 @@ func between(value string, a string, b string) string {
         return ""
     }
     return value[posFirstAdjusted:posLast]
+}
+
+// GetYoungestRevision is the newest revision of the repository, as the
+// server names it in the header SVN-Youngest-Rev of its answer to OPTIONS on
+// path; an answer without it is an error naming the url.
+//
+//	A path below the root answers the same as the root. GetStatus is the
+//	revision that last changed a path, which for a tag lies before the tag
+//	was made: asked at it, the tag does not exist yet.
+//
+// @implements SR_23@1.1.1
+func (svnClient *SvnClient) GetYoungestRevision(path string) (string, error) {
+	if svnClient.verbose {
+		fmt.Println("client.GetYoungestRevision() path = " + path)
+	}
+
+	rs, err := svnClient.req("OPTIONS", path,
+		strings.NewReader(`<?xml version="1.0" encoding="utf-8"?><D:options xmlns:D="DAV:"><D:activity-collection-set></D:activity-collection-set></D:options>`),
+		func(rq *http.Request) {
+			rq.Header.Add("Content-Type", "text/xml")
+		})
+	if err != nil {
+		return "", newPathErrorErr("OPTIONS", path, err)
+	}
+	defer func() { _ = rs.Body.Close() }()
+	if err := svnClient.statusError("OPTIONS", path, rs); err != nil {
+		return "", newPathErrorErr("OPTIONS", path, err)
+	}
+	_, _ = io.Copy(io.Discard, rs.Body)
+	youngest := strings.TrimSpace(rs.Header.Get("SVN-Youngest-Rev"))
+	if youngest == "" {
+		return "", fmt.Errorf("OPTIONS %s answered no SVN-Youngest-Rev", svnClient.urlOf(path))
+	}
+	return youngest, nil
 }
 
 func (svnClient *SvnClient) Options(path string) (error) {
