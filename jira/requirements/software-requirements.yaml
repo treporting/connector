@@ -243,3 +243,15 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_21
+  object_version: '1.1.1'
+  component: content
+  object_text: read the pages of a search for issues on a Data Center four at once, once the first
+    has named how many issues there are, and hand the issues in their order
+  source_ids:
+  - ARC_84@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
