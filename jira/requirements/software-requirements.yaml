@@ -51,7 +51,7 @@ requirements:
   - ARC_61@4.1.1
   priority: 'medium'
   safety: ''
-  status: review
+  status: approved
   verification_method:
   - test
 - object_key: SR_5
@@ -228,7 +228,7 @@ requirements:
   - ARC_335@1.1.1
   priority: 'medium'
   safety: ''
-  status: review
+  status: approved
   verification_method:
   - test
 - object_key: SR_20
@@ -240,6 +240,6 @@ requirements:
   - ARC_335@1.1.1
   priority: 'medium'
   safety: ''
-  status: review
+  status: approved
   verification_method:
   - test
