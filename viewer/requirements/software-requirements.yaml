@@ -95,47 +95,47 @@ requirements:
   verification_method:
   - test
 - object_key: SR_9
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: systems
   object_text: add a source system with its kind, its address and its access entered
   source_ids:
-  - ARC_331@1.1.1
+  - ARC_331@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_10
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: systems
   object_text: show the source systems, each with its kind and its address, never with its password
   source_ids:
-  - ARC_331@1.1.1
+  - ARC_331@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_11
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: systems
   object_text: remove a source system chosen
   source_ids:
-  - ARC_331@1.1.1
+  - ARC_331@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_12
-  object_version: '1.1.1'
+  object_version: '1.2.1'
   component: systems
   object_text: show whether a source system can be reached with the address and access entered, before it is added
   source_ids:
-  - ARC_331@1.1.1
+  - ARC_331@2.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_13
@@ -148,5 +148,17 @@ requirements:
   priority: 'medium'
   safety: ''
   status: approved
+  verification_method:
+  - test
+- object_key: SR_14
+  object_version: '1.1.1'
+  component: systems
+  object_text: change a source system chosen, with what was entered when it was added but its kind, the
+    password left empty where it is to stay
+  source_ids:
+  - ARC_331@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
   verification_method:
   - test
