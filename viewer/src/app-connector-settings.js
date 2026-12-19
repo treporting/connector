@@ -49,7 +49,7 @@ function uintToString(uintArray) {
 }
 */
 
-// @implements SR_9@1.1.1, SR_10@1.1.1, SR_11@1.1.1, SR_12@1.1.1
+// @implements SR_9@1.1.1, SR_10@1.1.1, SR_11@1.1.1, SR_12@1.1.1, SR_14@1.1.1
 export default class App extends Component {
 	constructor(props) {
 		super(props);
@@ -59,6 +59,8 @@ export default class App extends Component {
 			msgSystem: { project: "", system: "SVN", name: "", keys: "", urlRoot: "", urlBase: "" },
 			msgCredentials: { email: "", username: "", password: "" },
 			response: { status: "no yet"},
+			//	the number of the system being changed, 0 where one is added
+			changing: 0,
 			selectedNavItem: 0,
 			systems: [],
 			isLoading: false,
@@ -134,22 +136,23 @@ export default class App extends Component {
 		//console.log("App .. componentDidMount");
 		//console.log(this.state.message);
 	}
+	//	the system chosen is changed on the tab that adds one, with what it
+	//	was added with; its password is not there to show (SR_10), so the
+	//	field is empty, and left empty it keeps the one the reporter holds.
+	//	Until 2026-12-19 this only filled in the fields, and the system went
+	//	in as a new one, or not at all where one with its name and urls was.
 	onContextMenuChange(selectedID) {
-		//console.log("App .. onContextMenuChange .. callback");
-		
-		for (var i=0; i < this.state.systems.length;i++) {
-			let system = this.state.systems[i];
-
-			if (system.id === selectedID) {
-
-				var newMsgSystem = { project: system.project || "", system: system.system, name: system.name || "", keys: system.keys || "", urlRoot: system.urlRoot, urlBase: system.urlBase };
-				this.setState({ msgSystem: newMsgSystem });
-				var newMsgCredentials = { email: system.email, username: system.username, password: system.password };
-				this.setState({ msgCredentials: newMsgCredentials });
-			
-				break;
-			}	
+		const system = this.state.systems.find((each) => each.id === selectedID);
+		if (!system) {
+			return;
 		}
+		this.handleSelectNavItem("2");
+		this.setState({
+			changing: system.id,
+			msgSystem: { project: system.project || "", system: system.system, name: system.name || "", keys: system.keys || "", urlRoot: system.urlRoot || "", urlBase: system.urlBase || "" },
+			msgCredentials: { email: system.email || "", username: system.username || "", password: "" },
+			response: { status: "no yet" },
+		});
 	}
 	onContextMenuDelete(selectedID) {
 		//console.log("App .. onContextMenuDelete .. callback");
@@ -164,6 +167,13 @@ export default class App extends Component {
 		if (event == 1) {
 			this.sendGetSystems();
 		} else if (event == 2) {
+			//	the tab itself adds a system; a change comes by the menu of
+			//	the list, which sets what it changes after this
+			this.setState({
+				changing: 0,
+				msgSystem: { project: "", system: "SVN", name: "", keys: "", urlRoot: "", urlBase: "" },
+				msgCredentials: { email: "", username: "", password: "" },
+			});
 			this.setState({ isFlipped: false });
 			this.setState({ isState: "system" });
 			this.setState({ isState: { status: "no yet"} });
@@ -221,6 +231,7 @@ export default class App extends Component {
 			msgSystem: { project: "", system: "SVN", name: "", keys: "", urlRoot: "", urlBase: "" },
 			msgCredentials: { email: "", username: "", password: "" },
 			response: { status: "no yet" },
+			changing: 0,
 		});
 		this.handleSelectNavItem("1");
 	}
@@ -276,11 +287,13 @@ export default class App extends Component {
 
 		var baseUrl = apiBase(window.location) + "/api/v1";
 		
-		var reqUrl = baseUrl + "/systems";
+		//	a system being changed is sent to its number, PATCH; a new one PUT
+		const changing = this.state.changing;
+		var reqUrl = baseUrl + "/systems" + (changing ? "?systemId=" + changing : "");
         //console.log("reqUrl = " + reqUrl);
 		
 		const settings = {
-			method: 'PUT',
+			method: changing ? 'PATCH' : 'PUT',
 			//body: JSON.stringify(requestData),
 			body: encrypted,
 			headers: {
@@ -290,11 +303,9 @@ export default class App extends Component {
 		}
 
 		const response = await fetch(reqUrl, settings);
-		if (!response.ok) throw Error(response.message);
-
 		const responseData = await response.json();
-		// show response
-		this.setState({ response: responseData });
+		//	a change refused - its number gone, another kind - says why
+		this.setState({ response: response.ok ? responseData : { status: "not changed", reason: responseData.error } });
 		this.setState({ isFlipped: true });
     } 
 	async sendConnect(msgSystem, msgCredentials){ 
@@ -339,7 +350,9 @@ export default class App extends Component {
 		
 		var baseUrl = apiBase(window.location) + "/api/v1";
 		
-		var reqUrl = baseUrl + "/connect";
+		//	a system being changed is tested with its password kept where
+		//	none is entered
+		var reqUrl = baseUrl + "/connect" + (this.state.changing ? "?systemId=" + this.state.changing : "");
         //console.log("reqUrl = " + reqUrl);
 		
 		const settings = {
@@ -476,9 +489,9 @@ export default class App extends Component {
 													
 												<ReactCardFlip isFlipped={this.state.isFlipped} flipDirection="horizontal" flipSpeedFrontToBack="0.9">
 													
-														<CardConnectSystem onNextSystem={this.onNextSystem} msgSystem={this.state.msgSystem} /> 
+														<CardConnectSystem onNextSystem={this.onNextSystem} msgSystem={this.state.msgSystem} changing={this.state.changing} /> 
 													
-														<CardConnectCredentials onNextCredentials={this.onNextCredentials} onBackCredentials={this.onBackCredentials} msgCredentials={this.state.msgCredentials} />
+														<CardConnectCredentials onNextCredentials={this.onNextCredentials} onBackCredentials={this.onBackCredentials} msgCredentials={this.state.msgCredentials} changing={this.state.changing} />
 													
 												</ReactCardFlip>	:
 																

@@ -2,8 +2,9 @@ import { Component } from 'react';
 import { Form, Card } from 'react-bootstrap';
 import 'bootstrap/dist/css/bootstrap.css';
 
-//	what the reporter answers when a system was added, or was there already
-const added = ["new system added", "system already exists"];
+//	what the reporter answers when a system was added, or was there already,
+//	or was changed
+const added = ["new system added", "system already exists", "system changed"];
 
 
 //	step 3 of adding a system: what the check of the system answered, and on only where it answered ok

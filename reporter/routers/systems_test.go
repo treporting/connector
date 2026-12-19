@@ -2,6 +2,7 @@ package routers
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -130,5 +131,100 @@ func Test_Systems_AddedAnsweredRemoved(t *testing.T) {
 
 	if status, _ := sendSystem(t, router, http.MethodDelete, "/systems?systemId=1", nil); status != 200 || len(model.Systems.List) != 0 {
 		t.Errorf("DELETE: %d, %d systems left", status, len(model.Systems.List))
+	}
+}
+
+// a system kept is changed by its number: what it was added with, but not
+// its kind; a password left empty keeps the one kept, and a number no
+// system has is said as such
+//
+// @verifies SR_14@1.1.1
+func Test_Systems_Changed(t *testing.T) {
+
+	savedList, savedPass, savedLast := model.Systems.List, model.PgpPassword, model.Systems.LastUsedSystemID
+	t.Cleanup(func() {
+		model.Systems.List, model.PgpPassword, model.Systems.LastUsedSystemID = savedList, savedPass, savedLast
+	})
+	model.Systems.List = []model.System{{ID: 3, System: "GITHUB", Name: "code", UrlBase: "https://github.com",
+		Username: "someone", Password: "word-of-the-test"}}
+	model.PgpPassword = []byte("passphrase of the test")
+	t.Chdir(t.TempDir())
+	config := &packet.Config{DefaultCipher: packet.CipherAES256}
+	router := fiber.New()
+	router.Patch("/systems", ChangeSystem)
+	encrypted := func(system model.System) []byte {
+		//nolint:gosec // G117: the system of the test, encrypted as the viewer sends it
+		plain, _ := json.Marshal(system)
+		body, err := model.Encrypt(plain, model.PgpPassword, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+
+	status, body := sendSystem(t, router, http.MethodPatch, "/systems?systemId=3",
+		encrypted(model.System{System: "GITHUB", Name: "code", UrlBase: "https://api.github.com", Username: "someone"}))
+	if status != 200 || !strings.Contains(string(body), "system changed") {
+		t.Fatalf("PATCH: %d %s", status, body)
+	}
+	got := model.Systems.List[0]
+	if got.ID != 3 || got.UrlBase != "https://api.github.com" || got.Password != "word-of-the-test" {
+		t.Errorf("changed to %+v, want the new address and the password kept", got)
+	}
+
+	status, _ = sendSystem(t, router, http.MethodPatch, "/systems?systemId=3",
+		encrypted(model.System{System: "GITHUB", UrlBase: "https://api.github.com", Password: "a-new-token"}))
+	if status != 200 || model.Systems.List[0].Password != "a-new-token" {
+		t.Errorf("PATCH with a password: %d, %q", status, model.Systems.List[0].Password)
+	}
+
+	for _, c := range []struct {
+		route  string
+		system string
+		want   int
+	}{
+		{"/systems?systemId=3", "SVN", http.StatusBadRequest},
+		{"/systems?systemId=9", "GITHUB", http.StatusNotFound},
+	} {
+		if status, body := sendSystem(t, router, http.MethodPatch, c.route, encrypted(model.System{System: c.system})); status != c.want {
+			t.Errorf("PATCH %s as %s: %d %s, want %d", c.route, c.system, status, body, c.want)
+		}
+	}
+	if model.Systems.List[0].System != "GITHUB" {
+		t.Errorf("the kind became %s", model.Systems.List[0].System)
+	}
+}
+
+// the test of a system being changed takes the password kept where none is
+// entered, and the one entered where there is one
+//
+// @verifies SR_14@1.1.1
+func Test_Connect_ThePasswordKept(t *testing.T) {
+
+	var asked []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Header.Get("Authorization"))
+		_, _ = w.Write([]byte(`{"version": "10.3.0"}`))
+	}))
+	defer server.Close()
+	savedList, savedPass := model.Systems.List, model.PgpPassword
+	t.Cleanup(func() { model.Systems.List, model.PgpPassword = savedList, savedPass })
+	model.Systems.List = []model.System{{ID: 4, System: "JIRA", UrlBase: server.URL, Username: "someone", Password: "kept"}}
+	model.PgpPassword = []byte("passphrase of the test")
+	router := fiber.New()
+	router.Post("/connect", GetStatus)
+
+	for _, password := range []string{"", "entered"} {
+		//nolint:gosec // G117: the system of the test, encrypted as the viewer sends it
+		plain, _ := json.Marshal(model.System{System: "JIRA", UrlBase: server.URL, Username: "someone", Password: password})
+		body, _ := model.Encrypt(plain, model.PgpPassword, &packet.Config{DefaultCipher: packet.CipherAES256})
+		if status, answer := sendSystem(t, router, http.MethodPost, "/connect?systemId=4", body); status != 200 || !strings.Contains(string(answer), `"ok"`) {
+			t.Errorf("connect with %q: %d %s", password, status, answer)
+		}
+	}
+	want := []string{"Basic " + base64.StdEncoding.EncodeToString([]byte("someone:kept")),
+		"Basic " + base64.StdEncoding.EncodeToString([]byte("someone:entered"))}
+	if len(asked) != 2 || asked[0] != want[0] || asked[1] != want[1] {
+		t.Errorf("asked with %v, want %v", asked, want)
 	}
 }

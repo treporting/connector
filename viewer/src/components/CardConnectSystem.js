@@ -24,7 +24,7 @@ const hints = {
 
 //	step 1 of adding a system: its kind and its urls
 //
-// @implements SR_9@1.1.1
+// @implements SR_9@1.1.1, SR_14@1.1.1
 export default class CardConnectSystem extends Component {
 	constructor(props) {
 		super(props);
@@ -75,13 +75,13 @@ export default class CardConnectSystem extends Component {
 		return (
 			
 			<Card style={{ width: '35rem' }}>
-				<Card.Header>step 1 of 4</Card.Header>
+				<Card.Header>{this.props.changing ? "change system " + this.props.changing + ": " : ""}step 1 of 4</Card.Header>
 				<Card.Body>
 					
 						<Form>
 							<Form.Group>
 								<Form.Label>system</Form.Label>
-								<Form.Control as="select" className="my-1 me-sm-2" defaultValue={this.state.msgSystem.system} id="formSystem" onChange={this.onChangeSystem} >
+								<Form.Control as="select" className="my-1 me-sm-2" defaultValue={this.state.msgSystem.system} id="formSystem" onChange={this.onChangeSystem} disabled={!!this.props.changing} >
 									<option value="SVN">SVN</option>
 									<option value="GITHUB">GITHUB</option>
 									<option value="JFROG">JFROG</option>
@@ -89,6 +89,7 @@ export default class CardConnectSystem extends Component {
 									<option value="CONFLUENCE">CONFLUENCE</option>
 									<option value="JIRA">JIRA</option>
 								</Form.Control>
+								{this.props.changing ? <Form.Text className="text-muted">the kind of a system stays as it was added</Form.Text> : null}
 							</Form.Group>
 							
 							<Form.Group>
