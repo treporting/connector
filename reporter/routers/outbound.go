@@ -55,6 +55,10 @@ type deadlineTransport struct {
 	deadline time.Time
 }
 
+// Deadline is when the budget is spent; a client that waits for the rate
+// limit of its system waits no longer than this.
+func (t *deadlineTransport) Deadline() time.Time { return t.deadline }
+
 func (t *deadlineTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if !time.Now().Before(t.deadline) {
 		return nil, fmt.Errorf("outbound budget of %s spent, not starting %s", outboundBudget, req.URL)

@@ -3,6 +3,7 @@ package client
 import (
 	"bytes"
 	"encoding/base64"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -315,22 +316,150 @@ func Test_TheVersionsOfAPage(t *testing.T) {
 	}
 }
 
-// Where the system allows one request more in its rate limit, the client
-// waits before the next.
-func Test_ThePauseAtTheRateLimit(t *testing.T) {
+// keepWaits makes the client keep its waits instead of waiting, with no
+// share at random, and answers them.
+func keepWaits(t *testing.T) *[]time.Duration {
+	t.Helper()
 
-	rateLimitPause = 200 * time.Millisecond
-	t.Cleanup(func() { rateLimitPause = 5 * time.Second })
-	for remaining, wait := range map[string]bool{"1": true, "2": false} {
+	waits := &[]time.Duration{}
+	kept, share := sleep, jitter
+	sleep = func(wait time.Duration) { *waits = append(*waits, wait) }
+	jitter = func(time.Duration) time.Duration { return 0 }
+	t.Cleanup(func() { sleep, jitter = kept, share })
+	return waits
+}
+
+// limited is a system that answers 429, with the headers of each answer in
+// turn, until they run out, and then the spaces.
+func limited(t *testing.T, headers ...map[string]string) (*Confluence, *int) {
+	t.Helper()
+
+	asked := new(int)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		*asked++
+		if *asked > len(headers) {
+			_, _ = w.Write([]byte(`{"results": []}`))
+			return
+		}
+		for name, value := range headers[*asked-1] {
+			w.Header().Set(name, value)
+		}
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	t.Cleanup(server.Close)
+	return NewConfluenceClient(server.URL, "user", "token", false, false), asked
+}
+
+// A request the system answers with 429 is asked again, four times at most:
+// after as long as the answer asks, or else twice as long as the time before,
+// from one second on.
+//
+// @verifies SR_22@1.1.1
+func Test_A429IsAskedAgain(t *testing.T) {
+
+	waits := keepWaits(t)
+	none := map[string]string{}
+	retryAfter := func(seconds string) map[string]string { return map[string]string{"Retry-After": seconds} }
+	for _, test := range []struct {
+		name    string
+		headers []map[string]string
+		asked   int
+		waits   string
+		refused bool
+	}{
+		{"as long as asked", []map[string]string{retryAfter("3"), retryAfter("3")}, 3, "[3s 3s]", false},
+		{"from one second on, twice as long", []map[string]string{none, none, none}, 4, "[1s 2s 4s]", false},
+		{"twice the time asked before", []map[string]string{retryAfter("3"), none}, 3, "[3s 6s]", false},
+		{"four times at most", []map[string]string{none, none, none, none, none}, 5, "[1s 2s 4s 8s]", true},
+	} {
+		*waits = nil
+		client, asked := limited(t, test.headers...)
+		_, err := client.GetSpaces()
+		if (err != nil) != test.refused || *asked != test.asked || fmt.Sprint(*waits) != test.waits {
+			t.Errorf("%s: asked %d times, waited %v, error %v; want %d, %s, an error %v", test.name, *asked, *waits, err,
+				test.asked, test.waits, test.refused)
+		}
+	}
+}
+
+// bounded is a transport with a deadline, as reporter-connector keeps one per
+// handler.
+type bounded struct{ deadline time.Time }
+
+func (b bounded) RoundTrip(req *http.Request) (*http.Response, error) {
+	return http.DefaultTransport.RoundTrip(req)
+}
+func (b bounded) Deadline() time.Time { return b.deadline }
+
+// A wait that would end after the deadline of the transport is not waited:
+// the 429 is said at once.
+//
+// @verifies SR_22@1.1.1
+func Test_NoWaitPastTheDeadline(t *testing.T) {
+
+	waits := keepWaits(t)
+	client, asked := limited(t, map[string]string{"Retry-After": "60"})
+	client.Client.Transport = bounded{deadline: time.Now().Add(10 * time.Second)}
+	_, err := client.GetSpaces()
+	if err == nil || !strings.Contains(err.Error(), "429") || *asked != 1 || len(*waits) != 0 {
+		t.Errorf("asked %d times, waited %v, error %v; want once, no wait, the 429", *asked, *waits, err)
+	}
+}
+
+// Each wait after a 429 is up to a fifth longer at random.
+//
+// @verifies SR_22@1.1.1
+func Test_AWaitUpToAFifthLonger(t *testing.T) {
+
+	longer := map[bool]bool{}
+	for range 1000 {
+		share := jitter(10 * time.Second)
+		if share < 0 || share > 2*time.Second {
+			t.Fatalf("a share of %v of 10s, want up to 2s", share)
+		}
+		longer[share > 0] = true
+	}
+	if !longer[true] {
+		t.Errorf("no share at random in 1000 waits")
+	}
+}
+
+// Where an answer says no request is left, the next request waits as long as
+// it asks; where one is left, or it asks for no time, it does not.
+//
+// @verifies SR_23@1.1.1
+func Test_NoRequestLeft(t *testing.T) {
+
+	waits := keepWaits(t)
+	for _, test := range []struct {
+		remaining, retryAfter, reset string
+		wait                         bool
+	}{
+		{"0", "7", "", true},
+		{"0", "", time.Now().Add(time.Hour).UTC().Format(time.RFC3339), true},
+		{"0", "0", "", false},
+		{"1", "7", "", false},
+	} {
+		*waits = nil
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("X-Ratelimit-Remaining", remaining)
+			w.Header().Set("X-RateLimit-Remaining", test.remaining)
+			if test.retryAfter != "" {
+				w.Header().Set("Retry-After", test.retryAfter)
+			}
+			if test.reset != "" {
+				w.Header().Set("X-RateLimit-Reset", test.reset)
+			}
 			_, _ = w.Write([]byte(`{"results": []}`))
 		}))
-		start := time.Now()
 		must(NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces())
 		server.Close()
-		if waited := time.Since(start) >= rateLimitPause; waited != wait {
-			t.Errorf("%s remaining: waited %v, want %v", remaining, waited, wait)
+		switch {
+		case !test.wait && len(*waits) != 0:
+			t.Errorf("%+v: waited %v, want no wait", test, *waits)
+		case test.wait && test.retryAfter == "7" && fmt.Sprint(*waits) != "[7s]":
+			t.Errorf("%+v: waited %v, want [7s]", test, *waits)
+		case test.wait && test.reset != "" && (len(*waits) != 1 || (*waits)[0] < 59*time.Minute || (*waits)[0] > time.Hour):
+			t.Errorf("%+v: waited %v, want an hour, until the reset", test, *waits)
 		}
 	}
 }
