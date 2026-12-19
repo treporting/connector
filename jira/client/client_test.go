@@ -2,12 +2,14 @@ package client
 
 import (
 	"encoding/base64"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // system is a server that answers as Jira Cloud or a Jira Data Center does,
@@ -328,6 +330,192 @@ func Test_AnErrorIsSaid(t *testing.T) {
 	client = NewJiraClient(server.URL, "user", "token", false, false)
 	if _, err := client.GetProjects(); err == nil || !strings.Contains(err.Error(), strings.TrimPrefix(server.URL, "http://")) {
 		t.Errorf("a system gone: %v, want the url and what the network said", err)
+	}
+}
+
+// keepWaits makes the client keep its waits instead of waiting, with no
+// share at random, and answers them.
+func keepWaits(t *testing.T) *[]time.Duration {
+	t.Helper()
+
+	waits := &[]time.Duration{}
+	kept, share := sleep, jitter
+	sleep = func(wait time.Duration) { *waits = append(*waits, wait) }
+	jitter = func(time.Duration) time.Duration { return 0 }
+	t.Cleanup(func() { sleep, jitter = kept, share })
+	return waits
+}
+
+// answer is one answer of a system: its status and its headers.
+type answer struct {
+	status  int
+	headers map[string]string
+}
+
+// answering is a Data Center that gives the answers in turn, until they run
+// out, and then the projects; and how often it was asked.
+func answering(t *testing.T, answers ...answer) (*Jira, *int) {
+	t.Helper()
+
+	asked := new(int)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		*asked++
+		if *asked > len(answers) {
+			_, _ = w.Write([]byte(`[]`))
+			return
+		}
+		for name, value := range answers[*asked-1].headers {
+			w.Header().Set(name, value)
+		}
+		w.WriteHeader(answers[*asked-1].status)
+	}))
+	t.Cleanup(server.Close)
+	return NewJiraClient(server.URL, "user", "token", false, false), asked
+}
+
+// A request the system answers with 401 or 5xx is made three times in all,
+// one second longer apart each time; another error is said at once.
+//
+// @verifies SR_4@2.1.1
+func Test_A401Or5xxIsAskedAgain(t *testing.T) {
+
+	waits := keepWaits(t)
+	for _, test := range []struct {
+		name    string
+		answers []answer
+		asked   int
+		waits   string
+		refused bool
+	}{
+		{"401, then the answer", []answer{{status: 401}}, 2, "[1s]", false},
+		{"503 and 500, then the answer", []answer{{status: 503}, {status: 500}}, 3, "[1s 2s]", false},
+		{"three times in all", []answer{{status: 502}, {status: 502}, {status: 502}}, 3, "[1s 2s]", true},
+		{"403 at once", []answer{{status: 403}}, 1, "[]", true},
+	} {
+		*waits = nil
+		client, asked := answering(t, test.answers...)
+		_, err := client.GetProjects()
+		if (err != nil) != test.refused || *asked != test.asked || fmt.Sprint(*waits) != test.waits {
+			t.Errorf("%s: asked %d times, waited %v, error %v; want %d, %s, an error %v", test.name, *asked, *waits, err,
+				test.asked, test.waits, test.refused)
+		}
+	}
+}
+
+// A request the system answers with 429 is asked again, four times at most:
+// after as long as the answer asks, or else twice as long as the time before,
+// from one second on.
+//
+// @verifies SR_19@1.1.1
+func Test_A429IsAskedAgain(t *testing.T) {
+
+	waits := keepWaits(t)
+	none := answer{status: 429}
+	retryAfter := func(seconds string) answer { return answer{429, map[string]string{"Retry-After": seconds}} }
+	for _, test := range []struct {
+		name    string
+		answers []answer
+		asked   int
+		waits   string
+		refused bool
+	}{
+		{"as long as asked", []answer{retryAfter("3"), retryAfter("3")}, 3, "[3s 3s]", false},
+		{"from one second on, twice as long", []answer{none, none, none}, 4, "[1s 2s 4s]", false},
+		{"twice the time asked before", []answer{retryAfter("3"), none}, 3, "[3s 6s]", false},
+		{"four times at most", []answer{none, none, none, none, none}, 5, "[1s 2s 4s 8s]", true},
+	} {
+		*waits = nil
+		client, asked := answering(t, test.answers...)
+		_, err := client.GetProjects()
+		if (err != nil) != test.refused || *asked != test.asked || fmt.Sprint(*waits) != test.waits {
+			t.Errorf("%s: asked %d times, waited %v, error %v; want %d, %s, an error %v", test.name, *asked, *waits, err,
+				test.asked, test.waits, test.refused)
+		}
+	}
+}
+
+// Each wait after a 429 is up to a fifth longer at random.
+//
+// @verifies SR_19@1.1.1
+func Test_AWaitUpToAFifthLonger(t *testing.T) {
+
+	longer := false
+	for range 1000 {
+		share := jitter(10 * time.Second)
+		if share < 0 || share > 2*time.Second {
+			t.Fatalf("a share of %v of 10s, want up to 2s", share)
+		}
+		longer = longer || share > 0
+	}
+	if !longer {
+		t.Errorf("no share at random in 1000 waits")
+	}
+}
+
+// bounded is a transport with a deadline, as reporter-connector keeps one per
+// handler.
+type bounded struct{ deadline time.Time }
+
+func (b bounded) RoundTrip(req *http.Request) (*http.Response, error) {
+	return http.DefaultTransport.RoundTrip(req)
+}
+func (b bounded) Deadline() time.Time { return b.deadline }
+
+// A wait that would end after the deadline of the transport is not waited:
+// the 429 is said at once.
+//
+// @verifies SR_19@1.1.1
+func Test_NoWaitPastTheDeadline(t *testing.T) {
+
+	waits := keepWaits(t)
+	client, asked := answering(t, answer{429, map[string]string{"Retry-After": "60"}})
+	client.Client.Transport = bounded{deadline: time.Now().Add(10 * time.Second)}
+	_, err := client.GetProjects()
+	if err == nil || !strings.Contains(err.Error(), "429") || *asked != 1 || len(*waits) != 0 {
+		t.Errorf("asked %d times, waited %v, error %v; want once, no wait, the 429", *asked, *waits, err)
+	}
+}
+
+// Where an answer says no request is left, the next request waits as long as
+// it asks; where one is left, or it asks for no time, it does not.
+//
+// @verifies SR_20@1.1.1
+func Test_NoRequestLeft(t *testing.T) {
+
+	waits := keepWaits(t)
+	for _, test := range []struct {
+		remaining, retryAfter, reset string
+		wait                         bool
+	}{
+		{"0", "7", "", true},
+		{"0", "", time.Now().Add(time.Hour).UTC().Format(time.RFC3339), true},
+		{"0", "0", "", false},
+		{"1", "7", "", false},
+	} {
+		*waits = nil
+		headers := map[string]string{"X-RateLimit-Remaining": test.remaining}
+		if test.retryAfter != "" {
+			headers["Retry-After"] = test.retryAfter
+		}
+		if test.reset != "" {
+			headers["X-RateLimit-Reset"] = test.reset
+		}
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			for name, value := range headers {
+				w.Header().Set(name, value)
+			}
+			_, _ = w.Write([]byte(`[]`))
+		}))
+		must(NewJiraClient(server.URL, "user", "token", false, false).GetProjects())
+		server.Close()
+		switch {
+		case !test.wait && len(*waits) != 0:
+			t.Errorf("%+v: waited %v, want no wait", test, *waits)
+		case test.wait && test.retryAfter == "7" && fmt.Sprint(*waits) != "[7s]":
+			t.Errorf("%+v: waited %v, want [7s]", test, *waits)
+		case test.wait && test.reset != "" && (len(*waits) != 1 || (*waits)[0] < 59*time.Minute || (*waits)[0] > time.Hour):
+			t.Errorf("%+v: waited %v, want an hour, until the reset", test, *waits)
+		}
 	}
 }
 
