@@ -1,0 +1,2 @@
+# the passphrase of docker-compose.yml, PGP_PASSPHRASE=...: never tracked
+.env
