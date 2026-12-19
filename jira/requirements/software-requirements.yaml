@@ -43,15 +43,15 @@ requirements:
   verification_method:
   - test
 - object_key: SR_4
-  object_version: '1.1.1'
+  object_version: '2.1.1'
   component: access
-  object_text: ask a request the system answers with 401, 429 or 5xx again, three times in all,
-    waiting one second longer each time, or as long as the answer asks
+  object_text: ask a request the system answers with 401 or 5xx again, three times in all, waiting
+    one second longer each time
   source_ids:
   - ARC_61@4.1.1
   priority: 'medium'
   safety: ''
-  status: approved
+  status: draft
   verification_method:
   - test
 - object_key: SR_5
@@ -216,5 +216,30 @@ requirements:
   priority: 'medium'
   safety: ''
   status: approved
+  verification_method:
+  - test
+- object_key: SR_19
+  object_version: '1.1.1'
+  component: access
+  object_text: ask a request the system answers with 429 again, four times at most, waiting as long
+    as the answer asks, or else twice as long as the time before, starting with one second, each wait
+    up to a fifth longer at random
+  source_ids:
+  - ARC_335@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_20
+  object_version: '1.1.1'
+  component: access
+  object_text: where an answer says no request is left, wait as long as it asks before the next
+    request
+  source_ids:
+  - ARC_335@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
   verification_method:
   - test
