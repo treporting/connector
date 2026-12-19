@@ -71,6 +71,7 @@ func main() {
 	// systems
 	router.Post("/api/v1/connect", routers.GetStatus)
 	router.Put("/api/v1/systems", routers.AddSystem)
+	router.Patch("/api/v1/systems", routers.ChangeSystem)
 	router.Get("/api/v1/systems", routers.GetSystems)
 	router.Get("/api/v1/system", routers.GetSystem)
 	router.Delete("/api/v1/systems", routers.DeleteSystem)

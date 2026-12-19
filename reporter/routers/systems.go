@@ -28,13 +28,17 @@ import (
 //     description: the system, as json encrypted with pgp: name, system (GITHUB, SVN, JFROG, BITBUCKET, CONFLUENCE or JIRA), urls, user and password
 //     schema:
 //     type: string
+//   - name: systemId
+//     in: query
+//     description: the system being changed, whose password is taken where the body names none
+//     type: integer
 //
 // responses:
 //
 //	'200':
 //	  description: success - the server info of the system; where it cannot be reached, the status "connection error" and in reason why not, as the system or the network said it
 //
-// @implements SR_12@1.1.1
+// @implements SR_12@1.1.1, SR_14@1.1.1
 func GetStatus(c *fiber.Ctx) error {
 
 	packetConfig := &packet.Config{
@@ -54,6 +58,14 @@ func GetStatus(c *fiber.Ctx) error {
 	}
 	if err != nil {
 		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on decoding request", "reason": err.Error()})
+	}
+	//	a system being changed is tested with the password kept, where none
+	//	is entered: the viewer never gets it back to send it (SR_10)
+	if msg.Password == "" && c.Query("systemId") != "" {
+		systemId, _ := strconv.Atoi(c.Query("systemId"))
+		if kept, found := model.GetSystem(systemId); found && kept.System == msg.System {
+			msg.Password = kept.Password
+		}
 	}
 
 	switch msg.System {
@@ -183,8 +195,6 @@ func DeleteSystem(c *fiber.Ctx) error {
 	return c.Status(http.StatusOK).JSON(fiber.Map{"status": "system deleted"})
 }
 
-// @todo: change system
-//
 // swagger:operation Put /systems systems addSystem
 // Add a system to the systems known, unless one with the same name and urls is there.
 // ---
@@ -246,6 +256,71 @@ func AddSystem(c *fiber.Ctx) error {
 
 		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "system already exists"})
 	}
+}
+
+// swagger:operation Patch /systems systems changeSystem
+// Change a system known: what it was added with, but its kind; a password left empty keeps the one kept.
+// ---
+// parameters:
+//   - name: systemId
+//     in: query
+//     description: the system to change, as GET /systems lists it
+//     type: integer
+//   - name: body
+//     in: body
+//     description: the system, as json encrypted with pgp
+//     schema:
+//     type: string
+//
+// responses:
+//
+//	'200':
+//	  description: {"status": "system changed"}
+//	'400':
+//	  description: the body cannot be decrypted, or names another kind than the system has
+//	'404':
+//	  description: no system has this id
+//
+// @implements SR_14@1.1.1, SR_13@1.1.1
+func ChangeSystem(c *fiber.Ctx) error {
+
+	systemId, _ := strconv.Atoi(c.Query("systemId"))
+	var msg model.System
+	decrypted, err := model.Decrypt(c.Body(), model.PgpPassword, &packet.Config{DefaultCipher: packet.CipherAES256})
+	if err == nil {
+		err = json.Unmarshal(decrypted, &msg)
+	}
+	if err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "error on decoding request: " + err.Error()})
+	}
+
+	model.Systems.Mu.Lock()
+	index := -1
+	for i := range model.Systems.List {
+		if model.Systems.List[i].ID == systemId {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		model.Systems.Mu.Unlock()
+		return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": fmt.Sprintf("no system %d", systemId)})
+	}
+	kept := model.Systems.List[index]
+	if msg.System != "" && msg.System != kept.System {
+		model.Systems.Mu.Unlock()
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": fmt.Sprintf("system %d is of kind %s and stays so, not %s", systemId, kept.System, msg.System)})
+	}
+	msg.ID, msg.System = kept.ID, kept.System
+	if msg.Password == "" {
+		msg.Password = kept.Password
+	}
+	model.Systems.List[index] = msg
+	model.Systems.Mu.Unlock()
+	//	it locks the list itself
+	model.SystemsWriteToFileEncrypted(model.FileForSystems + ".pgp")
+
+	return c.Status(http.StatusOK).JSON(fiber.Map{"status": "system changed"})
 }
 
 // swagger:operation Get /system systems getSystem

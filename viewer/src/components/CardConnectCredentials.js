@@ -5,7 +5,7 @@ import 'bootstrap/dist/css/bootstrap.css';
 
 //	step 2 of adding a system: its access
 //
-// @implements SR_9@1.1.1
+// @implements SR_9@1.1.1, SR_14@1.1.1
 export default class CardConnectCredentials extends Component {
 	constructor(props) {
 		super(props);
@@ -77,7 +77,7 @@ export default class CardConnectCredentials extends Component {
 								<Form.Label>password</Form.Label>
 								<Form.Control type="password" value={this.state.msgCredentials.password} id="formPassword" onChange={this.onChangePassword} autoComplete="current-password" />
 								<Form.Text className="text-muted">
-									We'll never share your credentials with anyone else.
+									{this.props.changing ? "Leave it empty to keep the password the system has. " : ""}We'll never share your credentials with anyone else.
 								</Form.Text>
 								
 							</Form.Group>	
