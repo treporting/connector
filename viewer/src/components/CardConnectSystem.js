@@ -6,18 +6,19 @@ import 'bootstrap/dist/css/bootstrap.css';
 // https://github.com/react-bootstrap/react-bootstrap/issues/2091
 //
 
-//	the hints under the two urls, for the system chosen
+//	the hints under the two urls, for the system chosen: where there is one,
+//	a public system that answers without a user or a password
 //
 //	Read off the system in render, not kept in the state: the state was set
 //	only when the select changed, so a card built anew - after "back" from
 //	the status - showed the hints of SVN beside a GITHUB still chosen.
 const hints = {
-	SVN: { urlBase: "e.g. https://svn.example.com/repos/motor", urlRoot: "e.g. /trunk" },
+	SVN: { urlBase: "e.g. https://svn.apache.org/repos/asf/", urlRoot: "e.g. subversion/trunk" },
 	GITHUB: { urlBase: "e.g. https://github.example.com", urlRoot: "e.g. /api/v3 for GitHub Enterprise" },
-	JFROG: { urlBase: "e.g. https://jfrog.example.com", urlRoot: "e.g. /artifactory" },
-	BITBUCKET: { urlBase: "e.g. https://bitbucket.example.com, or https://api.bitbucket.org for Bitbucket Cloud", urlRoot: "/rest/api/1.0 for a Data Center, /2.0 for Bitbucket Cloud" },
-	CONFLUENCE: { urlBase: "e.g. https://confluence.example.com, or https://<site>.atlassian.net/wiki for Confluence Cloud", urlRoot: "none" },
-	JIRA: { urlBase: "e.g. https://jira.example.com, or https://<site>.atlassian.net for Jira Cloud", urlRoot: "none" },
+	JFROG: { urlBase: "e.g. https://releases.jfrog.io", urlRoot: "e.g. /artifactory" },
+	BITBUCKET: { urlBase: "e.g. https://bitbucket.software.geant.org, or https://api.bitbucket.org for Bitbucket Cloud", urlRoot: "/rest/api/1.0 for a Data Center, /2.0 for Bitbucket Cloud" },
+	CONFLUENCE: { urlBase: "e.g. https://cwiki.apache.org/confluence, or https://<site>.atlassian.net/wiki for Confluence Cloud", urlRoot: "none" },
+	JIRA: { urlBase: "e.g. https://issues.apache.org/jira, or https://<site>.atlassian.net for Jira Cloud", urlRoot: "none" },
 };
 
 
