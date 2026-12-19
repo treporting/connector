@@ -49,6 +49,7 @@ export default class App extends Component {
 			commitFromBranch: [],	
 			commitFromTag: [],
 			files: [],
+			errors: {},
 		};
 		
 		this.handleSelectNavItem = this.handleSelectNavItem.bind(this);
@@ -161,6 +162,28 @@ export default class App extends Component {
 		//console.log("select on nav.item = " + event);
 		this.setState({selectedNavItem: event});
 	}
+	//	the answer of the reporter for a list, or null where it refused the
+	//	request: the reason is then kept under the list and shown above the
+	//	tables. Until 2026-12-19 a refused list was read as an empty one, and a
+	//	system the reporter could not read showed no organization and no word.
+	async answer(list, reqUrl) {
+		const response = await fetch(reqUrl);
+		const text = await response.text();
+		let json = null;
+		let parsed = true;
+		try {
+			json = JSON.parse(text);
+		} catch {
+			parsed = false;
+		}
+		if (!response.ok || !parsed) {
+			const why = (parsed && json && json.error) || text || (response.status + " " + response.statusText);
+			this.setState((state) => ({ errors: { ...state.errors, [list]: list + ": " + why } }));
+			return null;
+		}
+		this.setState((state) => ({ errors: { ...state.errors, [list]: "" } }));
+		return json;
+	}
 	async loadListOfOrganizations(systemId) {
 		//console.log("App .. loadListOfOrganizations .. systemId = " + systemId);
 		this.setState({ isLoading: true });
@@ -170,8 +193,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/organizations?systemId=" + systemId;
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("organizations", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -184,7 +206,7 @@ export default class App extends Component {
 		
 		// loading the repositories for first item in organization
 		if (this.state.repositories.length === 0) {
-			if (json.length !== 0) {
+			if (Array.isArray(json) && json.length !== 0) {
 				this.setState({selectedOrganization: json[0].login});
 				this.loadListOfRepositories(systemId, json[0].login);
 			}
@@ -199,8 +221,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/repositories?systemId=" + systemId + "&organization=" + organization;
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("repositories", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -213,7 +234,7 @@ export default class App extends Component {
 		
 		// loading the branches for first item in repositories
 		if (this.state.branches.length === 0) {
-			if (json.length !== 0) {
+			if (Array.isArray(json) && json.length !== 0) {
 				this.setState({selectedRepository: json[0].name});
 				this.loadListOfBranches(systemId, organization, json[0].name);
 				this.loadListOfTags(systemId, organization, json[0].name);
@@ -229,8 +250,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/branches?systemId=" + systemId + "&organization=" + organization + "&repository=" + encodeURIComponent(repository);
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("branches", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -243,7 +263,7 @@ export default class App extends Component {
 		
 		// loading the commits for first item in branches
 		if (this.state.commits.length === 0) {
-			if (json.length !== 0) {
+			if (Array.isArray(json) && json.length !== 0) {
 				this.setState({selectedBranch: json[0].name});
 				this.loadListOfCommits(systemId, organization, repository, json[0].name);
 			}
@@ -258,8 +278,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/tags?systemId=" + systemId + "&organization=" + organization + "&repository=" + encodeURIComponent(repository);
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("tags", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -285,8 +304,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/commits?systemId=" + systemId + "&organization=" + organization + "&repository=" + encodeURIComponent(repository) + "&branch=" + encodeURIComponent(branch);
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("commits", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -314,8 +332,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/commit?systemId=" + systemId + "&organization=" + organization + "&repository=" + encodeURIComponent(repository) + "&commitID=" + encodeURIComponent(commitID);
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("commit of the branch", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -335,8 +352,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/commit?systemId=" + systemId + "&organization=" + organization + "&repository=" + encodeURIComponent(repository) + "&commitID=" + encodeURIComponent(commitID);
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("commit of the tag", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -363,8 +379,7 @@ export default class App extends Component {
 		var reqUrl = baseUrl + "/github/files?systemId=" + systemId + "&organization=" + organization + "&repository=" + encodeURIComponent(repository) + "&treeID=" + encodeURIComponent(treeID);
 		//console.log("reqUrl = " + reqUrl);
 		
-		const response = await fetch(reqUrl);
-		const json = await response.json();
+		const json = await this.answer("files", reqUrl);
 		//console.log(json);
 		
 		if (json != null) {
@@ -486,6 +501,9 @@ export default class App extends Component {
 		return (
 		
 			<Frame tabs={tabs} chosen={this.state.selectedNavItem} onPick={this.handleSelectNavItem} filters={filters} items={items} tools={tools}>
+			{Object.values(this.state.errors).filter((why) => why).map((why) => (
+				<div key={why} style={{ color: '#dc3545', padding: '0.5rem 1rem' }}>{why}</div>
+			))}
 					
 			
 			{ 

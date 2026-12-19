@@ -278,6 +278,17 @@ func (c *Client) GetServerInfo() (GithubServerInfo, error) {
 		serverInfo.Status = "connection error"
 		return serverInfo, fmt.Errorf("github.GetServerInfo: %w", err)
 	}
+	//	only a user of the API is an answer of the API: github.com itself
+	//	answers /user with 200 and a page of HTML, and was taken as reached
+	//	until 2026-12-19, its organizations then refused with 404
+	var user struct {
+		Login string `json:"login"`
+	}
+	if json.Unmarshal(contents, &user) != nil || user.Login == "" {
+		serverInfo.Status = "connection error"
+		return serverInfo, fmt.Errorf("github.GetServerInfo: %s answered no user of the API but %s; the API of github.com is https://api.github.com",
+			url, header.Get("Content-Type"))
+	}
 	serverInfo.Status = "ok"
 	serverInfo.ID = "generated"
 	serverInfo.Name = header.Get("server")

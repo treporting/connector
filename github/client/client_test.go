@@ -230,6 +230,24 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 	}
 }
 
+// A server that answers /user with something else than a user of the API -
+// github.com itself, a page of HTML - is not reached, and says the address
+// of the API of github.com.
+//
+// @verifies SR_19@1.1.1
+func Test_GetServerInfo_OnlyAnAnswerOfTheAPI(t *testing.T) {
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<!DOCTYPE html><html><body>Sign in to GitHub</body></html>`))
+	}))
+	defer server.Close()
+	info, err := NewGithubClient(server.URL, "", "user", "token", false, false).GetServerInfo()
+	if err == nil || info.Status == "ok" || !strings.Contains(err.Error(), "text/html") || !strings.Contains(err.Error(), "https://api.github.com") {
+		t.Errorf("GetServerInfo of a page of HTML = %+v, %v", info, err)
+	}
+}
+
 // The organizations are those the access sees - GET /user/orgs - and not
 // every one of the server.
 //
