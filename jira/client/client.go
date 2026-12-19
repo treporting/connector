@@ -377,16 +377,11 @@ func (c *Jira) GetComponents(projectKey string) ([]IssueComponent, error) {
 }
 
 // GetIssues lists the issues of a project, every page, each with its key, its
-// type, its summary and the date of its last change; in parallel, the pages
-// of a Data Center are asked by several requests at once.
+// type, its summary and the date of its last change.
 //
 // @implements SR_13@1.1.1
-func (c *Jira) GetIssues(projectKey string, parallel bool) ([]Issue, error) {
-	jql := "project = " + quote(projectKey)
-	if parallel && !c.Cloud {
-		return c.searchParallel(jql)
-	}
-	return c.search(jql)
+func (c *Jira) GetIssues(projectKey string) ([]Issue, error) {
+	return c.search("project = " + quote(projectKey))
 }
 
 // GetIssuesByVersion lists the issues fixed in a version of a project, every
@@ -404,51 +399,43 @@ func quote(value string) string {
 }
 
 // search lists the issues a JQL finds, every page: a Data Center pages by
-// start, Jira Cloud by the token of the next page.
+// start, several pages at once, Jira Cloud by the token of the next page.
 func (c *Jira) search(jql string) ([]Issue, error) {
 
-	var issues []Issue
-	if c.Cloud {
-		next := c.api("/search/jql?jql=" + url.QueryEscape(jql) + "&fields=" + issueFields + "&maxResults=" + strconv.Itoa(pageSize))
-		token := ""
-		for {
-			var page searchCloud
-			at := next
-			if token != "" {
-				at += "&nextPageToken=" + url.QueryEscape(token)
-			}
-			if err := c.get(at, &page); err != nil {
-				return nil, err
-			}
-			issues = append(issues, page.Issues...)
-			if page.IsLast || page.NextPageToken == "" || len(page.Issues) == 0 {
-				return issues, nil
-			}
-			token = page.NextPageToken
-		}
+	if !c.Cloud {
+		return c.searchParallel(jql)
 	}
-	for start := 0; ; {
-		var page searchDataCenter
-		if err := c.get(c.api("/search?jql="+url.QueryEscape(jql)+"&fields="+issueFields+
-			"&startAt="+strconv.Itoa(start)+"&maxResults="+strconv.Itoa(pageSize)), &page); err != nil {
+
+	var issues []Issue
+	next := c.api("/search/jql?jql=" + url.QueryEscape(jql) + "&fields=" + issueFields + "&maxResults=" + strconv.Itoa(pageSize))
+	token := ""
+	for {
+		var page searchCloud
+		at := next
+		if token != "" {
+			at += "&nextPageToken=" + url.QueryEscape(token)
+		}
+		if err := c.get(at, &page); err != nil {
 			return nil, err
 		}
 		issues = append(issues, page.Issues...)
-		start += len(page.Issues)
-		if len(page.Issues) == 0 || start >= page.Total {
+		if page.IsLast || page.NextPageToken == "" || len(page.Issues) == 0 {
 			return issues, nil
 		}
+		token = page.NextPageToken
 	}
 }
 
 // workers is how many requests the parallel reading of issues asks at once.
 const workers = 4
 
-// searchParallel lists the issues a JQL finds on a Data Center, every page,
-// the pages after the first asked by several requests at once and put in
-// their order; the error of the first page that failed. Jira Cloud names the
-// next page only with the one before, so its pages are read one after the
-// other.
+// searchParallel lists the issues a JQL finds on a Data Center, every page:
+// the first alone, as it names how many issues there are, the others by four
+// requests at once, and all put in their order; the error of the first page
+// that failed. Jira Cloud names the next page only with the one before, so
+// its pages are read one after the other.
+//
+// @implements SR_21@1.1.1
 func (c *Jira) searchParallel(jql string) ([]Issue, error) {
 
 	at := func(start int) string {
