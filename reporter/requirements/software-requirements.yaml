@@ -158,6 +158,6 @@ requirements:
   - ARC_330@1.1.1
   priority: 'medium'
   safety: ''
-  status: review
+  status: approved
   verification_method:
   - test
