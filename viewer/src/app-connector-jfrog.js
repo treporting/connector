@@ -119,8 +119,11 @@ export default class App extends Component {
 				</div>
 			</Form>
 		);
+		//	type and url filled in by the frame: placing type here alone left
+		//	the url out of the band until 2026-12-19
 		const items = [
 			{ name: "type" },
+			{ name: "url" },
 			{ name: "repository", value: this.state.selectedRepository },
 			{ name: "path", value: this.state.selectedPath },
 		];
