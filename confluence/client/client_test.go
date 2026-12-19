@@ -350,6 +350,77 @@ func limited(t *testing.T, headers ...map[string]string) (*Confluence, *int) {
 	return NewConfluenceClient(server.URL, "user", "token", false, false), asked
 }
 
+// A request the system answers with 401 or 5xx is made three times in all,
+// one second longer apart each time; another error is said at once.
+//
+// @verifies SR_4@1.1.1
+func Test_A401Or5xxIsAskedAgain(t *testing.T) {
+
+	waits := keepWaits(t)
+	for _, test := range []struct {
+		name     string
+		statuses []int
+		asked    int
+		waits    string
+		refused  bool
+	}{
+		{"401, then the answer", []int{401}, 2, "[1s]", false},
+		{"503 and 500, then the answer", []int{503, 500}, 3, "[1s 2s]", false},
+		{"three times in all", []int{502, 502, 502}, 3, "[1s 2s]", true},
+		{"403 at once", []int{403}, 1, "[]", true},
+	} {
+		*waits = nil
+		asked := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			asked++
+			if asked > len(test.statuses) {
+				_, _ = w.Write([]byte(`{"results": []}`))
+				return
+			}
+			w.WriteHeader(test.statuses[asked-1])
+		}))
+		_, err := NewConfluenceClient(server.URL, "user", "token", false, false).GetSpaces()
+		server.Close()
+		if (err != nil) != test.refused || asked != test.asked || fmt.Sprint(*waits) != test.waits {
+			t.Errorf("%s: asked %d times, waited %v, error %v; want %d, %s, an error %v", test.name, asked, *waits, err,
+				test.asked, test.waits, test.refused)
+		}
+	}
+}
+
+// A request asked again goes without the cookies the system set; the request
+// after it carries them again.
+//
+// @verifies SR_5@1.1.1
+func Test_AskedAgainWithoutTheCookies(t *testing.T) {
+
+	keepWaits(t)
+	for _, status := range []int{http.StatusServiceUnavailable, http.StatusTooManyRequests} {
+		var cookies []string
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			cookies = append(cookies, r.Header.Get("Cookie"))
+			switch len(cookies) {
+			case 1:
+				http.SetCookie(w, &http.Cookie{Name: "session", Value: "s1", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+			case 2:
+				w.WriteHeader(status)
+				return
+			}
+			_, _ = w.Write([]byte(`{"results": []}`))
+		}))
+		client := NewConfluenceClient(server.URL, "user", "token", false, false)
+		must(client.GetSpaces())
+		must(client.GetSpaces())
+		must(client.GetSpaces())
+		server.Close()
+		//	the first sets the cookie, the second is answered with the
+		//	status and asked again, the third carries the cookie again
+		if want := "[ session=s1  session=s1]"; fmt.Sprint(cookies) != want {
+			t.Errorf("%d: the requests carried %q, want %s", status, cookies, want)
+		}
+	}
+}
+
 // A request the system answers with 429 is asked again, four times at most:
 // after as long as the answer asks, or else twice as long as the time before,
 // from one second on.

@@ -39,6 +39,10 @@ const cloudHost = ".atlassian.net"
 // pageSize is how many values one page of a list asks for.
 const pageSize = 100
 
+// retries is how often a request the system answers 401 or 5xx is made in
+// all.
+const retries = 3
+
 // rateLimitRetries is how often a request the system answers 429 is asked
 // again at most.
 const rateLimitRetries = 4
@@ -161,25 +165,30 @@ func failed(err error) error {
 // buildAndExecRequest sends a request with the login and the cookies the
 // system set, and answers its body as it came; the error where it failed: the
 // url, and the status and the first 200 characters of an answer with an
-// error, or what the network said. It keeps to the rate limit of the system:
+// error, or what the network said. A request answered 401 or 5xx is made
+// three times in all, one second longer apart each time, and a request asked
+// again goes without the cookies. It keeps to the rate limit of the system:
 // a request answered 429 is asked again, four times at most, after as long as
 // the answer asks, or else twice as long as the time before, from one second
 // on, each wait up to a fifth longer at random; where an answer says no
 // request is left, the next waits as long as it asks.
 //
-// @implements SR_2@1.1.1, SR_3@1.1.1, SR_5@1.1.1, SR_22@1.1.1, SR_23@1.1.1
+// @implements SR_2@1.1.1, SR_3@1.1.1, SR_4@1.1.1, SR_5@1.1.1, SR_22@1.1.1, SR_23@1.1.1
 func (c *Confluence) buildAndExecRequest(method string, url string, accept string) ([]byte, error) {
 	if c.Verbose {
 		fmt.Println(". confluence.buildAndExecRequest .. url = " + url)
 	}
 
+	attempt, limited := 1, 0
 	var previous time.Duration
-	for retry := 0; ; retry++ {
-		resp, contents, err := c.send(method, url, accept)
+	for again := false; ; again = true {
+		resp, contents, err := c.send(method, url, accept, !again)
 		if err != nil {
 			return nil, err
 		}
-		if resp.StatusCode == http.StatusTooManyRequests && retry < rateLimitRetries {
+		status := resp.StatusCode
+		switch {
+		case status == http.StatusTooManyRequests && limited < rateLimitRetries:
 			wait := askedWait(resp.Header)
 			if wait <= 0 {
 				wait = firstRateLimitWait
@@ -192,9 +201,18 @@ func (c *Confluence) buildAndExecRequest(method string, url string, accept strin
 			if !c.mayWait(wait) {
 				return nil, failed(answerError(method, url, resp, contents))
 			}
-			fmt.Printf(".. asked again after %v, attempt %d of %d: %s\n", wait, retry+1, rateLimitRetries, url)
+			limited++
+			fmt.Printf(".. asked again after %v, attempt %d of %d: %s\n", wait, limited, rateLimitRetries, url)
 			sleep(wait)
 			continue
+		case (status == http.StatusUnauthorized || status >= 500) && attempt < retries:
+			wait := time.Duration(attempt) * time.Second
+			if c.mayWait(wait) {
+				attempt++
+				fmt.Printf(".. asked again, attempt %d of %d: %s\n", attempt, retries, url)
+				sleep(wait)
+				continue
+			}
 		}
 		if resp.StatusCode != http.StatusTooManyRequests && resp.Header.Get("X-RateLimit-Remaining") == "0" {
 			if wait := askedWait(resp.Header); wait > 0 && c.mayWait(wait) {
@@ -248,15 +266,18 @@ func askedWait(header http.Header) time.Duration {
 	return 0
 }
 
-// send makes one request with the login and the cookies the system set, and
-// answers the answer and its body; the error where the network failed.
-func (c *Confluence) send(method string, url string, accept string) (*http.Response, []byte, error) {
+// send makes one request with the login, and the cookies the system set where
+// withCookies, and answers the answer and its body; the error where the
+// network failed.
+func (c *Confluence) send(method string, url string, accept string, withCookies bool) (*http.Response, []byte, error) {
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
 		return nil, nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	for i := range c.Auth.SessionCookies {
-		req.AddCookie(c.Auth.SessionCookies[i])
+		if withCookies {
+			req.AddCookie(c.Auth.SessionCookies[i])
+		}
 	}
 	//	no access, no login: an empty one is refused where reading is open
 	switch {
