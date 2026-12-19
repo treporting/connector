@@ -15,6 +15,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"sort"
@@ -35,6 +36,26 @@ const cloudHost = ".atlassian.net"
 
 // pageSize is how many values one page of a list asks for.
 const pageSize = 100
+
+// retries is how often a request the system answers 401 or 5xx is made in
+// all.
+const retries = 3
+
+// rateLimitRetries is how often a request the system answers 429 is asked
+// again at most.
+const rateLimitRetries = 4
+
+// firstRateLimitWait is the wait after the first 429 where the answer asks
+// for none.
+const firstRateLimitWait = time.Second
+
+// sleep waits; a test sets it to keep the waits instead.
+var sleep = time.Sleep
+
+// jitter is a random share of a wait, up to a fifth of it; a test sets it.
+var jitter = func(wait time.Duration) time.Duration {
+	return rand.N(wait/5 + 1) //nolint:gosec // G404: spreads the waits of clients apart, no secret
+}
 
 // the fields of an issue the client asks for: its type, its summary, the date
 // of its last change
@@ -110,17 +131,112 @@ func failed(err error) error {
 
 // buildAndExecRequest sends a request with the login, and answers its body;
 // the error where it failed: the url, and the status and the first 200
-// characters of an answer with an error, or what the network said.
+// characters of an answer with an error, or what the network said. A request
+// answered 401 or 5xx is made three times in all, one second longer apart
+// each time. It keeps to the rate limit of the system: a request answered 429
+// is asked again, four times at most, after as long as the answer asks, or
+// else twice as long as the time before, from one second on, each wait up to
+// a fifth longer at random; where an answer says no request is left, the next
+// waits as long as it asks. No wait goes past the deadline of the transport.
 //
-// @implements SR_1@1.1.1, SR_2@1.1.1, SR_3@1.1.1
+// @implements SR_1@1.1.1, SR_2@1.1.1, SR_3@1.1.1, SR_4@2.1.1, SR_19@1.1.1, SR_20@1.1.1
 func (c *Jira) buildAndExecRequest(method string, url string, accept string) ([]byte, error) {
 	if c.Verbose {
 		fmt.Println(". jira.buildAndExecRequest .. url = " + url)
 	}
 
+	attempt, limited := 1, 0
+	var previous time.Duration
+	for {
+		resp, contents, err := c.send(method, url, accept)
+		if err != nil {
+			return nil, err
+		}
+		status := resp.StatusCode
+		switch {
+		case status == http.StatusTooManyRequests && limited < rateLimitRetries:
+			wait := askedWait(resp.Header)
+			if wait <= 0 {
+				wait = firstRateLimitWait
+				if previous > 0 {
+					wait = 2 * previous
+				}
+			}
+			previous = wait
+			wait += jitter(wait)
+			if !c.mayWait(wait) {
+				return nil, failed(answerError(method, url, resp, contents))
+			}
+			limited++
+			fmt.Printf(".. asked again after %v, attempt %d of %d: %s\n", wait, limited, rateLimitRetries, url)
+			sleep(wait)
+			continue
+		case (status == http.StatusUnauthorized || status >= 500) && attempt < retries:
+			wait := time.Duration(attempt) * time.Second
+			if c.mayWait(wait) {
+				attempt++
+				fmt.Printf(".. asked again, attempt %d of %d: %s\n", attempt, retries, url)
+				sleep(wait)
+				continue
+			}
+		}
+		if status != http.StatusTooManyRequests && resp.Header.Get("X-RateLimit-Remaining") == "0" {
+			if wait := askedWait(resp.Header); wait > 0 && c.mayWait(wait) {
+				fmt.Printf(".. no request left, waiting %v: %s\n", wait, url)
+				sleep(wait)
+			}
+		}
+		if status < 200 || status > 299 {
+			return nil, failed(answerError(method, url, resp, contents))
+		}
+		return contents, nil
+	}
+}
+
+// answerError is an answer with an error, with the first 200 characters of
+// its body.
+func answerError(method string, url string, resp *http.Response, contents []byte) error {
+	//	the first 200 characters, not bytes: a cut in a character would leave
+	//	half of it
+	detail := string(contents)
+	if runes := []rune(detail); len(runes) > 200 {
+		detail = string(runes[:200]) + " .."
+	}
+	return fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail))
+}
+
+// askedWait is how long an answer asks to wait before the next request: the
+// seconds or the date of Retry-After, or else the date of X-RateLimit-Reset;
+// none where it names neither, or a time gone.
+func askedWait(header http.Header) time.Duration {
+	if after := header.Get("Retry-After"); after != "" {
+		if seconds, err := strconv.Atoi(after); err == nil {
+			return time.Duration(seconds) * time.Second
+		}
+		if date, err := http.ParseTime(after); err == nil {
+			return time.Until(date)
+		}
+	}
+	if reset, err := time.Parse(time.RFC3339, header.Get("X-RateLimit-Reset")); err == nil {
+		return time.Until(reset)
+	}
+	return 0
+}
+
+// mayWait is whether a wait ends before the deadline the transport of the
+// client keeps, where it keeps one, e.g. the budget of a handler of
+// reporter-connector: a wait past it would only end in a request refused.
+func (c *Jira) mayWait(wait time.Duration) bool {
+	bounded, keeps := c.Client.Transport.(interface{ Deadline() time.Time })
+	return !keeps || time.Now().Add(wait).Before(bounded.Deadline())
+}
+
+// send makes one request with the login, and answers the answer and its body;
+// the error where the network failed.
+func (c *Jira) send(method string, url string, accept string) (*http.Response, []byte, error) {
 	req, err := http.NewRequest(method, url, nil)
 	if err != nil {
-		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
+		return nil, nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	//	no access, no login: an empty one is refused where reading is open
 	switch {
@@ -134,23 +250,14 @@ func (c *Jira) buildAndExecRequest(method string, url string, accept string) ([]
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
-		return nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
+		return nil, nil, failed(fmt.Errorf("%s %s: %w", method, url, err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	contents, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, failed(fmt.Errorf("reading the answer of %s %s: %w", method, url, err))
+		return nil, nil, failed(fmt.Errorf("reading the answer of %s %s: %w", method, url, err))
 	}
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		//	the first 200 characters, not bytes: a cut in a character would
-		//	leave half of it
-		detail := string(contents)
-		if runes := []rune(detail); len(runes) > 200 {
-			detail = string(runes[:200]) + " .."
-		}
-		return nil, failed(fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail)))
-	}
-	return contents, nil
+	return resp, contents, nil
 }
 
 // get decodes the answer of a GET into answer.
