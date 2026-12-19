@@ -22,9 +22,10 @@ holds what explains them.
 JIRA comes in two forms: Jira Cloud, at `<site>.atlassian.net`, with the REST API 3, and a Jira
 Data Center run by the customer, at a host of its own, with the REST API 2. They are one system,
 projects of issues, so there is one connector with one client, and it speaks both APIs; which one,
-it takes from the url (SR_1), as connector-bitbucket and connector-confluence do. Jira Cloud limits
-how often it may be asked and says how long to wait; connector-jira waits that long before it asks
-again (SR_4). Both forms name their version, and connector-jira gives it for a log (SR_7).
+it takes from the url (SR_1), as connector-bitbucket and connector-confluence do. Both forms limit
+how often they may be asked and say how long to wait; connector-jira waits that long before it asks
+a refused request again (SR_19), and before the next request where no request is left (SR_20).
+Both forms name their version, and connector-jira gives it for a log (SR_7).
 
 ## Versions
 
@@ -51,3 +52,4 @@ side, the users with a role in a project (SR_16), and the authors of the changes
 | Version | Date | Change | Reason | By |
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-18 | - | #66 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 2.1.1 | 2026-12-19 | The rate limit of both forms: SR_19 and SR_20, no longer SR_4 | #98 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
