@@ -30,6 +30,10 @@ Both forms name their version, and connector-jira gives it for a log (SR_7).
 
 ## Libraries
 
+A repository of JIRA is a project. The configuration names it by the url a browser shows for it,
+so that it is copied from there (SR_24); the url of Jira alone stays what the client connects to
+(SR_1).
+
 Jira keeps no state of a project as it was at a time: an issue is only as it is now, with its
 changes. So a library of Jira is a project as it is read at the time of the import. Where a release
 is to hold less, it is a version of the project instead, the issues fixed in it: a project of Jira
@@ -62,3 +66,4 @@ side, the users with a role in a project (SR_16), and the authors of the changes
 | 1.1.1 | 2026-12-18 | - | #66 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
 | 2.1.1 | 2026-12-19 | The rate limit of both forms: SR_19 and SR_20, no longer SR_4 | #98 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
 | 3.1.1 | 2026-12-20 | A library is a project at the time of the import, or a version of it; an issue is a file, handed with its fields unmapped and its links: SR_22 and SR_23 | #90 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
+| 4.1.1 | 2026-12-20 | A repository is a project, named by its url: SR_24 | #90 | Claude Opus 5.5, author; Mathias Fischer, reviewer |
