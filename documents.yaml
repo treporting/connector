@@ -50,7 +50,7 @@ documents:
   level: r5
   object_version: '3.1.1'
   object_hash: '0b1ed77'
-  status: review
+  status: approved
   verification_method: [review]
 - name: reporter/requirements/software-requirements.md
   type: explanation
