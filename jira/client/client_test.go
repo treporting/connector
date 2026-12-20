@@ -596,3 +596,96 @@ func Test_TheComponentsOfAProject(t *testing.T) {
 		}
 	}
 }
+
+// The project of a repository from its url, as a browser shows it, on a site
+// of Jira Cloud and on a Data Center below a path of its own; what follows
+// the key is the browser's. A url that names no project is an error.
+//
+// @verifies SR_24@1.1.1
+func Test_TheProjectFromTheUrl(t *testing.T) {
+
+	for address, want := range map[string]string{
+		"https://example.atlassian.net/projects/MOT":          "https://example.atlassian.net MOT cloud",
+		"https://issues.example.com/jira/projects/MOT/issues": "https://issues.example.com/jira MOT dc",
+	} {
+		c, key, err := Open(address, "user", "token", false)
+		if err != nil {
+			t.Errorf("%s: %v", address, err)
+			continue
+		}
+		got := c.BaseUrl + " " + key + " " + map[bool]string{true: "cloud", false: "dc"}[c.Cloud]
+		if got != want {
+			t.Errorf("%s: %s, want %s", address, got, want)
+		}
+	}
+	for _, address := range []string{"https://issues.example.com/jira", "https://issues.example.com/jira/projects/", "issues.example.com/projects/MOT"} {
+		if _, _, err := Open(address, "user", "token", false); err == nil || !strings.Contains(err.Error(), "names no project") {
+			t.Errorf("%s: %v", address, err)
+		}
+	}
+}
+
+// A version a run names, by its id or by its name, with its release date.
+//
+// @verifies SR_9@1.1.1
+func Test_TheVersionNamed(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/project/MOT/version?maxResults=100": `{"values": [
+			{"id": "11", "name": "1.0", "releaseDate": "2026-10-01"},
+			{"id": "12", "name": "11", "releaseDate": "2026-11-02"}], "isLast": true}`,
+	})
+	for named, want := range map[string]string{"1.0": "11 1.0 2026-10-01", "12": "12 11 2026-11-02", "11": "11 1.0 2026-10-01"} {
+		version := must(s.dataCenter().GetVersion("MOT", named))
+		if got := version.ID + " " + version.Name + " " + version.ReleaseDate; got != want {
+			t.Errorf("%s: %s, want %s", named, got, want)
+		}
+	}
+}
+
+// A version or a project Jira does not hold is an error with the project and
+// the name or the id it was named by.
+//
+// @verifies SR_10@1.1.1
+func Test_AVersionOrAProjectNotHeld(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/project/MOT/version?maxResults=100": `{"values": [{"id": "11", "name": "1.0"}], "isLast": true}`,
+		"/rest/api/2/project/MOT":                        `{"id": "1", "key": "MOT", "name": "motor"}`,
+	})
+	client := s.dataCenter()
+	if _, err := client.GetVersion("MOT", "2.0"); err == nil || !strings.Contains(err.Error(), "project MOT") || !strings.Contains(err.Error(), "no version 2.0") {
+		t.Errorf("version: %v", err)
+	}
+	if _, err := client.GetVersion("GONE", "1.0"); err == nil || !strings.Contains(err.Error(), "no project GONE") || !NotHeld(err) {
+		t.Errorf("project of a version: %v", err)
+	}
+	if _, err := client.GetProject("GONE"); err == nil || !strings.Contains(err.Error(), "no project GONE") {
+		t.Errorf("project: %v", err)
+	}
+	if project := must(client.GetProject("MOT")); project.Name != "motor" {
+		t.Errorf("project %+v", project)
+	}
+}
+
+// An issue as Jira answers it, byte for byte: every field, those the customer
+// made among them, unmapped, and its links - each issue link with its type,
+// its direction and the key it points to, and the parent of a subtask.
+//
+// @verifies SR_22@1.1.1, SR_23@1.1.1
+func Test_AnIssueWithEveryField(t *testing.T) {
+
+	issue := `{"key": "MOT-2", "fields": {"summary": "new pads", "customfield_10009": "REQ-7",
+		"issuelinks": [{"type": {"name": "Blocks", "inward": "is blocked by", "outward": "blocks"}, "outwardIssue": {"key": "MOT-3"}},
+			{"type": {"name": "Relates", "inward": "relates to", "outward": "relates to"}, "inwardIssue": {"key": "MOT-1"}}],
+		"parent": {"key": "MOT-1"}}}`
+	s := newSystem(t, map[string]string{
+		"/rest/api/2/issue/MOT-2?fields=*all": issue,
+		"/rest/api/3/issue/MOT-2?fields=*all": issue,
+	})
+	for kind, client := range map[string]*Jira{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		if got := string(must(client.GetIssue("MOT-2"))); got != issue {
+			t.Errorf("%s: %s", kind, got)
+		}
+	}
+}

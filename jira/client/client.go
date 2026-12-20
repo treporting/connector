@@ -1,7 +1,8 @@
 // Package client does the single requests of connector-jira to JIRA, Jira
 // Cloud over its REST API 3 or a Jira Data Center over its REST API 2: the
 // projects, the versions of a project, the issues of a project or of a
-// version, the changes of an issue, and the versions the system answers with.
+// version, an issue with every field, the changes of an issue, and the
+// versions the system answers with.
 //
 // Which of the two it is the client takes from the url: <site>.atlassian.net
 // is Jira Cloud, any other host a Data Center. Every answer comes in one shape
@@ -13,6 +14,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -117,6 +119,32 @@ func isCloud(baseUrl string) bool {
 	return err == nil && strings.HasSuffix(strings.ToLower(parsed.Hostname()), cloudHost)
 }
 
+// Open is the client of the Jira a repository url names, and the key of its
+// project: <site>/projects/<key> of Jira Cloud, <host>/projects/<key> of a
+// Data Center, as a browser shows a project, e.g.
+// https://issues.apache.org/jira/projects/SVN; what follows the key, e.g.
+// /issues, is the browser's own. A url that names no project is an error.
+//
+// @implements SR_24@1.1.1
+func Open(repositoryURL string, login string, token string, insecureSkipVerify bool) (*Jira, string, error) {
+
+	parsed, err := url.Parse(repositoryURL)
+	if err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != "" {
+		if at := strings.Index(parsed.Path, projectsPath); at >= 0 {
+			key := strings.Split(parsed.Path[at+len(projectsPath):], "/")[0]
+			if key != "" {
+				base := parsed.Scheme + "://" + parsed.Host + parsed.Path[:at]
+				return NewJiraClient(base, login, token, false, insecureSkipVerify), key, nil
+			}
+		}
+	}
+	return nil, "", fmt.Errorf("JIRA url %q names no project: <site>%s<key> on Jira Cloud, <host>%s<key> of a Data Center",
+		repositoryURL, projectsPath, projectsPath)
+}
+
+// projectsPath is where the url of a project names its key.
+const projectsPath = "/projects/"
+
 // api is the url of a path of the REST API.
 func (c *Jira) api(path string) string {
 	return c.BaseUrl + c.ApiPath + path
@@ -193,6 +221,25 @@ func (c *Jira) buildAndExecRequest(method string, url string, accept string) ([]
 	}
 }
 
+// AnswerError is a request the system answered with an error: its method, its
+// url, its status and the first 200 characters of the answer.
+type AnswerError struct {
+	Method, URL, Status string
+	StatusCode          int
+	Detail              string
+}
+
+func (e *AnswerError) Error() string {
+	return e.Method + " " + e.URL + " answered " + e.Status + ": " + e.Detail
+}
+
+// NotHeld is whether an error is the answer that the system holds nothing
+// at the url asked, 404.
+func NotHeld(err error) bool {
+	var answer *AnswerError
+	return errors.As(err, &answer) && answer.StatusCode == http.StatusNotFound
+}
+
 // answerError is an answer with an error, with the first 200 characters of
 // its body.
 func answerError(method string, url string, resp *http.Response, contents []byte) error {
@@ -202,7 +249,8 @@ func answerError(method string, url string, resp *http.Response, contents []byte
 	if runes := []rune(detail); len(runes) > 200 {
 		detail = string(runes[:200]) + " .."
 	}
-	return fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail))
+	return &AnswerError{Method: method, URL: url, Status: resp.Status, StatusCode: resp.StatusCode,
+		Detail: strings.TrimSpace(detail)}
 }
 
 // askedWait is how long an answer asks to wait before the next request: the
@@ -504,4 +552,56 @@ func (c *Jira) GetChanges(issueKey string) ([]IssueChange, error) {
 			" of its " + strconv.Itoa(issue.Changelog.Total) + " changes")
 	}
 	return issue.Changelog.Histories, nil
+}
+
+// GetProject is the project of a key; a project Jira does not hold is an
+// error with its key.
+//
+// @implements SR_10@1.1.1
+func (c *Jira) GetProject(projectKey string) (JiraProject, error) {
+	var project JiraProject
+	if err := c.get(c.api("/project/"+url.PathEscape(projectKey)), &project); err != nil {
+		if NotHeld(err) {
+			return JiraProject{}, fmt.Errorf("%s holds no project %s: %w", c.BaseUrl, projectKey, err)
+		}
+		return JiraProject{}, err
+	}
+	return project, nil
+}
+
+// GetVersion is the version of a project a run names, by its id or else by
+// its name, with its release date; a project or a version Jira does not hold
+// is an error with the project and the name or the id.
+//
+// @implements SR_9@1.1.1, SR_10@1.1.1
+func (c *Jira) GetVersion(projectKey string, version string) (IssueVersion, error) {
+
+	versions, err := c.GetVersions(projectKey)
+	if err != nil {
+		if NotHeld(err) {
+			return IssueVersion{}, fmt.Errorf("%s holds no project %s: %w", c.BaseUrl, projectKey, err)
+		}
+		return IssueVersion{}, err
+	}
+	for _, v := range versions {
+		if v.ID == version {
+			return v, nil
+		}
+	}
+	for _, v := range versions {
+		if v.Name == version {
+			return v, nil
+		}
+	}
+	return IssueVersion{}, fmt.Errorf("the project %s of %s holds no version %s", projectKey, c.BaseUrl, version)
+}
+
+// GetIssue is an issue as Jira answers it, byte for byte: its key and every
+// field it has, those the customer made among them, unmapped; its links to
+// other issues among them, each with its type, its direction and the key of
+// the issue it points to, and the parent of a subtask.
+//
+// @implements SR_22@1.1.1, SR_23@1.1.1
+func (c *Jira) GetIssue(issueKey string) ([]byte, error) {
+	return c.buildAndExecRequest("GET", c.api("/issue/"+url.PathEscape(issueKey)+"?fields=*all"), "application/json")
 }
