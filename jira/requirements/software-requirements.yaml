@@ -280,3 +280,16 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_24
+  object_version: '1.1.1'
+  component: access
+  object_text: 'take the project of a repository from its url, <site>/projects/<key> on Jira Cloud or
+    <host>/projects/<key> of a Jira Data Center, e.g. https://issues.apache.org/jira/projects/SVN, and
+    say a url that names no project as an error'
+  source_ids:
+  - ARC_310@2.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test

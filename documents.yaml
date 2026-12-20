@@ -48,9 +48,9 @@ documents:
 - name: jira/requirements/software-requirements.md
   type: explanation
   level: r5
-  object_version: '3.1.1'
-  object_hash: '0b1ed77'
-  status: approved
+  object_version: '4.1.1'
+  object_hash: '4c92639'
+  status: draft
   verification_method: [review]
 - name: reporter/requirements/software-requirements.md
   type: explanation
