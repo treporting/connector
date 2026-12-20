@@ -255,3 +255,28 @@ requirements:
   status: approved
   verification_method:
   - test
+- object_key: SR_22
+  object_version: '1.1.1'
+  component: items
+  object_text: hand each issue of a project, or of a version of it where the run names one, with its
+    key, the date of its last change as its revision, and every field Jira returns for it, those the
+    customer made among them, unmapped
+  source_ids:
+  - ARC_336@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
+- object_key: SR_23
+  object_version: '1.1.1'
+  component: items
+  object_text: hand each issue with its links, each issue link with its type, its direction and the
+    key of the issue it points to, and a subtask with the key of its parent
+  source_ids:
+  - ARC_337@1.1.1
+  priority: 'medium'
+  safety: ''
+  status: draft
+  verification_method:
+  - test
