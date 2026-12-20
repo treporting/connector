@@ -1,5 +1,5 @@
 // Package connector is what extractor-trace asks of the system that holds a
-// repository - GITHUB, SVN, JFROG, FILE, BITBUCKET or CONFLUENCE: its
+// repository - GITHUB, SVN, JFROG, FILE, BITBUCKET, CONFLUENCE or JIRA: its
 // libraries, their files and the content of a file (ARC_15, ARC_297). The
 // connector gives access only; the run of an extraction is extractor-trace's,
 // and so is the choice of the connector by the system the configuration names
@@ -19,7 +19,8 @@ import (
 )
 
 // Label is a library of a repository: a tag in GITHUB, a folder at a
-// revision in SVN, a folder in JFROG.
+// revision in SVN, a folder in JFROG, a version or the project as it is now
+// in JIRA.
 type Label struct {
 	// the name, e.g. T046.0
 	Name string
