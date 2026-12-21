@@ -35,14 +35,12 @@
     "bootstrap": "^5.3.1",
     "bootstrap-switch-button-react": "^1.2.0",
     "multiselect-react-dropdown": "^2.0.25",
-    "openpgp": "^5.0.0-1",
     "react-bootstrap": "^2.8.0",
     "react-card-flip": "^1.2.0",
     "react-contexify": "^6.0.0",
     "react-data-grid": "7.0.0-beta.47",
     "react-icons": "^4.10.1",
     "react-query": "^3.39.3",
-    "react-sidebar": "^3.0.2",
-    "styled-components": "^6.0.7"
+    "react-sidebar": "^3.0.2"
   }
 }
