@@ -5,8 +5,7 @@ import { Container, Row, Col } from 'react-bootstrap';
 import 'bootstrap/dist/css/bootstrap.css';
 import Frame from './components/Frame';
 import { BsListUl, BsPlusSquare } from 'react-icons/bs';
-//import * as openpgp from 'openpgp/dist/openpgp.min.js';
-import * as openpgp from 'openpgp'
+import { seal, open } from './sealed';
 import ReactCardFlip from 'react-card-flip';
 
 //import './TableSystemsContextMenu.css';	// for context-menu
@@ -25,11 +24,7 @@ import { apiBase } from './urls';
 // passing data from child -to-> parent
 // https://www.pluralsight.com/guides/how-to-pass-json-object-from-child-component-to-parent-component
 //
-// encryption using PGP
-// api = https://openpgpjs.org/
-// example = https://stackoverflow.com/questions/59903742/golang-decrypt-pgp-from-openpgp-js
-//
-// the example is using binary data as input, here we are using plain text with armor=true
+// encryption with the Web Crypto API of the browser - see sealed.js
 //
 
 /*	
@@ -99,7 +94,7 @@ export default class App extends Component {
 	//
 	//	There is nothing here to compare an entry against, and that is the
 	//	point: a stored hash or a known value would be back in the bundle. So
-	//	the page fetches the system list and tries to decrypt it. If openpgp
+	//	the page fetches the system list and tries to decrypt it. If open
 	//	returns, the key was right and the list is already in hand; if it
 	//	throws, it was not.
 	//
@@ -274,13 +269,7 @@ export default class App extends Component {
 				//
 		// encrypt
 		//
-		const message = openpgp.Message.fromText(JSON.stringify(requestData));
-		var options = {
-			message,
-			passwords: [this.state.passphrase],
-			armor: true
-		}
-		const encrypted = await openpgp.encrypt(options)
+		const encrypted = await seal(JSON.stringify(requestData), this.state.passphrase);
 		//console.log("send encrypted ..")
 		//console.log(encrypted)
 
@@ -317,36 +306,10 @@ export default class App extends Component {
 		//
 		// encrypt
 		//
-		const message = openpgp.Message.fromText(JSON.stringify(requestData));
-		var options = {
-			message,
-			passwords: [this.state.passphrase],
-			armor: true
-		}
-		const encrypted = await openpgp.encrypt(options)
+		const encrypted = await seal(JSON.stringify(requestData), this.state.passphrase);
 		//console.log("send encrypted ..")
 		//console.log(encrypted)
 
-		/*
-		//
-		// decrypt
-		//
-		
-		const encryptedMessage = await openpgp.readMessage({
-			//binaryMessage: encrypted	// if armor: false
-			armoredMessage: encrypted
-		});
-	
-		options = {
-			message: encryptedMessage,
-			passwords: [this.state.passphrase],
-			//format: 'binary'
-		}
-
-		const decrypted = await openpgp.decrypt(options)
-		//console.log(decrypted.data)
-		//console.log(JSON.parse(decrypted.data))
-		*/
 		
 		var baseUrl = apiBase(window.location) + "/api/v1";
 		
@@ -361,7 +324,7 @@ export default class App extends Component {
 			body: encrypted,
 			headers: {
 			  'Accept': 'application/json',
-			  'Content-Type': 'application/text',
+			  'Content-Type': 'application/json',
 			}
 		}
 
@@ -379,7 +342,7 @@ export default class App extends Component {
 	//
 	// Fetch the system list and decrypt it with the given passphrase.
 	//
-	//	Throws when the key is wrong - openpgp raises on a failed session key -
+	//	Throws when the key is wrong - GCM fails on another key -
 	//	which is what onUnlock uses as its check. Kept apart from sendGetSystems
 	//	so there is exactly one place in this file that decrypts.
 	//
@@ -390,16 +353,7 @@ export default class App extends Component {
 		const response = await fetch(baseUrl + "/systems");
 		const encrypted = await response.text();
 
-		const encryptedMessage = await openpgp.readMessage({
-			armoredMessage: encrypted
-		});
-
-		const decrypted = await openpgp.decrypt({
-			message: encryptedMessage,
-			passwords: [passphrase],
-		});
-
-		return JSON.parse(decrypted.data);
+		return JSON.parse(await open(encrypted, passphrase));
 	}
 	async sendGetSystems(){
 

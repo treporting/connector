@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/gofiber/fiber/v2"
 
 	model "github.com/treporting/connector/reporter/model"
@@ -95,7 +94,6 @@ func Test_Systems_AddedAnsweredRemoved(t *testing.T) {
 	model.Systems.List, model.Systems.LastUsedSystemID = nil, 0
 	model.PgpPassword = []byte("passphrase of the test")
 	t.Chdir(t.TempDir())
-	config := &packet.Config{DefaultCipher: packet.CipherAES256}
 
 	router := fiber.New()
 	router.Put("/systems", AddSystem)
@@ -105,7 +103,7 @@ func Test_Systems_AddedAnsweredRemoved(t *testing.T) {
 	//nolint:gosec // G117: the system of the test, encrypted below as the viewer sends it
 	plain, _ := json.Marshal(model.System{System: "GITHUB", Name: "code", UrlBase: "https://github.example.com", UrlRoot: "/api/v3",
 		Username: "someone", Password: "word-of-the-test"})
-	encrypted, err := model.Encrypt(plain, model.PgpPassword, config)
+	encrypted, err := model.Seal(plain, model.PgpPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +114,7 @@ func Test_Systems_AddedAnsweredRemoved(t *testing.T) {
 	}
 
 	status, body := sendSystem(t, router, http.MethodGet, "/systems", nil)
-	decrypted, err := model.Decrypt(body, model.PgpPassword, config)
+	decrypted, err := model.Open(body, model.PgpPassword)
 	if status != 200 || err != nil {
 		t.Fatalf("GET: %d %v %s", status, err, body)
 	}
@@ -149,13 +147,12 @@ func Test_Systems_Changed(t *testing.T) {
 		Username: "someone", Password: "word-of-the-test"}}
 	model.PgpPassword = []byte("passphrase of the test")
 	t.Chdir(t.TempDir())
-	config := &packet.Config{DefaultCipher: packet.CipherAES256}
 	router := fiber.New()
 	router.Patch("/systems", ChangeSystem)
 	encrypted := func(system model.System) []byte {
 		//nolint:gosec // G117: the system of the test, encrypted as the viewer sends it
 		plain, _ := json.Marshal(system)
-		body, err := model.Encrypt(plain, model.PgpPassword, config)
+		body, err := model.Seal(plain, model.PgpPassword)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -217,7 +214,7 @@ func Test_Connect_ThePasswordKept(t *testing.T) {
 	for _, password := range []string{"", "entered"} {
 		//nolint:gosec // G117: the system of the test, encrypted as the viewer sends it
 		plain, _ := json.Marshal(model.System{System: "JIRA", UrlBase: server.URL, Username: "someone", Password: password})
-		body, _ := model.Encrypt(plain, model.PgpPassword, &packet.Config{DefaultCipher: packet.CipherAES256})
+		body, _ := model.Seal(plain, model.PgpPassword)
 		if status, answer := sendSystem(t, router, http.MethodPost, "/connect?systemId=4", body); status != 200 || !strings.Contains(string(answer), `"ok"`) {
 			t.Errorf("connect with %q: %d %s", password, status, answer)
 		}

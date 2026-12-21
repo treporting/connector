@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/gofiber/fiber/v2"
 
 	bitbucket "github.com/treporting/connector/bitbucket/client"
@@ -25,7 +24,7 @@ import (
 // parameters:
 //   - name: body
 //     in: body
-//     description: the system, as json encrypted with pgp: name, system (GITHUB, SVN, JFROG, BITBUCKET, CONFLUENCE or JIRA), urls, user and password
+//     description: the system, as Encrypted of rest-api-connector.json - the json of: name, system (GITHUB, SVN, JFROG, BITBUCKET, CONFLUENCE or JIRA), urls, user and password
 //     schema:
 //     type: string
 //   - name: systemId
@@ -41,10 +40,6 @@ import (
 // @implements SR_12@1.1.1, SR_14@1.1.1
 func GetStatus(c *fiber.Ctx) error {
 
-	packetConfig := &packet.Config{
-		DefaultCipher: packet.CipherAES256,
-	}
-
 	fmt.Println(".get response.body .. encrypted")
 	// fiber hands the body over directly; there is no net/http Request behind
 	// it to read from
@@ -52,7 +47,7 @@ func GetStatus(c *fiber.Ctx) error {
 	fmt.Println(string(encrypted))
 
 	var msg model.System
-	decrypted, err := model.Decrypt(encrypted, model.PgpPassword, packetConfig)
+	decrypted, err := model.Open(encrypted, model.PgpPassword)
 	if err == nil {
 		err = json.Unmarshal(decrypted, &msg)
 	}
@@ -201,7 +196,7 @@ func DeleteSystem(c *fiber.Ctx) error {
 // parameters:
 //   - name: body
 //     in: body
-//     description: the system, as json encrypted with pgp
+//     description: the system, as Encrypted of rest-api-connector.json
 //     schema:
 //     type: string
 //
@@ -213,18 +208,13 @@ func DeleteSystem(c *fiber.Ctx) error {
 // @implements SR_9@1.1.1, SR_13@1.1.1
 func AddSystem(c *fiber.Ctx) error {
 
-	// decrypt
-	packetConfig := &packet.Config{
-		DefaultCipher: packet.CipherAES256,
-	}
-
 	fmt.Println(".get response.body .. encrypted")
 	// fiber hands the body over directly; there is no net/http Request behind
 	// it to read from
 	encrypted := c.Body()
 	fmt.Println(string(encrypted))
 
-	decrypted, _ := model.Decrypt(encrypted, model.PgpPassword, packetConfig)
+	decrypted, _ := model.Open(encrypted, model.PgpPassword)
 	//fmt.Println("\n\nDecrypted:", string(decrypted))
 
 	var msg model.System
@@ -268,7 +258,7 @@ func AddSystem(c *fiber.Ctx) error {
 //     type: integer
 //   - name: body
 //     in: body
-//     description: the system, as json encrypted with pgp
+//     description: the system, as Encrypted of rest-api-connector.json
 //     schema:
 //     type: string
 //
@@ -286,7 +276,7 @@ func ChangeSystem(c *fiber.Ctx) error {
 
 	systemId, _ := strconv.Atoi(c.Query("systemId"))
 	var msg model.System
-	decrypted, err := model.Decrypt(c.Body(), model.PgpPassword, &packet.Config{DefaultCipher: packet.CipherAES256})
+	decrypted, err := model.Open(c.Body(), model.PgpPassword)
 	if err == nil {
 		err = json.Unmarshal(decrypted, &msg)
 	}
@@ -364,7 +354,7 @@ func GetSystem(c *fiber.Ctx) error {
 // responses:
 //
 //	'200':
-//	  description: success - the systems as json, encrypted with pgp, as text
+//	  description: success - the systems as json, as Encrypted of rest-api-connector.json
 //
 // @implements SR_10@1.1.1
 func GetSystems(c *fiber.Ctx) error {
@@ -385,14 +375,9 @@ func GetSystems(c *fiber.Ctx) error {
 	}
 
 	// encrypt
-	packetConfig := &packet.Config{
-		DefaultCipher: packet.CipherAES256,
-	}
-
-	encrypted, _ := model.Encrypt(messageByte, model.PgpPassword, packetConfig)
+	encrypted, _ := model.Seal(messageByte, model.PgpPassword)
 	fmt.Println("\nEncrypted:\n\n", string(encrypted))
 
-	// gin's c.Data is c.Status().Type().Send() here
-	return c.Status(200).Type("txt").Send(encrypted)
+	return c.Status(200).Type("json").Send(encrypted)
 	//return c.Status(http.StatusOK).JSON(model.SystemsMutex.Systems)
 }

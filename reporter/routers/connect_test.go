@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/gofiber/fiber/v2"
 
 	model "github.com/treporting/connector/reporter/model"
@@ -58,7 +57,7 @@ func connect(t *testing.T, system model.System) map[string]any {
 	if err != nil {
 		t.Fatal(err)
 	}
-	encrypted, err := model.Encrypt(plain, model.PgpPassword, &packet.Config{DefaultCipher: packet.CipherAES256})
+	encrypted, err := model.Seal(plain, model.PgpPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
