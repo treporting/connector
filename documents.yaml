@@ -89,7 +89,13 @@ documents:
   verification_method: [review]
 - name: sbom/sbom.md
   type: document
+  object_version: '2.1.1'
+  object_hash: '13d21f4'
+  status: completed
+  verification_method: [generated]
+- name: svn/testreports/software.md
+  type: document
   object_version: '1.1.1'
-  object_hash: '84557bf'
+  object_hash: '0986260'
   status: completed
   verification_method: [generated]
