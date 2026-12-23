@@ -5,11 +5,11 @@ written by the tool testreport (TOOL_34) and not edited by hand.
 
 ## Test environment
 
-- Label: P052.0
-- Commit: 435bf51
-- Date: 2026-12-21
+- Label: P052.1
+- Commit: 6880f43
+- Date: 2026-12-23
 - Operating system: linux/amd64
-- Runner: GitHub Actions 1000018299
+- Runner: GitHub Actions 1000018937
 - Go go1.25.0
 
 ## Original data
@@ -17,7 +17,7 @@ written by the tool testreport (TOOL_34) and not edited by hand.
 | File | Made by | Stored At |
 |---|---|---|
 | root-integration.xml | `gotestsum --junitfile root-integration.xml -- -race -timeout 90m -tags integration -coverpkg=./... -coverprofile=/home/runner/work/_temp/coverage/root-integration.out ./...` | - |
-| root-unit.xml | `gotestsum --junitfile root-unit.xml -- -race -timeout 90m -coverpkg=./... -coverprofile=/home/runner/work/_temp/coverage/root-unit.out ./...` | - |
+| root-unit.xml | `gotestsum --junitfile root-unit.xml -- -race -timeout 90m -tags unit -coverpkg=./... -coverprofile=/home/runner/work/_temp/coverage/root-unit.out ./...` | - |
 | viewer-vitest.xml | `cd viewer && npm test -- --reporter=default --reporter=junit --outputFile.junit=viewer-vitest.xml --coverage --coverage.reporter=json --coverage.reportsDirectory=/home/runner/work/_temp/coverage/viewer` | - |
 
 ## Test specification
@@ -114,3 +114,4 @@ written by the tool testreport (TOOL_34) and not edited by hand.
 | Version | Date | Change | Reason | By |
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-21 | P052.0 | #121 | testreport f7d0f1c |
+| 2.1.1 | 2026-12-23 | P052.1 | #134 | testreport c8e2941 |

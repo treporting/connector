@@ -1,0 +1,96 @@
+# Test report for subsystem test (SwVal)
+
+What the tests of the subsystem test (SwVal) specify, implement and show in a run. It is
+written by the tool testreport (TOOL_34) and not edited by hand.
+
+## Test environment
+
+- Label: P052.1
+- Commit: 6880f43
+- Date: 2026-12-23
+- Operating system: linux/amd64
+- Runner: GitHub Actions 1000018937
+- Go go1.25.0
+
+## Original data
+
+| File | Made by | Stored At |
+|---|---|---|
+| root-integration.xml | `gotestsum --junitfile root-integration.xml -- -race -timeout 90m -tags integration -coverpkg=./... -coverprofile=/home/runner/work/_temp/coverage/root-integration.out ./...` | - |
+| root-unit.xml | `gotestsum --junitfile root-unit.xml -- -race -timeout 90m -tags unit -coverpkg=./... -coverprofile=/home/runner/work/_temp/coverage/root-unit.out ./...` | - |
+| viewer-vitest.xml | `cd viewer && npm test -- --reporter=default --reporter=junit --outputFile.junit=viewer-vitest.xml --coverage --coverage.reporter=json --coverage.reportsDirectory=/home/runner/work/_temp/coverage/viewer` | - |
+
+## Test specification
+
+| Requirement | Test case | Text | Status |
+|---|---|---|---|
+
+## Test implementation
+
+| Requirement | Test case | Test procedure | File |
+|---|---|---|---|
+| SR_1@1.1.1 |  | Test_TheUrlNamesTheSystem | confluence/client/client_test.go |
+| SR_1@1.1.1, SR_2@1.1.1, SR_5@1.1.1 |  | Test_GetWithTheLoginAndTheCookies | confluence/client/client_test.go |
+| SR_6@1.1.1 |  | Test_TheCertificateIsChecked | confluence/client/client_test.go |
+| SR_7@1.1.1 |  | Test_GetServerInfo_TheVersions | confluence/client/client_test.go |
+| SR_14@1.1.1, SR_15@1.1.1, SR_16@1.1.1 |  | Test_EveryPage | confluence/client/client_test.go |
+| SR_12@1.1.1, SR_15@1.1.1 |  | Test_ThePagesAsATree | confluence/client/client_test.go |
+| SR_12@1.1.1, SR_16@1.1.1 |  | Test_TheAttachmentsWithTheirVersion | confluence/client/client_test.go |
+| SR_13@1.1.1, SR_17@1.1.1 |  | Test_TheTextOfAPageAndAnAttachment | confluence/client/client_test.go |
+| SR_18@1.1.1 |  | Test_TheVersionsOfAPage | confluence/client/client_test.go |
+| SR_4@1.1.1 |  | Test_A401Or5xxIsAskedAgain | confluence/client/client_test.go |
+| SR_5@1.1.1 |  | Test_AskedAgainWithoutTheCookies | confluence/client/client_test.go |
+| SR_22@1.1.1 |  | Test_A429IsAskedAgain | confluence/client/client_test.go |
+| SR_22@1.1.1 |  | Test_NoWaitPastTheDeadline | confluence/client/client_test.go |
+| SR_22@1.1.1 |  | Test_AWaitUpToAFifthLonger | confluence/client/client_test.go |
+| SR_23@1.1.1 |  | Test_NoRequestLeft | confluence/client/client_test.go |
+| SR_3@1.1.1 |  | Test_AnErrorIsSaid | confluence/client/client_test.go |
+| SR_21@1.1.1 |  | Test_TheLabelsPropertiesAndMediaType | confluence/client/client_test.go |
+| SR_1@1.1.1 |  | Test_New_TheUrlNamesTheSystem | confluence/confluence_test.go |
+| SR_8@1.1.1 |  | Test_Labels_None | confluence/confluence_test.go |
+| SR_8@1.1.1, SR_9@1.1.1, SR_10@1.1.1 |  | Test_At_APageByItsIdOrItsTitle | confluence/confluence_test.go |
+| SR_11@1.1.1 |  | Test_Walk_ThePagesAndTheirAttachments | confluence/confluence_test.go |
+| SR_13@1.1.1 |  | Test_Content_TheTextAndTheBytes | confluence/confluence_test.go |
+| SR_12@1.1.1 |  | Test_Revision_TheVersionAndItsDate | confluence/confluence_test.go |
+
+## Test execution
+
+| Requirement | Test case | Test procedure | Verdict |
+|---|---|---|---|
+| SR_1@1.1.1 |  | Test_TheUrlNamesTheSystem | passed |
+| SR_1@1.1.1, SR_2@1.1.1, SR_5@1.1.1 |  | Test_GetWithTheLoginAndTheCookies | passed |
+| SR_6@1.1.1 |  | Test_TheCertificateIsChecked | passed |
+| SR_7@1.1.1 |  | Test_GetServerInfo_TheVersions | passed |
+| SR_14@1.1.1, SR_15@1.1.1, SR_16@1.1.1 |  | Test_EveryPage | passed |
+| SR_12@1.1.1, SR_15@1.1.1 |  | Test_ThePagesAsATree | passed |
+| SR_12@1.1.1, SR_16@1.1.1 |  | Test_TheAttachmentsWithTheirVersion | passed |
+| SR_13@1.1.1, SR_17@1.1.1 |  | Test_TheTextOfAPageAndAnAttachment | passed |
+| SR_18@1.1.1 |  | Test_TheVersionsOfAPage | passed |
+| SR_4@1.1.1 |  | Test_A401Or5xxIsAskedAgain | passed |
+| SR_5@1.1.1 |  | Test_AskedAgainWithoutTheCookies | passed |
+| SR_22@1.1.1 |  | Test_A429IsAskedAgain | passed |
+| SR_22@1.1.1 |  | Test_NoWaitPastTheDeadline | passed |
+| SR_22@1.1.1 |  | Test_AWaitUpToAFifthLonger | passed |
+| SR_23@1.1.1 |  | Test_NoRequestLeft | passed |
+| SR_3@1.1.1 |  | Test_AnErrorIsSaid | passed |
+| SR_21@1.1.1 |  | Test_TheLabelsPropertiesAndMediaType | passed |
+| SR_1@1.1.1 |  | Test_New_TheUrlNamesTheSystem | passed |
+| SR_8@1.1.1 |  | Test_Labels_None | passed |
+| SR_8@1.1.1, SR_9@1.1.1, SR_10@1.1.1 |  | Test_At_APageByItsIdOrItsTitle | passed |
+| SR_11@1.1.1 |  | Test_Walk_ThePagesAndTheirAttachments | passed |
+| SR_13@1.1.1 |  | Test_Content_TheTextAndTheBytes | passed |
+| SR_12@1.1.1 |  | Test_Revision_TheVersionAndItsDate | passed |
+
+## Deviations
+
+`<empty>`
+
+## Open
+
+`<empty>`
+
+## Change history
+
+| Version | Date | Change | Reason | By |
+|---|---|---|---|---|
+| 1.1.1 | 2026-12-23 | P052.1 | #134 | testreport c8e2941 |
