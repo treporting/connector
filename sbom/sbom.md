@@ -18,7 +18,7 @@ licence and its PURL. It is written by the tool sbom (TOOL_21) and not edited by
 
 | Baseline of | Tag |
 |---|---|
-| tools | T052.1 |
+| tools | T052.2 |
 | the repo above | T052 |
 
 ## Packages
@@ -27,7 +27,7 @@ licence and its PURL. It is written by the tool sbom (TOOL_21) and not edited by
 
 | PURL | Name | Version | Licence |
 |---|---|---|---|
-| pkg:github/treporting/connector@P052.1 | connector | P052.1 | Apache-2.0 |
+| pkg:github/treporting/connector@P0521.0 | connector | P0521.0 | Apache-2.0 |
 | pkg:golang/github.com/Azure/go-ntlmssp@v0.0.0-20221128193559-754e69321358 | github.com/Azure/go-ntlmssp | v0.0.0-20221128193559-754e69321358 | MIT |
 | pkg:golang/github.com/ProtonMail/go-crypto@v1.4.1 | github.com/ProtonMail/go-crypto | v1.4.1 | BSD-3-Clause |
 | pkg:golang/github.com/andybalholm/brotli@v1.1.0 | github.com/andybalholm/brotli | v1.1.0 | MIT |
@@ -104,3 +104,4 @@ licence and its PURL. It is written by the tool sbom (TOOL_21) and not edited by
 | 1.1.1 | 2026-12-15 | P051.0 | #45 | sbom afac05c |
 | 2.1.1 | 2026-12-21 | P052.0 | #121 | sbom f7d0f1c |
 | 3.1.1 | 2026-12-23 | P052.1 | #134 | sbom c8e2941 |
+| 4.1.1 | 2026-12-24 | P0521.0 | #137 | sbom c0f21d6 |
