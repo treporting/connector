@@ -259,7 +259,7 @@ releases:
 // begins with one of them stands in the column, a column without one holds
 // none, and a column named again says the same prefixes
 //
-// @verifies SR_1@1.1.1
+// @verifies SR_1@1.2.1
 func Test_Parse_AColumnOfSeveralPrefixes(t *testing.T) {
 
 	c, err := Parse([]byte(architecture))
@@ -294,7 +294,7 @@ func Test_Parse_AColumnOfSeveralPrefixes(t *testing.T) {
 // runs read too; the rproject and an lproject naming none have none, and
 // files named but none, an empty one or one named twice are refused
 //
-// @verifies SR_1@1.1.1
+// @verifies SR_1@1.2.1
 func Test_Parse_TheFilesOfAnLProject(t *testing.T) {
 
 	named := strings.Replace(architecture, "    path: reporter\n",
@@ -328,7 +328,7 @@ func Test_Parse_TheFilesOfAnLProject(t *testing.T) {
 // a repository is held by any system the schema of ARC_20 offers, and by no
 // other
 //
-// @verifies SR_1@1.1.1
+// @verifies SR_1@1.2.1
 func Test_Parse_TheSystemsOfTheSchema(t *testing.T) {
 
 	named := func(system string) string {
