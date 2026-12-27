@@ -19,6 +19,11 @@ module.exports = {
 	confluence: "./src/app-connector-confluence.js",
 	jira: "./src/app-connector-jira.js",
   },
+  //	the source map of each bundle, dist/<bundle>.js.map, for the object
+  //	code report: tools finds the functions of a bundle in it by their
+  //	place in the source. Hidden, so a bundle names no map and a browser
+  //	asks for none; the image leaves the maps out, see the Dockerfile.
+  devtool: "hidden-source-map",
   output: {
     path: path.resolve(__dirname, "dist"), // output folder
 //    publicPath: "/",
