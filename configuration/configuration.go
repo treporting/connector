@@ -97,7 +97,7 @@ type Repository struct {
 
 // Systems are the values of system the schema of ARC_20 knows.
 //
-// @implements SR_1@1.1.1
+// @implements SR_1@1.2.1
 var Systems = []string{"GITHUB", "SVN", "JFROG", "FILE", "BITBUCKET", "CONFLUENCE", "JIRA"}
 
 // LProject is a subsystem of the rproject, the repository it is in, and the
@@ -158,7 +158,7 @@ type Prefixes []string
 
 // UnmarshalYAML reads the prefixes as one or as a list; an empty one is none.
 //
-// @implements SR_1@1.1.1
+// @implements SR_1@1.2.1
 func (p *Prefixes) UnmarshalYAML(node *yaml.Node) error {
 	switch node.Kind {
 	case yaml.ScalarNode:
@@ -246,7 +246,7 @@ func (r *Releases) UnmarshalYAML(node *yaml.Node) error {
 // Read reads the configuration of a file, and gives its content too, for a
 // program that is handed it rather than the path
 //
-// @implements SR_1@1.1.1
+// @implements SR_1@1.2.1
 func Read(path string) (*Configuration, []byte, error) {
 
 	content, err := os.ReadFile(path) //nolint:gosec // G304: the file of the configuration the operator names
@@ -263,7 +263,7 @@ func Read(path string) (*Configuration, []byte, error) {
 // Parse reads a configuration, and refuses one that leaves open what a run
 // needs to know
 //
-// @implements SR_1@1.1.1
+// @implements SR_1@1.2.1
 func Parse(content []byte) (*Configuration, error) {
 
 	var c Configuration
@@ -498,7 +498,7 @@ func (c *Configuration) PathOf(project string) string {
 // runs read too, by their paths from the root: none for the rproject and
 // for a subsystem that names none
 //
-// @implements SR_1@1.1.1
+// @implements SR_1@1.2.1
 func (c *Configuration) FilesOf(project string) []string {
 
 	for _, each := range c.LProjects {
@@ -582,7 +582,7 @@ func (c *Configuration) ReleaseBefore(name string) (string, bool) {
 // LevelOfPrefix is the key of the column whose objects' keys begin with
 // prefix, one of its prefixes: TOOL for r2, ARCR for r3
 //
-// @implements SR_1@1.1.1
+// @implements SR_1@1.2.1
 func (c *Configuration) LevelOfPrefix(prefix string) (string, bool) {
 
 	for _, column := range c.Head {
