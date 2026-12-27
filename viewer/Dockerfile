@@ -38,6 +38,9 @@ COPY ./dist ./dist
 ARG VIEWER_BUILD=
 ENV VIEWER_BUILD=$VIEWER_BUILD
 RUN npm run build
+
+#	the source maps are for the object code report and not for the pages
+RUN rm -f dist/*.map
 # tells Docker which network port your container listens on 
 # also defined at starting webpack
 #EXPOSE 3000
