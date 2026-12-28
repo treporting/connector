@@ -6,8 +6,8 @@ how many of its statements they run, and the total. It is written by the tool ob
 
 ## Build
 
-- Label: P053.0
-- Commit: 7646032
+- Label: P053.1
+- Commit: e60ec75
 - Date: 2026-12-28
 
 ## Go
@@ -21,15 +21,15 @@ how many of its statements they run, and the total. It is written by the tool ob
 | github/client/client.go@Client.GetCommits | yes | 19/26 |
 | github/client/client.go@Client.GetCommitsWithFiles | yes | 7/9 |
 | github/client/client.go@Client.GetContent | yes | 11/12 |
-| github/client/client.go@Client.GetDiff | yes | 8/10 |
+| github/client/client.go@Client.GetDiff | yes | 10/12 |
 | github/client/client.go@Client.GetLastCommitOfPath | yes | 8/12 |
-| github/client/client.go@Client.GetOrganizations | yes | 18/26 |
-| github/client/client.go@Client.GetRepositories | yes | 21/30 |
+| github/client/client.go@Client.GetOrganizations | yes | 19/26 |
+| github/client/client.go@Client.GetRepositories | yes | 26/30 |
 | github/client/client.go@Client.GetServerInfo | yes | 18/21 |
 | github/client/client.go@Client.GetTags | yes | 18/26 |
-| github/client/client.go@Client.GetTree | yes | 11/15 |
+| github/client/client.go@Client.GetTree | yes | 10/12 |
 | github/client/client.go@Client.buildAndExecRequest | yes | 4/4 |
-| github/client/client.go@Client.execRequest | yes | 28/52 |
+| github/client/client.go@Client.execRequest | yes | 28/35 |
 | github/client/client.go@Client.requestAccepting | yes | 8/8 |
 | github/client/client.go@Client.requestWithHeader | yes | 1/1 |
 | github/client/client.go@NewGithubClient | yes | 8/9 |
@@ -42,7 +42,7 @@ how many of its statements they run, and the total. It is written by the tool ob
 | github/github.go@GitHub.Revision | yes | 3/4 |
 | github/github.go@GitHub.Walk | yes | 15/17 |
 | github/github.go@New | yes | 11/12 |
-| Total | 28/28 | 309/397 |
+| Total | 28/28 | 316/379 |
 
 ## Change history
 
@@ -51,3 +51,4 @@ how many of its statements they run, and the total. It is written by the tool ob
 | 1.1.1 | 2026-12-23 | P052.1 | #134 | objectcode c8e2941 |
 | 2.1.1 | 2026-12-24 | P0521.0 | #137 | objectcode c0f21d6 |
 | 3.1.1 | 2026-12-28 | P053.0 | #152 | objectcode c0f21d6 |
+| 4.1.1 | 2026-12-28 | P053.1 | #167 | objectcode c0f21d6 |

@@ -7,14 +7,14 @@ the tool objectcode (TOOL_35) and not edited by hand.
 
 ## Build
 
-- Label: P053.0
-- Commit: 7646032
+- Label: P053.1
+- Commit: e60ec75
 - Date: 2026-12-28
 
 ## bitbucket.js
 
 - Bundle: bitbucket.js (viewer)
-- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration e1e9a98a, commit 7646032
+- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration ccb20719, commit e60ec75
 
 | Function | Symbol | In bundle | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -147,7 +147,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 ## confluence.js
 
 - Bundle: confluence.js (viewer)
-- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration e1e9a98a, commit 7646032
+- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration ccb20719, commit e60ec75
 
 | Function | Symbol | In bundle | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -280,7 +280,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 ## github.js
 
 - Bundle: github.js (viewer)
-- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration e1e9a98a, commit 7646032
+- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration ccb20719, commit e60ec75
 
 | Function | Symbol | In bundle | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -413,7 +413,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 ## jfrog.js
 
 - Bundle: jfrog.js (viewer)
-- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration e1e9a98a, commit 7646032
+- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration ccb20719, commit e60ec75
 
 | Function | Symbol | In bundle | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -546,7 +546,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 ## jira.js
 
 - Bundle: jira.js (viewer)
-- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration e1e9a98a, commit 7646032
+- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration ccb20719, commit e60ec75
 
 | Function | Symbol | In bundle | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -679,7 +679,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 ## settings.js
 
 - Bundle: settings.js (viewer)
-- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration e1e9a98a, commit 7646032
+- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration ccb20719, commit e60ec75
 
 | Function | Symbol | In bundle | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -812,7 +812,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 ## svn.js
 
 - Bundle: svn.js (viewer)
-- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration e1e9a98a, commit 7646032
+- node v24.24.0, webpack 5.113.0, vite 8.4.3, @babel/core 7.29.7, terser 5.51.4, configuration ccb20719, commit e60ec75
 
 | Function | Symbol | In bundle | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -949,3 +949,4 @@ the tool objectcode (TOOL_35) and not edited by hand.
 | 1.1.1 | 2026-12-23 | P052.1 | #134 | objectcode c8e2941 |
 | 2.1.1 | 2026-12-24 | P0521.0 | #137 | objectcode c0f21d6 |
 | 3.1.1 | 2026-12-28 | P053.0 | #152 | objectcode c0f21d6 |
+| 4.1.1 | 2026-12-28 | P053.1 | #167 | objectcode c0f21d6 |

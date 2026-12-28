@@ -7,14 +7,14 @@ the tool objectcode (TOOL_35) and not edited by hand.
 
 ## Build
 
-- Label: P053.0
-- Commit: 7646032
+- Label: P053.1
+- Commit: e60ec75
 - Date: 2026-12-28
 
 ## reporter
 
 - Binary: reporter (reporter)
-- Go go1.25.0, linux/amd64, commit 7646032
+- Go go1.25.0, linux/amd64, commit e60ec75
 
 | Function | Symbol | In binary | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -91,9 +91,9 @@ the tool objectcode (TOOL_35) and not edited by hand.
 | github/client/client.go@Client.GetRepositories | github.com/treporting/connector/github/client.(*Client).GetRepositories | yes | 54ba629a | - | - |
 | github/client/client.go@Client.GetServerInfo | github.com/treporting/connector/github/client.(*Client).GetServerInfo | yes | 91555965 | - | - |
 | github/client/client.go@Client.GetTags | github.com/treporting/connector/github/client.(*Client).GetTags | yes | 72ae90ed | - | - |
-| github/client/client.go@Client.GetTree | github.com/treporting/connector/github/client.(*Client).GetTree | yes | 02ffd918 | - | - |
+| github/client/client.go@Client.GetTree | github.com/treporting/connector/github/client.(*Client).GetTree | yes | d16f22e6 | - | - |
 | github/client/client.go@Client.buildAndExecRequest | github.com/treporting/connector/github/client.(*Client).buildAndExecRequest | yes | d41fa07b | - | - |
-| github/client/client.go@Client.execRequest | github.com/treporting/connector/github/client.(*Client).execRequest | yes | 0dc7bc74 | - | - |
+| github/client/client.go@Client.execRequest | github.com/treporting/connector/github/client.(*Client).execRequest | yes | 87ebb588 | - | - |
 | github/client/client.go@Client.requestAccepting | github.com/treporting/connector/github/client.(*Client).requestAccepting | yes | b331694d | - | - |
 | github/client/client.go@Client.requestWithHeader | - | no | - | - | - |
 | github/client/client.go@NewGithubClient | github.com/treporting/connector/github/client.NewGithubClient | yes | 18a9537a | - | - |
@@ -107,7 +107,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 | jfrog/client/client.go@Client.GetRepository | - | no | - | - | - |
 | jfrog/client/client.go@Client.GetServerInfo | github.com/treporting/connector/jfrog/client.(*Client).GetServerInfo | yes | 9f3134c9 | - | - |
 | jfrog/client/client.go@Client.GetVersion | - | no | - | - | - |
-| jfrog/client/client.go@Client.buildAndExecRequest | github.com/treporting/connector/jfrog/client.(*Client).buildAndExecRequest | yes | bd0a96df | - | - |
+| jfrog/client/client.go@Client.buildAndExecRequest | github.com/treporting/connector/jfrog/client.(*Client).buildAndExecRequest | yes | 41333021 | - | - |
 | jfrog/client/client.go@Client.get | github.com/treporting/connector/jfrog/client.(*Client).get | yes | 82a08b80 | - | - |
 | jfrog/client/client.go@NewClient | github.com/treporting/connector/jfrog/client.NewClient | yes | 807f973e | - | - |
 | jfrog/client/client.go@escapedPath | github.com/treporting/connector/jfrog/client.escapedPath | yes | d5b48ede | - | - |
@@ -226,7 +226,6 @@ the tool objectcode (TOOL_35) and not edited by hand.
 | svn/client/client.go@SvnClient.authenticator | github.com/treporting/connector/svn/client.(*SvnClient).authenticator | yes | ca4819fb | - | - |
 | svn/client/client.go@SvnClient.logReport | github.com/treporting/connector/svn/client.(*SvnClient).logReport | yes | 911607df | - | - |
 | svn/client/client.go@SvnClient.useAuthenticator | github.com/treporting/connector/svn/client.(*SvnClient).useAuthenticator | yes | daf9b4b7 | - | - |
-| svn/client/client.go@between | - | no | - | - | - |
 | svn/client/client.go@newPathError | - | no | - | - | - |
 | svn/client/client.go@newPathErrorErr | - | no | - | - | - |
 | svn/client/definitios.go@getProps | - | no | - | - | - |
@@ -247,24 +246,21 @@ the tool objectcode (TOOL_35) and not edited by hand.
 | svn/client/requests.go@SvnClient.ntlmClient | - | no | - | - | - |
 | svn/client/requests.go@SvnClient.propfind | - | no | - | - | - |
 | svn/client/requests.go@SvnClient.refused | github.com/treporting/connector/svn/client.(*SvnClient).refused | yes | 07da7735 | - | - |
-| svn/client/requests.go@SvnClient.req | github.com/treporting/connector/svn/client.(*SvnClient).req | yes | b5544e23 | - | - |
+| svn/client/requests.go@SvnClient.req | github.com/treporting/connector/svn/client.(*SvnClient).req | yes | bca3a845 | - | - |
 | svn/client/requests.go@SvnClient.statusError | github.com/treporting/connector/svn/client.(*SvnClient).statusError | yes | 89f70ac3 | - | - |
 | svn/client/requests.go@SvnClient.urlOf | github.com/treporting/connector/svn/client.(*SvnClient).urlOf | yes | d1fd3fde | - | - |
 | svn/client/utilities.go@FixSlash | - | no | - | - | - |
 | svn/client/utilities.go@FixSlashes | - | no | - | - | - |
 | svn/client/utilities.go@Join | - | no | - | - | - |
 | svn/client/utilities.go@PathEscape | github.com/treporting/connector/svn/client.PathEscape | yes | 171dfbb8 | - | - |
-| svn/client/utilities.go@ToStringRequestFormatted | github.com/treporting/connector/svn/client.ToStringRequestFormatted | yes | 4c2beb2b | - | - |
-| svn/client/utilities.go@ToStringResponseFormatted | github.com/treporting/connector/svn/client.ToStringResponseFormatted | yes | 72aa1007 | - | - |
 | svn/client/utilities.go@parseInt64 | - | no | - | - | - |
 | svn/client/utilities.go@parseModified | - | no | - | - | - |
-| svn/client/utilities.go@parseUint | - | no | - | - | - |
 | svn/client/utilities.go@parseXML | - | no | - | - | - |
 
 ## encryptsystems
 
 - Binary: encryptsystems (reporter/cmd/encryptsystems)
-- Go go1.25.0, linux/amd64, commit 7646032
+- Go go1.25.0, linux/amd64, commit e60ec75
 
 | Function | Symbol | In binary | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -288,3 +284,4 @@ the tool objectcode (TOOL_35) and not edited by hand.
 | 1.1.1 | 2026-12-23 | P052.1 | #134 | objectcode c8e2941 |
 | 2.1.1 | 2026-12-24 | P0521.0 | #137 | objectcode c0f21d6 |
 | 3.1.1 | 2026-12-28 | P053.0 | #152 | objectcode c0f21d6 |
+| 4.1.1 | 2026-12-28 | P053.1 | #167 | objectcode c0f21d6 |
