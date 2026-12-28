@@ -5,6 +5,7 @@ package client
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -197,6 +198,32 @@ func Test_GetServerInfoAndGetDiff_GiveTheirError(t *testing.T) {
 	}
 	if diff, err := client.GetDiff("o", "r", "c1", "c2"); err != nil || len(diff.Files) != 1 {
 		t.Errorf("GetDiff = %+v, %v", diff, err)
+	}
+}
+
+// A comparison github answers with as many files as it lists at most is an
+// error, as it may have left files out without saying so; one file fewer is
+// the diff.
+//
+// @verifies SR_28@1.1.1
+func Test_GetDiff_AtTheMostFilesGithubListsIsAnError(t *testing.T) {
+
+	files := func(n int) string {
+		names := make([]string, n)
+		for i := range names {
+			names[i] = `{"filename": "f` + strconv.Itoa(i) + `", "status": "modified"}`
+		}
+		return `{"files": [` + strings.Join(names, ", ") + `]}`
+	}
+	client, _ := github(t, map[string]string{
+		"/repos/o/r/compare/c1...c2": files(compareFiles - 1),
+		"/repos/o/r/compare/c1...c3": files(compareFiles),
+	}, nil)
+	if diff, err := client.GetDiff("o", "r", "c1", "c2"); err != nil || len(diff.Files) != compareFiles-1 {
+		t.Errorf("GetDiff of %d files = %d files, %v", compareFiles-1, len(diff.Files), err)
+	}
+	if _, err := client.GetDiff("o", "r", "c1", "c3"); err == nil || !strings.Contains(err.Error(), "300 files") {
+		t.Errorf("GetDiff of %d files: %v, want an error naming the 300 files", compareFiles, err)
 	}
 }
 
