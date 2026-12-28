@@ -765,7 +765,7 @@ func (c *Client) GetBlob(owner, repository, sha string) (GithubBlob, error) {
 //
 // example:
 // https://api.github.com/repos/git/git/compare/v2.2.0-rc1...v2.2.0-rc2
-// githubClient.GetDiff("HCA", repository, "14982ce375c8e3d05b8e927d792ce70d4c95b5b0", "1a0b3894de685342fc846285d19c21a00356d39f")
+// githubClient.GetDiff("git", "git", "v2.2.0-rc1", "v2.2.0-rc2")
 //
 // An error, not an empty diff, where the request fails.
 // @implements SR_28@1.1.1
