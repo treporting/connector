@@ -722,7 +722,9 @@ func (c *Client) GetBlob(owner, repository, sha string) (GithubBlob, error) {
 // https://api.github.com/repos/git/git/compare/v2.2.0-rc1...v2.2.0-rc2
 // githubClient.GetDiff("git", "git", "v2.2.0-rc1", "v2.2.0-rc2")
 //
-// An error, not an empty diff, where the request fails.
+// An error, not an empty diff, where the request fails - and where the
+// answer lists compareFiles files: github lists no more for a whole
+// comparison, on its first page only, and says nowhere that it left some out.
 // @implements SR_28@1.1.1
 func (c *Client) GetDiff(owner, repository, shaOld string, shaNew string) (CommitDiffReport, error) {
 
@@ -740,8 +742,14 @@ func (c *Client) GetDiff(owner, repository, shaOld string, shaNew string) (Commi
 	if err := json.Unmarshal(contents, &diff); err != nil {
 		return diff, fmt.Errorf("github.GetDiff: reading the answer from %s: %w", url, err)
 	}
+	if len(diff.Files) >= compareFiles {
+		return diff, fmt.Errorf("github.GetDiff: %s answered %d files, as many as github lists for a comparison, and maybe not every file", url, len(diff.Files))
+	}
 	return diff, nil
 }
+
+// compareFiles is the most files github lists for a comparison of two commits.
+const compareFiles = 300
 
 // repo is the owner and the repository as a path of the API, each escaped:
 // a name with a space, a slash or a question mark would otherwise ask another
