@@ -1,0 +1,274 @@
+# Test cases of the software requirements of viewer-connector (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'a github system chosen and an organization it answers: the organization shown with
+    its login'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a bitbucket system chosen and a project it answers: the project shown with its key
+    and its name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'a confluence system chosen and a space it answers: the space shown with its key and
+    its name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'a jira system chosen and a project it answers: the project shown with its key and
+    its name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'an organization of a github system chosen and a repository answered: the repository
+    shown with its name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'a project of a bitbucket system chosen and a repository answered: the repository
+    shown with its slug and its name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'a jfrog system chosen and a repository answered: the repository shown with its key'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'a repository of a github system chosen, a branch and a tag answered: the branch and
+    the tag shown with their names'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'a repository of a bitbucket system chosen, a branch and a tag answered: the branch
+    and the tag shown with their names'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a project of a jira system chosen and a version answered: the version shown with its
+    name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a branch or tag of a github repository chosen and a file answered: the file shown
+    with its path in the repository'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a folder of an svn system chosen and an entry answered: the entry shown with its
+    path'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'a repository of a jfrog system chosen and an item answered: the item shown with its
+    path'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'a space of a confluence system chosen and a page answered: the page shown with its
+    path'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'an svn revision answered with its author, its date, a file added and a file
+    modified: the revision shown with its author, its date and both files, each with how it changed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'a bitbucket commit answered with its author and its date, and a file it changed: the
+    commit shown with its author and its date, and the file shown with its path'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'a system entered with its kind, its address, its access and the rest it is added
+    with, then added: everything entered is sent sealed to be added, and that it was added is shown'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'a message sealed with the passphrase: it holds a salt, an iv and a ciphertext, and
+    opens with that passphrase as it was sealed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'a message sealed with the passphrase, opened with another: it does not open'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'what reporter-connector sealed with the passphrase: it opens with that passphrase as
+    the reporter sealed it'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'a system shown, chosen to be removed: the reporter is asked to remove that system by
+    its number, and the systems are read anew'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_11@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'an address and an access entered that the system answers: they are sent sealed to be
+    checked, that the system answered is shown, the next step is offered, and nothing is added'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'an address and an access entered that the system does not answer: why it cannot be
+    reached is shown, no next step is offered, and nothing is added'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_24
+  object_version: '1.1.1'
+  object_text: 'as many commits shown as the limit of 30: that the newest 30 commits are shown and
+    the branch may hold more'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_13@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_25
+  object_version: '1.1.1'
+  object_text: 'one commit fewer shown than the limit of 30: nothing said of a limit'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_13@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_26
+  object_version: '1.1.1'
+  object_text: 'a system shown, chosen to be changed: what it was added with is shown, its kind
+    fixed and no password, and the change is checked and sent sealed for that system by its number,
+    not added as a new one'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_27
+  object_version: '1.1.1'
+  object_text: 'a system chosen to be changed, at its access: it is said that a password left empty
+    keeps the one the system has'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: approved
+  verification_method:
+  - review

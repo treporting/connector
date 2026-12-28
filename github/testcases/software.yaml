@@ -1,0 +1,411 @@
+# Test cases of the software requirements of connector-github (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'two tags, the newer one listed first by the system, each naming a commit with its
+    date: both tags, each with the commit it names and the date of that commit, the older first'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_5@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a tag the repository does not hold: an error naming the owner and the repository,
+    and the status 404'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'a folder of the tree of a commit that holds a file, a folder and a submodule, beside
+    a file outside the folder: the file in the folder alone, with its path below the folder'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'a tree the system answers as truncated: an error saying it is truncated, and no list
+    of files'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@2.1.1
+  - SR_23@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'a blob the system answers in base64: its content decoded, byte for byte'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'a blob the system answers in an encoding other than base64: an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'listing the organizations, the repositories, the branches, the tags and the commits,
+    and fetching a tree, a blob and the content of a file: every request the system receives is a
+    GET'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'a request the system answers with an error status and an answer of 300 characters of
+    two bytes each: an error with the first 200 characters of the answer and " ..", not the 201st,
+    and no character split'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_15@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'a request the system answers with 503 twice and then with 200: the answer of the
+    third request, the second asked one second and the third two seconds after the answer before'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_16@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a request the system answers with 401 three times: an error with the status 401,
+    after three requests in all'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_16@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a request the system answers with 404: an error with the status 404, after one
+    request, not asked again'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_16@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a server that answers the request for the user of the access with 403: an error, and
+    a status that is not ok'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'github.com, whose answer names the REST API version 2022-11-28 and no version of the
+    server: server=, rest-api=2022-11-28'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'an enterprise server whose answer names the version 3.12.0 and the REST API version
+    2022-11-28: server=3.12.0, rest-api=2022-11-28'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'a server that answers the request for the user with a page of HTML: an error naming
+    the media type text/html and the address of the API of github.com, and a status that is not
+    ok'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'an access that sees one organization: that organization, asked by one request for
+    the organizations of the user of the access'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_20@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'an organization whose repositories the system answers on two pages: the repositories
+    of both pages, each once'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_21@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'a repository with the branches main and dev, answered on two pages: both branches,
+    each once'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'a repository with two tags: both tags, each with its name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'a file named by its path at a tag, its path holding a space and its content bytes
+    that are no UTF-8 and a zero byte: that content byte for byte, asked in the raw media type'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.2.1
+  - SR_12@1.3.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'a path that names a folder at a tag: an error saying it is a folder, and no content'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'a path the tag does not hold: an error with the status 404'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'a commit whose files the system answers on two pages, three on the first and one on
+    the second: the four files, each once'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_25@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_24
+  object_version: '1.1.1'
+  object_text: 'a branch with two commits, of two authors: both commits, each with its SHA, its
+    author, its date and the files it changed, the files asked once for each commit'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_25@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_25
+  object_version: '1.1.1'
+  object_text: 'three commits, two of the same author and one of another: the two authors, each
+    once'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_27@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_26
+  object_version: '1.1.1'
+  object_text: 'two commits that changed 299 files, one fewer than the system lists for a comparison
+    at most: the 299 files'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_28@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_27
+  object_version: '1.1.1'
+  object_text: 'two commits the system answers with 300 files, as many as it lists for a comparison
+    at most: an error naming the 300 files'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_28@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_28
+  object_version: '1.1.1'
+  object_text: 'a comparison of two commits the system answers with 403: an error with the status
+    403'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_28@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_29
+  object_version: '1.1.1'
+  object_text: 'a user with two repositories: both repositories, asked for the repositories of the
+    user and not of an organization'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_29@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_30
+  object_version: '1.1.1'
+  object_text: 'an answer that sets a cookie: the next request sends that cookie'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_30@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_31
+  object_version: '1.1.1'
+  object_text: 'an answer with 503 after a cookie was set: the request asked again sends no cookie'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_30@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_32
+  object_version: '1.1.1'
+  object_text: 'a server whose certificate no trusted authority signed, and an access that asks for
+    no skip of the check: an error of the certificate, and no answer used'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_31@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_33
+  object_version: '1.1.1'
+  object_text: 'a server whose certificate no trusted authority signed, and an access that asks to
+    skip the check: the answer of the server'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_31@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_34
+  object_version: '1.1.1'
+  object_text: 'a folder named with a slash before and after it, at a commit named by its tag: the
+    folder without the slashes, with the SHA and the date of that commit'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_32@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_35
+  object_version: '1.1.1'
+  object_text: 'a folder named at no commit: an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_32@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_36
+  object_version: '1.1.1'
+  object_text: 'a folder the tree of the commit named does not hold: an error naming the folder and
+    the commit'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_33@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_37
+  object_version: '1.1.1'
+  object_text: 'a file at a commit, last changed by an earlier commit: that earlier commit'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_34@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_38
+  object_version: '1.1.1'
+  object_text: 'the url api.github.com/repos/<owner>/<repository>: the connector of that repository,
+    named GITHUB/<owner>/<repository>'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_35@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_39
+  object_version: '1.1.1'
+  object_text: 'the url /api/v3/repos/<owner>/<repository>/ of a GitHub Enterprise Server, with a
+    slash at its end: the connector of that repository, named GITHUB/<owner>/<repository>'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_35@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_40
+  object_version: '1.1.1'
+  object_text: 'a url without /repos, one with an owner and no repository, and one with an empty
+    owner: an error for each'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_35@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_41
+  object_version: '1.1.1'
+  object_text: 'a commit and no folder named, its tree holding a file at the top and one in a folder: both files, each with its path in the tree'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@2.1.1
+  status: approved
+  verification_method:
+  - review

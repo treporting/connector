@@ -1,0 +1,17 @@
+# Test cases of the software requirements of connector-process (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'two kinds of content, yaml and tests, and a configuration: a package for each, each
+    named by its kind, each running in a process of its own apart from the other and from the one
+    that started it, and each handed that configuration'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: approved
+  verification_method:
+  - review
