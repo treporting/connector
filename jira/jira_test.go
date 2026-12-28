@@ -76,7 +76,7 @@ func paths(t *testing.T, conn connector.Connector, label connector.Label) string
 
 // The url names the project; one that names none is an error.
 //
-// @verifies SR_24@1.1.1
+// @implements TC_56@1.1.1, TC_57@1.1.1
 func Test_TheProjectOfTheUrl(t *testing.T) {
 
 	if name := project(t).Name(); name != "JIRA/MOT" {
@@ -90,7 +90,7 @@ func Test_TheProjectOfTheUrl(t *testing.T) {
 // The libraries are the versions, with their id and their release date,
 // oldest first.
 //
-// @verifies SR_8@1.1.1
+// @implements TC_20@1.1.1
 func Test_TheVersionsAreTheLabels(t *testing.T) {
 
 	labels, err := project(t).Labels()
@@ -110,7 +110,7 @@ func Test_TheVersionsAreTheLabels(t *testing.T) {
 // is at the time of the import; a revision, or a version or a project Jira
 // does not hold, is an error.
 //
-// @verifies SR_9@1.1.1, SR_10@1.1.1
+// @implements TC_21@1.1.1, TC_22@1.1.1, TC_24@1.1.1, TC_26@1.1.1
 func Test_TheLibraryNamed(t *testing.T) {
 
 	conn := project(t)
@@ -142,7 +142,7 @@ func Test_TheLibraryNamed(t *testing.T) {
 // the last change the revision: of the project every issue, of a version the
 // issues fixed in it.
 //
-// @verifies SR_11@1.1.1, SR_13@1.1.1, SR_22@1.1.1
+// @implements TC_49@1.1.1, TC_50@1.1.1, TC_51@1.1.1
 func Test_TheIssuesAreTheFiles(t *testing.T) {
 
 	conn := project(t)
@@ -162,7 +162,7 @@ func Test_TheIssuesAreTheFiles(t *testing.T) {
 // The content of a file is the issue as Jira answers it, byte for byte: every
 // field, unmapped, and its links.
 //
-// @verifies SR_22@1.1.1, SR_23@1.1.1
+// @implements TC_52@1.1.1
 func Test_TheContentIsTheIssue(t *testing.T) {
 
 	conn := project(t)

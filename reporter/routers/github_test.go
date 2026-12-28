@@ -19,7 +19,7 @@ import (
 // github does past 30 - main on the second, where it is for a repository
 // with many branches, sorted by name
 //
-// @verifies SR_3@1.2.1
+// @implements TC_8@1.1.1
 func Test_GithubBranches_AreThoseOfEveryPage(t *testing.T) {
 	var server *httptest.Server
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -101,7 +101,7 @@ func askGithub(t *testing.T, route string, handler fiber.Handler, query string) 
 
 // the organizations of the system
 //
-// @verifies SR_1@1.2.1
+// @implements TC_1@1.1.1
 func Test_GithubOrganizations(t *testing.T) {
 	if status, body := askGithub(t, "/github/organizations", GetGithubOrganizations, ""); status != 200 || !strings.Contains(body, `"login":"org"`) {
 		t.Errorf("%d %s, want the organization", status, body)
@@ -110,7 +110,7 @@ func Test_GithubOrganizations(t *testing.T) {
 
 // the repositories of an organization
 //
-// @verifies SR_2@1.2.1
+// @implements TC_5@1.1.1
 func Test_GithubRepositories(t *testing.T) {
 	if status, body := askGithub(t, "/github/repositories", GetGithubRepositories, "&organization=org"); status != 200 || !strings.Contains(body, `"name":"repo"`) {
 		t.Errorf("%d %s, want the repository", status, body)
@@ -119,7 +119,7 @@ func Test_GithubRepositories(t *testing.T) {
 
 // the tags of a repository
 //
-// @verifies SR_3@1.2.1
+// @implements TC_9@1.1.1
 func Test_GithubTags(t *testing.T) {
 	if status, body := askGithub(t, "/github/tags", GetGithubTags, "&organization=org&repository=repo"); status != 200 || !strings.Contains(body, `"name":"v1.0"`) {
 		t.Errorf("%d %s, want the tag", status, body)
@@ -128,7 +128,7 @@ func Test_GithubTags(t *testing.T) {
 
 // the files of a tag, each with its path in the repository
 //
-// @verifies SR_4@1.2.1
+// @implements TC_12@1.1.1
 func Test_GithubFiles(t *testing.T) {
 	status, body := askGithub(t, "/github/files", GetGithubFiles, "&organization=org&repository=repo&treeID=v1.0")
 	if status != 200 || !strings.Contains(body, `"path":"docs/a.md"`) {
@@ -139,7 +139,7 @@ func Test_GithubFiles(t *testing.T) {
 // the commits of a branch with their author and their date, and of one
 // commit the files it changed
 //
-// @verifies SR_6@2.1.1
+// @implements TC_20@1.1.1, TC_21@1.1.1
 func Test_GithubCommits(t *testing.T) {
 	status, body := askGithub(t, "/github/commits", GetGithubCommits, "&organization=org&repository=repo&branch=main")
 	if status != 200 || !strings.Contains(body, `"name":"anna"`) || !strings.Contains(body, "2026-12-02T10:00:00Z") {

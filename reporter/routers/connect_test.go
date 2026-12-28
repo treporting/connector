@@ -18,7 +18,7 @@ import (
 // a github system is connected to - the selection of the viewer offers it -
 // and answers "ok", which is what enables the add button
 //
-// @verifies SR_12@1.1.1
+// @implements TC_34@1.1.1
 func Test_Connect_AGithubSystemAnswersOk(t *testing.T) {
 	githubServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v3/user" {
@@ -39,7 +39,7 @@ func Test_Connect_AGithubSystemAnswersOk(t *testing.T) {
 // a system this does not know says which system it is, not the name it
 // was given
 //
-// @verifies SR_12@1.1.1
+// @implements TC_38@1.1.1
 func Test_Connect_AnUnknownSystemIsNamedBySystem(t *testing.T) {
 	got := connect(t, model.System{System: "CODEBEAMER", Name: "SVN"})
 	if want := "connect CODEBEAMER : not implemented yet"; got["status"] != want {
@@ -82,7 +82,7 @@ func connect(t *testing.T, system model.System) map[string]any {
 // a server that refuses the access names its status, one that is not there
 // what the network said
 //
-// @verifies SR_12@1.1.1
+// @implements TC_36@1.1.1, TC_37@1.1.1
 func Test_Connect_WhyASystemCannotBeReached(t *testing.T) {
 	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
@@ -108,7 +108,7 @@ func Test_Connect_WhyASystemCannotBeReached(t *testing.T) {
 // a request that is no system encrypted with the passphrase is said so, and
 // why not
 //
-// @verifies SR_12@1.1.1
+// @implements TC_39@1.1.1
 func Test_Connect_ARequestItCannotRead(t *testing.T) {
 	router := fiber.New()
 	router.Post("/connect", GetStatus)
@@ -129,7 +129,7 @@ func Test_Connect_ARequestItCannotRead(t *testing.T) {
 // a bitbucket, a confluence and a jira system are connected to, and answer
 // "ok" with the versions they answer with
 //
-// @verifies SR_12@1.1.1
+// @implements TC_35@1.1.1
 func Test_Connect_BitbucketConfluenceJiraAnswerOk(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {

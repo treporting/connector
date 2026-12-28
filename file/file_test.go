@@ -3,6 +3,8 @@
 package file
 
 import (
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -53,7 +55,7 @@ func folder(t *testing.T) (connector.Connector, string) {
 // it, its content byte for byte, and the date of its last change as its
 // identity.
 //
-// @verifies SR_11@1.1.1, SR_4@1.1.1, SR_6@1.1.1, SR_5@1.1.1
+// @implements TC_6@1.1.1, TC_7@1.1.1, TC_8@1.1.1, TC_14@1.1.1
 func Test_At_TheFolderNamed(t *testing.T) {
 
 	conn, root := folder(t)
@@ -89,7 +91,7 @@ func Test_At_TheFolderNamed(t *testing.T) {
 
 // a folder not held, one above the url, and a revision named: errors.
 //
-// @verifies SR_2@1.1.1, SR_3@1.1.1
+// @implements TC_2@1.1.1, TC_3@1.1.1, TC_4@1.1.1, TC_5@1.1.1
 func Test_At_AFolderNotHeldOrARevision(t *testing.T) {
 
 	conn, _ := folder(t)
@@ -108,7 +110,7 @@ func Test_At_AFolderNotHeldOrARevision(t *testing.T) {
 // a library named alone is the folder of its name below the url; oldest
 // first by the date of its last change.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_1@1.1.1
 func Test_Labels_TheFoldersBelowTheUrl(t *testing.T) {
 
 	conn, _ := folder(t)
@@ -125,7 +127,7 @@ func Test_Labels_TheFoldersBelowTheUrl(t *testing.T) {
 	}
 }
 
-// @verifies SR_12@1.1.1
+// @implements TC_15@1.1.1, TC_16@1.1.1, TC_17@1.1.1, TC_18@1.1.1, TC_19@1.1.1, TC_20@1.1.1, TC_21@1.1.1, TC_22@1.1.1
 func Test_RootOf_AFileUrl(t *testing.T) {
 
 	for address, want := range map[string]string{
@@ -151,5 +153,164 @@ func Test_RootOf_AFileUrl(t *testing.T) {
 	}
 	if _, err := New("file:///no/such/folder", connector.Access{}); err == nil {
 		t.Error("a folder that is not there was taken")
+	}
+}
+
+// snapshot is every file and folder below root, each with the date of its
+// last change and, of a file, its content.
+func snapshot(t *testing.T, root string) map[string]string {
+	t.Helper()
+
+	got := map[string]string{}
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		got[path] = info.ModTime().UTC().Format(time.RFC3339Nano)
+		if entry.Type().IsRegular() {
+			content, err := os.ReadFile(path) //nolint:gosec // G304: a file of the test's own temporary folder
+			if err != nil {
+				return err
+			}
+			got[path] += " " + string(content)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+// Reading a library in full - its folders listed, every file walked, its
+// content and its revision read - leaves every file and folder as it was,
+// and adds none.
+//
+// @implements TC_9@1.1.1
+func Test_Read_ChangesNothing(t *testing.T) {
+
+	conn, root := folder(t)
+	before := snapshot(t, root)
+	if _, err := conn.Labels(); err != nil {
+		t.Fatal(err)
+	}
+	label, err := conn.At("L050.0", "1.2.3", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = conn.Walk(label, func(f connector.File) error {
+		if _, err := conn.Content(label, f); err != nil {
+			return err
+		}
+		_, err := conn.Revision(label, f)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after := snapshot(t, root); !maps.Equal(before, after) {
+		t.Errorf("after the read\n%v\nwant\n%v", after, before)
+	}
+}
+
+// An access with no user, no password and no token reads what the process
+// may read.
+//
+// @implements TC_10@1.1.1
+func Test_NoAccess_ReadsWhatTheProcessMay(t *testing.T) {
+
+	conn, _ := folder(t)
+	label, err := conn.At("L050.0", "1.2.3", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	err = conn.Walk(label, func(f connector.File) error {
+		n++
+		_, err := conn.Content(label, f)
+		return err
+	})
+	if err != nil || n != 2 {
+		t.Errorf("%d files read, %v: want both files of the library", n, err)
+	}
+}
+
+// A file the process may not read is an error naming the file; the
+// connector asks for no access of its own.
+//
+// @implements TC_11@1.1.1
+func Test_NoAccess_AFileTheProcessMayNotRead(t *testing.T) {
+
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("the mode of a file keeps neither Windows nor root from reading it")
+	}
+	conn, root := folder(t)
+	locked := filepath.Join(root, "1.2.3", "README.md")
+	if err := os.Chmod(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o600) })
+	label, err := conn.At("L050.0", "1.2.3", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = conn.Content(label, connector.File{Path: "/tag/L050.0/README.md", InRepository: "1.2.3/README.md"})
+	if err == nil || !strings.Contains(err.Error(), filepath.Join("1.2.3", "README.md")) {
+		t.Errorf("a file the process may not read: %v, want an error naming it", err)
+	}
+}
+
+// A file named by its path below the folder of a library is read; a path
+// that names no file is an error naming the path.
+//
+// @implements TC_12@1.1.1, TC_13@1.1.1
+func Test_Content_AFileByItsPath(t *testing.T) {
+
+	conn, _ := folder(t)
+	label, err := conn.At("L050.0", "1.2.3", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	content, err := conn.Content(label, connector.File{InRepository: "1.2.3/README.md"})
+	if err != nil || string(content) != "# motor" {
+		t.Errorf("content %q, %v", content, err)
+	}
+	_, err = conn.Content(label, connector.File{InRepository: "1.2.3/no-such-file.md"})
+	if err == nil || !strings.Contains(err.Error(), filepath.Join("1.2.3", "no-such-file.md")) {
+		t.Errorf("a path that names no file: %v, want an error naming it", err)
+	}
+}
+
+// A link in the folder of a library to a folder outside it is not followed:
+// the files of the library alone, none below the link.
+//
+// @implements TC_23@1.1.1
+func Test_Walk_FollowsNoLink(t *testing.T) {
+
+	if runtime.GOOS == "windows" {
+		t.Skip("a link needs a privilege on Windows")
+	}
+	conn, root := folder(t)
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "secret.md"), []byte("outside"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, "1.2.3", "linked")); err != nil {
+		t.Fatal(err)
+	}
+	label, err := conn.At("L050.0", "1.2.3", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	if err := conn.Walk(label, func(f connector.File) error { got = append(got, f.InRepository); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []string{"1.2.3/README.md", "1.2.3/requirements/software-requirements.yaml"}) {
+		t.Errorf("files %v, want the two of the library and nothing below the link", got)
 	}
 }

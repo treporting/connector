@@ -19,7 +19,7 @@ var jiraAnswers = map[string]string{
 
 // the projects of a jira system
 //
-// @verifies SR_1@1.2.1
+// @implements TC_4@1.1.1
 func Test_JiraProjects(t *testing.T) {
 	status, body := ask(t, "JIRA", "", jiraAnswers, "/jira/projects", GetJiraProjects, "")
 	if status != 200 || strings.Join(rowsOf(t, body, "key"), " ") != "MOT" {
@@ -29,7 +29,7 @@ func Test_JiraProjects(t *testing.T) {
 
 // the versions of a jira project, oldest first
 //
-// @verifies SR_3@1.2.1
+// @implements TC_11@1.1.1
 func Test_JiraVersions(t *testing.T) {
 	status, body := ask(t, "JIRA", "", jiraAnswers, "/jira/versions", GetJiraVersions, "&project=MOT")
 	if status != 200 || strings.Join(rowsOf(t, body, "name"), " ") != "1.0 2.0" {

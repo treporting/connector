@@ -43,7 +43,7 @@ func askSystem(t *testing.T, query string) (int, map[string]any) {
 
 // the type and the urls of the system, and nothing of who reads it
 //
-// @verifies SR_10@1.1.1
+// @implements TC_30@1.1.1
 func Test_System_IsItsTypeAndItsUrlsOnly(t *testing.T) {
 	status, got := askSystem(t, "?systemId=7")
 	want := map[string]any{"id": float64(7), "system": "SVN",
@@ -60,7 +60,7 @@ func Test_System_IsItsTypeAndItsUrlsOnly(t *testing.T) {
 
 // an id no system has is said as such
 //
-// @verifies SR_10@1.1.1
+// @implements TC_31@1.1.1
 func Test_System_UnknownIsNotFound(t *testing.T) {
 	status, got := askSystem(t, "?systemId=8")
 	if status != 404 || got["error"] != "no system 8" {
@@ -86,7 +86,7 @@ func sendSystem(t *testing.T, router *fiber.App, method, route string, body []by
 // with them and without its password, added once only, and removed by its
 // number
 //
-// @verifies SR_9@1.1.1, SR_10@1.1.1, SR_11@1.1.1
+// @implements TC_26@1.1.1, TC_27@1.1.1, TC_29@1.1.1, TC_33@1.1.1
 func Test_Systems_AddedAnsweredRemoved(t *testing.T) {
 
 	savedList, savedPass, savedLast := model.Systems.List, model.PgpPassword, model.Systems.LastUsedSystemID
@@ -138,7 +138,7 @@ func Test_Systems_AddedAnsweredRemoved(t *testing.T) {
 // its kind; a password left empty keeps the one kept, and a number no
 // system has is said as such
 //
-// @verifies SR_14@1.1.1
+// @implements TC_43@1.1.1, TC_44@1.1.1, TC_45@1.1.1, TC_46@1.1.1
 func Test_Systems_Changed(t *testing.T) {
 
 	savedList, savedPass, savedLast := model.Systems.List, model.PgpPassword, model.Systems.LastUsedSystemID
@@ -197,7 +197,7 @@ func Test_Systems_Changed(t *testing.T) {
 // the test of a system being changed takes the password kept where none is
 // entered, and the one entered where there is one
 //
-// @verifies SR_14@1.1.1
+// @implements TC_47@1.1.1, TC_48@1.1.1
 func Test_Connect_ThePasswordKept(t *testing.T) {
 
 	var asked []string

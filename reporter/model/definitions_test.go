@@ -46,7 +46,7 @@ func Test_Encrypt_Decrypt_AnyPassphraseLength(t *testing.T) {
 
 // A wrong passphrase has to fail, which is what the viewer's gate relies on.
 //
-// @verifies SR_13@1.1.1
+// @implements TC_42@1.1.1
 func Test_Decrypt_WrongPassphraseFails(t *testing.T) {
 
 	config := &packet.Config{DefaultCipher: packet.CipherAES256}
@@ -84,7 +84,7 @@ func Test_LoadPgpPassword(t *testing.T) {
 // The systems are kept encrypted: the file holds no password and no user in
 // plain, and the same passphrase reads them back with their access.
 //
-// @verifies SR_13@1.1.1
+// @implements TC_41@1.1.1
 func Test_TheSystemsAreKeptEncrypted(t *testing.T) {
 
 	saved, savedPass, savedLast := Systems.List, PgpPassword, Systems.LastUsedSystemID

@@ -57,7 +57,7 @@ func (s *system) cloud() *Bitbucket {
 // the workspace or the project and the repository; a url that names neither
 // is an error.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_1@1.1.1, TC_2@1.1.1, TC_3@1.1.1
 func Test_Open_TheUrlNamesTheAPI(t *testing.T) {
 
 	for address, want := range map[string]string{
@@ -92,7 +92,7 @@ func Test_Open_TheUrlNamesTheAPI(t *testing.T) {
 // A list of more than one page is read to its end on a Data Center: the
 // projects, the repositories of a project, the branches of a repository.
 //
-// @verifies SR_15@1.1.1, SR_16@1.1.1, SR_17@1.1.1
+// @implements TC_25@1.1.1, TC_27@1.1.1, TC_29@1.1.1
 func Test_EveryPage_DataCenter(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -123,7 +123,7 @@ func Test_EveryPage_DataCenter(t *testing.T) {
 // url of the next page: the workspaces, the repositories of a workspace, the
 // branches of a repository.
 //
-// @verifies SR_15@1.1.1, SR_16@1.1.1, SR_17@1.1.1
+// @implements TC_26@1.1.1, TC_28@1.1.1, TC_30@1.1.1
 func Test_EveryPage_Cloud(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -154,7 +154,7 @@ func Test_EveryPage_Cloud(t *testing.T) {
 // that commit, oldest first by that date - on a Data Center the date of the
 // commit asked, on Bitbucket Cloud the date of the tag's target.
 //
-// @verifies SR_8@1.1.1, SR_17@1.1.1
+// @implements TC_15@1.1.1
 func Test_Tags_OldestFirstWithTheDate(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -179,7 +179,7 @@ func Test_Tags_OldestFirstWithTheDate(t *testing.T) {
 // carries the cookies the system set before: a cookie set anew replaces the
 // one of its name, an answer that sets none keeps them.
 //
-// @verifies SR_1@1.1.1, SR_2@1.1.1, SR_5@1.1.1
+// @implements TC_6@1.1.1, TC_9@1.1.1
 func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -216,7 +216,7 @@ func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 // The certificate of the system is checked; a server whose certificate is not
 // trusted answers nothing, unless the client is made to skip the check.
 //
-// @verifies SR_6@1.1.1
+// @implements TC_10@1.1.1, TC_11@1.1.1
 func Test_TheCertificateIsChecked(t *testing.T) {
 
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -235,7 +235,7 @@ func Test_TheCertificateIsChecked(t *testing.T) {
 // the server and the REST API 1.0; of Bitbucket Cloud no server and the REST
 // API 2.0.
 //
-// @verifies SR_7@1.1.1
+// @implements TC_12@1.1.1, TC_13@1.1.1, TC_14@1.1.1
 func Test_GetServerInfo_TheVersions(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -261,7 +261,7 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 // its date and the files it changed - of any branch, at most as many as asked
 // for.
 //
-// @verifies SR_20@1.1.1
+// @implements TC_35@1.1.1, TC_36@1.1.1
 func Test_TheCommitsOfABranch(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -298,7 +298,7 @@ func Test_TheCommitsOfABranch(t *testing.T) {
 
 // The files changed from one commit to another, each with its path and how.
 //
-// @verifies SR_21@1.1.1
+// @implements TC_37@1.1.1
 func Test_TheChangesBetweenTwoCommits(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -322,7 +322,7 @@ func Test_TheChangesBetweenTwoCommits(t *testing.T) {
 // Without an access the client sends no login: an empty one is refused where
 // reading is open to anyone.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_5@1.1.1
 func Test_NoAccessNoLogin(t *testing.T) {
 
 	s := newSystem(t, map[string]string{"/2.0/repositories/motor?pagelen=100": `{"values": [{"slug": "ecu"}]}`}, nil)
@@ -338,7 +338,7 @@ func Test_NoAccessNoLogin(t *testing.T) {
 // url, its status and the first 200 characters of the answer; a system that
 // cannot be reached with what the network said.
 //
-// @verifies SR_3@1.1.1
+// @implements TC_7@1.1.1, TC_8@1.1.1
 func Test_AnErrorIsSaid(t *testing.T) {
 
 	answer := strings.Repeat("ä", 150) + strings.Repeat("x", 100)
@@ -356,6 +356,56 @@ func Test_AnErrorIsSaid(t *testing.T) {
 	client = NewBitbucketClient(server.URL, "/rest/api/1.0", "user", "token", false, false)
 	if _, err := client.GetProjects(); err == nil || !strings.Contains(err.Error(), strings.TrimPrefix(server.URL, "http://")) {
 		t.Errorf("a system gone: %v, want the url and what the network said", err)
+	}
+}
+
+// The files of a tag and of a branch, each with its path in the repository,
+// on a Data Center and on Bitbucket Cloud.
+//
+// @implements TC_31@1.1.1, TC_32@1.1.1
+func Test_GetFiles_OfATagAndOfABranch(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/1.0/projects/MOT/repos/ecu/files?at=v1&limit=100&start=0":   `{"values": ["README.md", "requirements/sr.yaml"], "isLastPage": true}`,
+		"/rest/api/1.0/projects/MOT/repos/ecu/files?at=main&limit=100&start=0": `{"values": ["README.md", "requirements/sr.yaml"], "isLastPage": true}`,
+		"/2.0/repositories/motor/ecu/src/v1/?pagelen=100": `{"values": [
+			{"path": "README.md", "type": "commit_file"}, {"path": "requirements", "type": "commit_directory"}]}`,
+		"/2.0/repositories/motor/ecu/src/v1/requirements/?pagelen=100": `{"values": [{"path": "requirements/sr.yaml", "type": "commit_file"}]}`,
+		"/2.0/repositories/motor/ecu/src/main/?pagelen=100": `{"values": [
+			{"path": "README.md", "type": "commit_file"}, {"path": "requirements", "type": "commit_directory"}]}`,
+		"/2.0/repositories/motor/ecu/src/main/requirements/?pagelen=100": `{"values": [{"path": "requirements/sr.yaml", "type": "commit_file"}]}`,
+	}, nil)
+	for kind, client := range map[string]*Bitbucket{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		owner := map[string]string{"dc": "MOT", "cloud": "motor"}[kind]
+		for _, ref := range []string{"v1", "main"} {
+			files, err := client.GetFiles(owner, "ecu", ref, "")
+			if err != nil || strings.Join(files, " ") != "README.md requirements/sr.yaml" {
+				t.Errorf("%s at %s: %v %v, want README.md and requirements/sr.yaml", kind, ref, files, err)
+			}
+		}
+	}
+}
+
+// The content of a file named by its path at a tag and at a branch, on a
+// Data Center and on Bitbucket Cloud.
+//
+// @implements TC_33@1.1.1, TC_34@1.1.1
+func Test_GetContent_AtATagAndAtABranch(t *testing.T) {
+
+	s := newSystem(t, map[string]string{
+		"/rest/api/1.0/projects/MOT/repos/ecu/raw/requirements/sr.yaml?at=v1":   "at the tag",
+		"/rest/api/1.0/projects/MOT/repos/ecu/raw/requirements/sr.yaml?at=main": "at the branch",
+		"/2.0/repositories/motor/ecu/src/v1/requirements/sr.yaml":               "at the tag",
+		"/2.0/repositories/motor/ecu/src/main/requirements/sr.yaml":             "at the branch",
+	}, nil)
+	for kind, client := range map[string]*Bitbucket{"dc": s.dataCenter(), "cloud": s.cloud()} {
+		owner := map[string]string{"dc": "MOT", "cloud": "motor"}[kind]
+		for ref, want := range map[string]string{"v1": "at the tag", "main": "at the branch"} {
+			got, err := client.GetContent(owner, "ecu", ref, "requirements/sr.yaml")
+			if err != nil || string(got) != want {
+				t.Errorf("%s at %s: %q %v, want %q", kind, ref, got, err, want)
+			}
+		}
 	}
 }
 

@@ -18,7 +18,7 @@ var confluenceAnswers = map[string]string{
 
 // the spaces of a confluence system
 //
-// @verifies SR_1@1.2.1
+// @implements TC_3@1.1.1
 func Test_ConfluenceSpaces(t *testing.T) {
 	status, body := ask(t, "CONFLUENCE", "", confluenceAnswers, "/confluence/spaces", GetConfluenceSpaces, "")
 	if status != 200 || strings.Join(rowsOf(t, body, "key"), " ") != "MOT" {
@@ -29,7 +29,7 @@ func Test_ConfluenceSpaces(t *testing.T) {
 // the pages of a space, each with its path of page titles from the top of
 // the space, in the order of the tree
 //
-// @verifies SR_4@1.2.1
+// @implements TC_13@1.1.1
 func Test_ConfluencePagesWithTheirPath(t *testing.T) {
 	status, body := ask(t, "CONFLUENCE", "", confluenceAnswers, "/confluence/pages", GetConfluencePages, "&space=MOT")
 	if status != 200 || strings.Join(rowsOf(t, body, "path"), ", ") != "Home, Home/Specs, Home/Specs/SYS" ||

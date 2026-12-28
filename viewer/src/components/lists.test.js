@@ -59,7 +59,7 @@ afterAll(() => {
 
 afterEach(cleanup);
 
-// @verifies SR_1@1.2.1
+// @implements TC_1@1.1.1, TC_2@1.1.1, TC_3@1.1.1, TC_4@1.1.1
 describe("the organizations of the source system chosen", () => {
 
 	it("of GITHUB: the organizations, with their login", () => {
@@ -83,7 +83,7 @@ describe("the organizations of the source system chosen", () => {
 	});
 });
 
-// @verifies SR_2@1.2.1
+// @implements TC_5@1.1.1, TC_6@1.1.1, TC_7@1.1.1
 describe("the repositories of an organization chosen", () => {
 
 	it("of GITHUB: the repositories, with their name", () => {
@@ -104,7 +104,7 @@ describe("the repositories of an organization chosen", () => {
 	});
 });
 
-// @verifies SR_3@1.2.1
+// @implements TC_8@1.1.1, TC_9@1.1.1, TC_10@1.1.1
 describe("the branches and the tags of a repository chosen", () => {
 
 	it("of GITHUB: a branch and a tag, with their name", () => {
@@ -127,7 +127,7 @@ describe("the branches and the tags of a repository chosen", () => {
 	});
 });
 
-// @verifies SR_4@1.2.1
+// @implements TC_11@1.1.1, TC_12@1.1.1, TC_13@1.1.1, TC_14@1.1.1
 describe("the files of a branch or tag chosen, each with its path in the repository", () => {
 
 	it("of GITHUB: a file with its path", () => {
@@ -154,7 +154,7 @@ describe("the files of a branch or tag chosen, each with its path in the reposit
 	});
 });
 
-// @verifies SR_6@2.1.1
+// @implements TC_15@1.1.1, TC_16@1.1.1
 describe("the revisions with their author, their date and the files they changed", () => {
 
 	it("of SVN: a revision with its author, its date and the files it changed", () => {

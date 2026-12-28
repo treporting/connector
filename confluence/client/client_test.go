@@ -63,7 +63,7 @@ func (s *system) cloud() *Confluence {
 // The url says which of the two the system is: a site of Confluence Cloud,
 // or a Data Center at a host of its own.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_1@1.1.1, TC_2@1.1.1
 func Test_TheUrlNamesTheSystem(t *testing.T) {
 
 	for address, cloud := range map[string]bool{
@@ -88,7 +88,7 @@ func Test_TheUrlNamesTheSystem(t *testing.T) {
 // carries the cookies the system set before: a cookie set anew replaces the
 // one of its name, an answer that sets none keeps them.
 //
-// @verifies SR_1@1.1.1, SR_2@1.1.1, SR_5@1.1.1
+// @implements TC_3@1.1.1, TC_4@1.1.1, TC_5@1.1.1, TC_14@1.1.1
 func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -132,7 +132,7 @@ func Test_GetWithTheLoginAndTheCookies(t *testing.T) {
 // The certificate of the system is checked; a server whose certificate is not
 // trusted answers nothing, unless the client is made to skip the check.
 //
-// @verifies SR_6@1.1.1
+// @implements TC_17@1.1.1, TC_18@1.1.1
 func Test_TheCertificateIsChecked(t *testing.T) {
 
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -151,7 +151,7 @@ func Test_TheCertificateIsChecked(t *testing.T) {
 // the server from its manifest, of Confluence Cloud none; the REST API 1 of
 // both.
 //
-// @verifies SR_7@1.1.1
+// @implements TC_19@1.1.1, TC_20@1.1.1, TC_21@1.1.1
 func Test_GetServerInfo_TheVersions(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -176,7 +176,7 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 // A list of more than one page is read to its end, by the url of the next
 // one: the spaces, the pages of a space, the attachments of a page.
 //
-// @verifies SR_14@1.1.1, SR_15@1.1.1, SR_16@1.1.1
+// @implements TC_37@1.1.1, TC_38@1.1.1, TC_39@1.1.1
 func Test_EveryPage(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -208,7 +208,7 @@ func Test_EveryPage(t *testing.T) {
 // The pages of a space as a tree, each with its id, its title and its
 // version, the number and the date of it.
 //
-// @verifies SR_12@1.1.1, SR_15@1.1.1
+// @implements TC_31@1.1.1
 func Test_ThePagesAsATree(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -243,7 +243,7 @@ func Test_ThePagesAsATree(t *testing.T) {
 // The attachments of a page, each with its id, its file name and its version,
 // the number and the date of it.
 //
-// @verifies SR_12@1.1.1, SR_16@1.1.1
+// @implements TC_32@1.1.1
 func Test_TheAttachmentsWithTheirVersion(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -264,7 +264,7 @@ func Test_TheAttachmentsWithTheirVersion(t *testing.T) {
 // version and at a version named; an attachment named by its id, byte for
 // byte as Confluence holds it.
 //
-// @verifies SR_13@1.1.1, SR_17@1.1.1
+// @implements TC_35@1.1.1, TC_36@1.1.1, TC_40@1.1.1, TC_41@1.1.1
 func Test_TheTextOfAPageAndAnAttachment(t *testing.T) {
 
 	data := "\x89PNG\r\n\x1a\n\x00\x01\xff"
@@ -293,7 +293,7 @@ func Test_TheTextOfAPageAndAnAttachment(t *testing.T) {
 // from the REST API of Confluence Cloud, from the experimental one of a Data
 // Center, every page.
 //
-// @verifies SR_18@1.1.1
+// @implements TC_42@1.1.1, TC_43@1.1.1
 func Test_TheVersionsOfAPage(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -355,7 +355,7 @@ func limited(t *testing.T, headers ...map[string]string) (*Confluence, *int) {
 // A request the system answers with 401 or 5xx is made three times in all,
 // one second longer apart each time; another error is said at once.
 //
-// @verifies SR_4@1.1.1
+// @implements TC_10@1.1.1, TC_11@1.1.1, TC_12@1.1.1, TC_13@1.1.1
 func Test_A401Or5xxIsAskedAgain(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -393,7 +393,7 @@ func Test_A401Or5xxIsAskedAgain(t *testing.T) {
 // A request asked again goes without the cookies the system set; the request
 // after it carries them again.
 //
-// @verifies SR_5@1.1.1
+// @implements TC_15@1.1.1, TC_16@1.1.1
 func Test_AskedAgainWithoutTheCookies(t *testing.T) {
 
 	keepWaits(t)
@@ -427,7 +427,7 @@ func Test_AskedAgainWithoutTheCookies(t *testing.T) {
 // after as long as the answer asks, or else twice as long as the time before,
 // from one second on.
 //
-// @verifies SR_22@1.1.1
+// @implements TC_46@1.1.1, TC_47@1.1.1, TC_48@1.1.1, TC_49@1.1.1
 func Test_A429IsAskedAgain(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -467,7 +467,7 @@ func (b bounded) Deadline() time.Time { return b.deadline }
 // A wait that would end after the deadline of the transport is not waited:
 // the 429 is said at once.
 //
-// @verifies SR_22@1.1.1
+// @implements TC_50@1.1.1
 func Test_NoWaitPastTheDeadline(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -481,7 +481,7 @@ func Test_NoWaitPastTheDeadline(t *testing.T) {
 
 // Each wait after a 429 is up to a fifth longer at random.
 //
-// @verifies SR_22@1.1.1
+// @implements TC_51@1.1.1
 func Test_AWaitUpToAFifthLonger(t *testing.T) {
 
 	longer := map[bool]bool{}
@@ -500,7 +500,7 @@ func Test_AWaitUpToAFifthLonger(t *testing.T) {
 // Where an answer says no request is left, the next request waits as long as
 // it asks; where one is left, or it asks for no time, it does not.
 //
-// @verifies SR_23@1.1.1
+// @implements TC_52@1.1.1, TC_53@1.1.1, TC_54@1.1.1, TC_55@1.1.1
 func Test_NoRequestLeft(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -541,7 +541,7 @@ func Test_NoRequestLeft(t *testing.T) {
 // url, its status and the first 200 characters of the answer; a system that
 // cannot be reached with what the network said.
 //
-// @verifies SR_3@1.1.1
+// @implements TC_8@1.1.1, TC_9@1.1.1
 func Test_AnErrorIsSaid(t *testing.T) {
 
 	answer := strings.Repeat("ä", 150) + strings.Repeat("x", 100)
@@ -573,7 +573,7 @@ func must[T any](value T, err error) T {
 // The labels and the content properties of a page, the labels and the media
 // type of an attachment, as Confluence holds them.
 //
-// @verifies SR_21@1.1.1
+// @implements TC_44@1.1.1, TC_45@1.1.1
 func Test_TheLabelsPropertiesAndMediaType(t *testing.T) {
 
 	s := newSystem(t, map[string]string{

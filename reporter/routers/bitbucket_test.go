@@ -58,7 +58,7 @@ var bitbucketAnswers = map[string]string{
 
 // the projects of a bitbucket system
 //
-// @verifies SR_1@1.2.1
+// @implements TC_2@1.1.1
 func Test_BitbucketProjects(t *testing.T) {
 	status, body := ask(t, "BITBUCKET", "", bitbucketAnswers, "/bitbucket/projects", GetBitbucketProjects, "")
 	if status != 200 || strings.Join(rowsOf(t, body, "key"), " ") != "MOT" {
@@ -68,7 +68,7 @@ func Test_BitbucketProjects(t *testing.T) {
 
 // the repositories of a bitbucket project
 //
-// @verifies SR_2@1.2.1
+// @implements TC_6@1.1.1
 func Test_BitbucketRepositories(t *testing.T) {
 	status, body := ask(t, "BITBUCKET", "", bitbucketAnswers, "/bitbucket/repositories", GetBitbucketRepositories, "&project=MOT")
 	if status != 200 || strings.Join(rowsOf(t, body, "slug"), " ") != "ecu" {
@@ -78,7 +78,7 @@ func Test_BitbucketRepositories(t *testing.T) {
 
 // the branches and the tags of a bitbucket repository
 //
-// @verifies SR_3@1.2.1
+// @implements TC_10@1.1.1
 func Test_BitbucketBranchesAndTags(t *testing.T) {
 	status, body := ask(t, "BITBUCKET", "", bitbucketAnswers, "/bitbucket/branches", GetBitbucketBranches, "&project=MOT&repository=ecu")
 	if status != 200 || strings.Join(rowsOf(t, body, "displayId"), " ") != "main" {
@@ -93,7 +93,7 @@ func Test_BitbucketBranchesAndTags(t *testing.T) {
 // the commits of a branch with their author and their date, and the files a
 // commit changed
 //
-// @verifies SR_6@2.1.1
+// @implements TC_22@1.1.1, TC_23@1.1.1
 func Test_BitbucketCommits(t *testing.T) {
 	status, body := ask(t, "BITBUCKET", "", bitbucketAnswers, "/bitbucket/commits", GetBitbucketCommits, "&project=MOT&repository=ecu&branch=main")
 	if status != 200 || strings.Join(rowsOf(t, body, "id"), " ") != "c2" || !strings.Contains(body, "anna") || !strings.Contains(body, "1796205600000") {

@@ -9,7 +9,7 @@ import (
 
 // a message sealed is opened with the same passphrase, and not with another
 //
-// @verifies SR_10@1.1.1
+// @implements TC_32@1.1.1
 func Test_Seal_Open(t *testing.T) {
 
 	sealed, err := Seal([]byte("the systems"), []byte("passphrase of the test"))
@@ -33,7 +33,7 @@ func Test_Seal_Open(t *testing.T) {
 // what the Web Crypto API of the browser sealed - written once by sealed.js
 // of viewer-connector, in node - is opened here
 //
-// @verifies SR_9@1.1.1
+// @implements TC_28@1.1.1
 func Test_Open_WhatTheBrowserSealed(t *testing.T) {
 
 	const browser = `{"salt":"3Bkqde0nfiQxCImq/iQTPQ==","iv":"eAn49j69I6GiIwXd","ciphertext":"C6YGSowqf10hijTDtJxGEzAoiZec1tj5W3VrkAGG0mqfhtBIxsz/8fP55SQ9E+JGVg=="}`
@@ -45,7 +45,7 @@ func Test_Open_WhatTheBrowserSealed(t *testing.T) {
 
 // what is no sealed message is said so
 //
-// @verifies SR_12@1.1.1
+// @implements TC_40@1.1.1
 func Test_Open_NoSealedMessage(t *testing.T) {
 
 	for _, body := range []string{"no system", `{"salt":"x","iv":"y","ciphertext":"z"}`, `{}`} {

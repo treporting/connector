@@ -69,7 +69,7 @@ func both(t *testing.T) map[string]connector.Connector {
 // The url names the repository and the API; one that names none is an
 // error.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_4@1.1.1
 func Test_New_TheUrlNamesTheRepository(t *testing.T) {
 	for kind, conn := range both(t) {
 		want := map[string]string{"dc": "BITBUCKET/MOT/ecu", "cloud": "BITBUCKET/motor/ecu"}[kind]
@@ -85,7 +85,7 @@ func Test_New_TheUrlNamesTheRepository(t *testing.T) {
 // The libraries are the tags, each with the commit it names and its date,
 // oldest first.
 //
-// @verifies SR_8@1.1.1
+// @implements TC_16@1.1.1
 func Test_Labels_TheTagsOldestFirst(t *testing.T) {
 	for kind, conn := range both(t) {
 		labels, err := conn.Labels()
@@ -108,7 +108,7 @@ func Test_Labels_TheTagsOldestFirst(t *testing.T) {
 // the workspace or the project and the repository, and a revision not named
 // one too.
 //
-// @verifies SR_9@1.1.1, SR_10@1.1.1
+// @implements TC_17@1.1.1, TC_18@1.1.1, TC_19@1.1.1
 func Test_At_AFolderAtACommit(t *testing.T) {
 	for kind, conn := range both(t) {
 		label, err := conn.At("R1", "/requirements/", "v1")
@@ -129,7 +129,7 @@ func Test_At_AFolderAtACommit(t *testing.T) {
 // folder of the library; a folder the tree does not hold is an error with
 // the folder and the commit.
 //
-// @verifies SR_11@1.1.1, SR_12@1.1.1
+// @implements TC_20@1.1.1, TC_21@1.1.1, TC_22@1.1.1
 func Test_Walk_TheFilesBelowTheFolder(t *testing.T) {
 	for kind, conn := range both(t) {
 		for folder, want := range map[string]string{
@@ -154,7 +154,7 @@ func Test_Walk_TheFilesBelowTheFolder(t *testing.T) {
 
 // The content of a file, byte for byte as the system holds it.
 //
-// @verifies SR_14@1.1.1
+// @implements TC_24@1.1.1
 func Test_Content_ByteForByte(t *testing.T) {
 	for kind, conn := range both(t) {
 		got, err := conn.Content(connector.Label{Name: "v1", ID: "c1"}, connector.File{InRepository: "requirements/sr.yaml"})
@@ -167,7 +167,7 @@ func Test_Content_ByteForByte(t *testing.T) {
 // The revision of a file is the commit that last changed it, up to the
 // commit of the library.
 //
-// @verifies SR_13@1.1.1
+// @implements TC_23@1.1.1
 func Test_Revision_TheLastCommitOfTheFile(t *testing.T) {
 	for kind, conn := range both(t) {
 		got, err := conn.Revision(connector.Label{Name: "v1", ID: "c1"}, connector.File{InRepository: "requirements/sr.yaml"})

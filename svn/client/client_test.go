@@ -37,13 +37,16 @@ func svn(t *testing.T, answers map[string]string) *SvnClient {
 // characters of the answer - REPORT, OPTIONS and GET handed it back as
 // content with no error.
 //
-// @verifies SR_11@1.1.1, SR_14@1.1.1, SR_19@1.1.1
+// @implements TC_18@1.1.1, TC_20@1.1.1
 func Test_AnErrorPageIsAnError(t *testing.T) {
 
 	client := svn(t, nil)
 	_, logErr := client.GetLogs("/trunk", "1", "2")
 	_, listErr := client.GetList("/trunk", "2")
-	_, fileErr := client.GetFileAsStream("/trunk/a.txt", "2")
+	content, fileErr := client.GetFileAsStream("/trunk/a.txt", "2")
+	if len(content) != 0 {
+		t.Errorf("GetFileAsStream of a 404 handed back %q as content", content)
+	}
 	for name, err := range map[string]error{"GetLogs": logErr, "GetList": listErr, "GetFileAsStream": fileErr,
 		"Options": client.Options("/trunk")} {
 		if err == nil {
@@ -64,8 +67,7 @@ func Test_AnErrorPageIsAnError(t *testing.T) {
 // An empty log or list is no panic: a folder with no revision in the span,
 // or with no file.
 //
-// @implements TC_10@1.1.1
-// @verifies SR_8@1.1.1
+// @implements TC_10@1.1.1, TC_16@1.1.1
 func Test_AnEmptyLogOrList(t *testing.T) {
 
 	client := svn(t, map[string]string{
@@ -239,7 +241,7 @@ func Test_FixSlashes_AnEmptyPath(t *testing.T) {
 // a Basic one comes first; a quoted qop with a comma; the uri the request
 // asks; nc as eight hex digits, counting.
 //
-// @verifies SR_17@1.2.1
+// @implements TC_23@1.1.1
 func Test_Digest_AsTheServerAsks(t *testing.T) {
 
 	ha1 := md5hex("user:svn:secret")
@@ -287,7 +289,7 @@ func md5hex(text string) string {
 // Requests at the same time each carry their own login, not one in the
 // headers every request shares. Run with -race to see the difference.
 //
-// @verifies SR_17@1.2.1
+// @implements TC_22@1.1.1
 func Test_RequestsAtTheSameTime(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -319,7 +321,7 @@ func Test_RequestsAtTheSameTime(t *testing.T) {
 // they are named and SVN's with "svn:", and none of WebDAV's - no name is
 // fixed in code.
 //
-// @verifies SR_22@1.1.1
+// @implements TC_27@1.1.1, TC_28@1.1.1
 func Test_GetProperties_EveryOneAsTheSystemHoldsIt(t *testing.T) {
 
 	client := svn(t, map[string]string{"PROPFIND /svn/repo/!svn/rvr/2/trunk/a.txt": `<?xml version="1.0" encoding="utf-8"?>
@@ -354,7 +356,7 @@ func Test_GetProperties_EveryOneAsTheSystemHoldsIt(t *testing.T) {
 // the first 200 characters of the answer - not the root of the repository
 // and the status alone.
 //
-// @verifies SR_14@1.1.1
+// @implements TC_21@1.1.1
 func Test_ARefusedLoginNamesTheUrlAndTheAnswer(t *testing.T) {
 
 	for _, scheme := range []string{`Basic realm="svn"`, `Negotiate`} {
@@ -382,7 +384,7 @@ func Test_ARefusedLoginNamesTheUrlAndTheAnswer(t *testing.T) {
 // its challenge the answer with the user - and the file. The domain goes
 // with the negotiation; the answer takes the server's name of it.
 //
-// @verifies SR_17@1.2.1
+// @implements TC_24@1.1.1
 func Test_NTLM_TheHandshake(t *testing.T) {
 
 	var mutex sync.Mutex
@@ -455,7 +457,7 @@ func utf16le(s string) string {
 // revision and its author - the author as the element creator-displayname
 // of each item, as SVN 1.14 on Apache 2.4 answers it (recorded there).
 //
-// @verifies SR_18@1.1.1
+// @implements TC_25@1.1.1
 func Test_GetList_TheAuthorOfEachItem(t *testing.T) {
 
 	client := svn(t, map[string]string{"REPORT /svn/repo/!svn/rvr/2/trunk": `<?xml version="1.0" encoding="utf-8"?>
@@ -476,5 +478,119 @@ func Test_GetList_TheAuthorOfEachItem(t *testing.T) {
 	want := "dir /trunk r2 ben, file /trunk/a.yaml r2 ben, dir /trunk/docs r1 anna, file /trunk/docs/b.md r1 anna"
 	if strings.Join(got, ", ") != want {
 		t.Errorf("items %v, want %s", got, want)
+	}
+}
+
+// Every kind of request the client makes - the options, a log, a list, the
+// properties and the content of a file - only reads: each asks OPTIONS,
+// PROPFIND, REPORT or GET.
+//
+// @implements TC_19@1.1.1
+func Test_EveryRequestOnlyReads(t *testing.T) {
+
+	var mutex sync.Mutex
+	var methods []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mutex.Lock()
+		methods = append(methods, r.Method)
+		mutex.Unlock()
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+	client := NewSvnClient(false, server.URL+"/svn/repo", "", "user", "secret", "", false)
+	_ = client.Options("/trunk")
+	_, _ = client.GetLogs("/trunk", "1", "2")
+	_, _ = client.GetList("/trunk", "2")
+	_, _ = client.GetProperties("trunk/a.txt", "2")
+	_, _ = client.GetFileAsStream("/trunk/a.txt", "2")
+	if len(methods) < 5 {
+		t.Fatalf("methods %v: want a request of each kind", methods)
+	}
+	for _, method := range methods {
+		switch method {
+		case http.MethodOptions, "PROPFIND", "REPORT", http.MethodGet:
+		default:
+			t.Errorf("a request asked %s, which may change the repository; all: %v", method, methods)
+		}
+	}
+}
+
+// An access that names a proxy reaches the system through that proxy: the
+// proxy is asked for the url of the system, and its answer is the content.
+//
+// @implements TC_29@1.1.1
+func Test_AProxyNamedIsAsked(t *testing.T) {
+
+	var asked string
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.String()
+		_, _ = w.Write([]byte("a: 1"))
+	}))
+	defer proxy.Close()
+	client := NewSvnClient(false, "http://svn.example.invalid/svn/repo", "", "user", "secret", proxy.URL, false)
+	content, err := client.GetFileAsStream("/trunk/a.txt", "2")
+	if err != nil || string(content) != "a: 1" {
+		t.Fatalf("content %q, %v", content, err)
+	}
+	if asked != "http://svn.example.invalid/svn/repo/%21svn/rvr/2/trunk/a.txt" {
+		t.Errorf("the proxy was asked %q, want the url of the system", asked)
+	}
+}
+
+// An access that names no proxy reaches the system directly: the system is
+// asked for its own path, not as a proxy for another url.
+//
+// @implements TC_30@1.1.1
+func Test_NoProxyNamedTheSystemIsAskedDirectly(t *testing.T) {
+
+	var asked string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.RequestURI
+		_, _ = w.Write([]byte("a: 1"))
+	}))
+	defer server.Close()
+	client := NewSvnClient(false, server.URL+"/svn/repo", "", "user", "secret", "", false)
+	content, err := client.GetFileAsStream("/trunk/a.txt", "2")
+	if err != nil || string(content) != "a: 1" {
+		t.Fatalf("content %q, %v", content, err)
+	}
+	if asked != "/svn/repo/%21svn/rvr/2/trunk/a.txt" {
+		t.Errorf("the system was asked %q, want its own path", asked)
+	}
+}
+
+// A server whose certificate no authority the client trusts has signed is
+// an error, and no content, unless the access asks to skip the check: then
+// the content is read.
+//
+// @implements TC_31@1.1.1, TC_32@1.1.1
+func Test_TheCertificateIsChecked(t *testing.T) {
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("a: 1"))
+	}))
+	defer server.Close()
+	checked := NewSvnClient(false, server.URL+"/svn/repo", "", "user", "secret", "", false)
+	if content, err := checked.GetFileAsStream("/trunk/a.txt", "2"); err == nil || len(content) != 0 {
+		t.Errorf("content %q, %v: want an error and no content", content, err)
+	}
+	skipped := NewSvnClient(false, server.URL+"/svn/repo", "", "user", "secret", "", true)
+	if content, err := skipped.GetFileAsStream("/trunk/a.txt", "2"); err != nil || string(content) != "a: 1" {
+		t.Errorf("content %q, %v: want the content, the check skipped", content, err)
+	}
+}
+
+// The content of a file at a revision is the content it had then: read at
+// the older of two revisions, byte for byte that one, not the newer.
+//
+// @implements TC_35@1.1.1
+func Test_GetFileAsStream_TheContentAtTheRevision(t *testing.T) {
+
+	client := svn(t, map[string]string{
+		"GET /svn/repo/!svn/rvr/1/trunk/a.txt": "a: 1\r\n",
+		"GET /svn/repo/!svn/rvr/2/trunk/a.txt": "a: 2\r\n",
+	})
+	if content, err := client.GetFileAsStream("/trunk/a.txt", "1"); err != nil || string(content) != "a: 1\r\n" {
+		t.Errorf("content at revision 1 %q, %v: want the content of revision 1", content, err)
 	}
 }
