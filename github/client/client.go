@@ -117,7 +117,7 @@ const retries = 3
 // @implements SR_14@1.3.1, SR_15@1.2.1, SR_30@1.1.1
 func (c *Client) execRequest(method string, url string, accept string) (contents []byte, header http.Header, status int, err error) {
 	if c.Verbose {
-		fmt.Println(". github.buildAndExecRequest .. url = " + url)
+		fmt.Println(". github.execRequest .. url = " + url)
 	}
 
 	req, err := http.NewRequest(method, url, nil)

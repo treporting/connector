@@ -177,7 +177,7 @@ func (svnClient *SvnClient) command(method string, path string, body string, dep
 }
 func (svnClient *SvnClient) execCmdGetResponseAsByte(method string, path string) ([]byte, error) {
 	if svnClient.verbose {
-		fmt.Println(". requests.execCmdGetByte() path = " + path)
+		fmt.Println(". requests.execCmdGetResponseAsByte() path = " + path)
 	}
 	
 	rs, err := svnClient.req(method, path, strings.NewReader(""), func(rq *http.Request) {
