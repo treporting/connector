@@ -5,17 +5,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	//"path"
 	"strings"
-	//"strconv"
-	//"encoding/xml"
-	//b64 "encoding/base64"
-	//"strconv"
 
 	"github.com/Azure/go-ntlmssp"
 )
-
-var debug bool
 
 // @implements SR_13@1.2.1, SR_17@1.2.1
 func (svnClient *SvnClient) req(method, path string, body io.Reader, intercept func(*http.Request)) (req *http.Response, err error) {
@@ -51,14 +44,9 @@ func (svnClient *SvnClient) req(method, path string, body io.Reader, intercept f
 	auth.Authorize(r)
 
 	if intercept != nil {
-		//fmt.Println("intercept")
 		intercept(r)
 	}
-	
-	// +++
-	if debug {
-		fmt.Println(ToStringRequestFormatted(r))
-	}
+
 	
 	httpClient := svnClient.httpClient
 	if auth.Type() == "NTLM" {
@@ -69,15 +57,8 @@ func (svnClient *SvnClient) req(method, path string, body io.Reader, intercept f
 	if err != nil {
 		return nil, err
 	}
-	
-	if debug {
-		fmt.Println(ToStringResponseFormatted(rs))
-	}
-	// +++
-		
+
 	if rs.StatusCode == 401 && auth.Type() == "NoAuth" {
-		//fmt.Println("rs.StatusCode == 401 && svnClient.auth.Type() == NoAuth")
-		
 		
 		// retrieve Www-Authenticate header from response
 		authHeaders := rs.Header.Values("WWW-Authenticate")
@@ -87,9 +68,7 @@ func (svnClient *SvnClient) req(method, path string, body io.Reader, intercept f
 		var basicString string
 		var ntlmChallengeString string
 		
-		//fmt.Println("check WWW-Authenticate headers ..")
 		for _, h := range authHeaders {
-			//fmt.Println(h)
 			if strings.HasPrefix(h, "Digest") {
 				digestString = h
 			} else if strings.HasPrefix(h, "Basic") {
@@ -98,7 +77,6 @@ func (svnClient *SvnClient) req(method, path string, body io.Reader, intercept f
 				ntlmChallengeString = strings.ReplaceAll(h, "NTLM ", "")
 			}
 		}
-		//fmt.Println(".. done check WWW-Authenticate headers")
 		
 		if strings.Compare(digestString, "") != 0 {
 			fmt.Println(".. do authorization using = Digest")
@@ -168,7 +146,6 @@ func (svnClient *SvnClient) command(method string, path string, body string, dep
 		fmt.Println(". requests.command")
 	}
 
-	//encodedPath := b64.URLEncoding.EncodeToString([]byte(path))
 	rs, err := svnClient.req(method, path, strings.NewReader(body), func(rq *http.Request) {
 		rq.Header.Set("connection", "keep-alive")
 		rq.Header.Add("Depth", depth)
@@ -178,10 +155,7 @@ func (svnClient *SvnClient) command(method string, path string, body string, dep
 		rq.Header.Add("DAV", "http://subversion.tigris.org/xmlns/dav/svn/log-revprops")
 
 		rq.Header.Add("Content-Type", "text/xml")
-		//rq.Header.Add("Content-Type", "application/xml;charset=UTF-8")
 		rq.Header.Add("Accept", "application/xml,text/xml")
-		//rq.Header.Add("Accept-Charset", "utf-8")
-		//rq.Header.Add("Accept-Encoding", "gzip")
 	})
 	if err != nil {
 		return "error on request", err
@@ -203,18 +177,13 @@ func (svnClient *SvnClient) command(method string, path string, body string, dep
 }
 func (svnClient *SvnClient) execCmdGetResponseAsByte(method string, path string) ([]byte, error) {
 	if svnClient.verbose {
-		fmt.Println(". requests.execCmdGetByte() path = " + path)
+		fmt.Println(". requests.execCmdGetResponseAsByte() path = " + path)
 	}
 	
-	//encodedPath := b64.URLEncoding.EncodeToString([]byte(path))
 	rs, err := svnClient.req(method, path, strings.NewReader(""), func(rq *http.Request) {
 		rq.Header.Set("connection", "keep-alive")
 		rq.Header.Add("User-Agent", "SVN/1.14.0 (x64-microsoft-windows) serf/1.3.9")
 		rq.Header.Add("Content-Type", "text/xml")
-		//rq.Header.Add("Content-Type", "application/xml;charset=UTF-8")
-		//rq.Header.Add("Accept", "application/xml,text/xml")
-		//rq.Header.Add("Accept-Charset", "utf-8")
-		//rq.Header.Add("Accept-Encoding", "gzip")
 	})
 	
 	if err != nil {

@@ -22,8 +22,6 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 )
-// show header for requests and response, for development
-var flagShowHeader = false
 
 type Client struct {
 	BaseUrl	string
@@ -119,7 +117,7 @@ const retries = 3
 // @implements SR_14@1.3.1, SR_15@1.2.1, SR_30@1.1.1
 func (c *Client) execRequest(method string, url string, accept string) (contents []byte, header http.Header, status int, err error) {
 	if c.Verbose {
-		fmt.Println(". github.buildAndExecRequest .. url = " + url)
+		fmt.Println(". github.execRequest .. url = " + url)
 	}
 
 	req, err := http.NewRequest(method, url, nil)
@@ -131,15 +129,10 @@ func (c *Client) execRequest(method string, url string, accept string) (contents
 	
 	// set cookies
 	for i := range c.Auth.SessionCookies {
-		//fmt.Println("add cookie = " + c.Auth.SessionCookies[i].Name)
 		req.AddCookie(c.Auth.SessionCookies[i])
 	}
 
 	// set headers
-	//
-	//req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:65.0) Gecko/20100101 Firefox/65.0")
-	//req.Header.Set("Accept", "application/json")
-    //req.Header.Set("Content-Type", "application/json")
 	a := c.Auth.Login + ":" + c.Auth.Password
 	req.Header.Add("Authorization","Basic " + base64.StdEncoding.EncodeToString([]byte(a)))
 	if accept != "" {
@@ -189,38 +182,6 @@ func (c *Client) execRequest(method string, url string, accept string) (contents
 	c.Auth.SessionCookies = resp.Cookies()
 
 	header = resp.Header
-	
-	// show response-headers and response-content
-	if flagShowHeader {
-		// Loop through req headers
-		fmt.Println(". request headers ..")
-		for name, headers := range req.Header {
-			name = strings.ToLower(name)
-			for _, h := range headers {
-				fmt.Println("header : " + name + " = " + h)
-			}
-		}	
-		// Loop through req cookies
-		fmt.Println(". request cookies ..")
-		for _, cookie := range req.Cookies() {
-			fmt.Println("cookie : " + cookie.Name)
-		}
-		// Loop through resp headers
-		fmt.Println(". response headers ..")
-		for name, headers := range resp.Header {
-			name = strings.ToLower(name)
-			for _, h := range headers {
-				fmt.Println("header : " + name + " = " + h)
-			}
-		}	
-		
-		// Loop through resp headers
-		fmt.Println(". response cookies ..")
-		for _, cookie := range resp.Cookies() {
-			fmt.Println("cookie : " + cookie.Name)
-		}
-	}
-	
 
 	return contents, header, resp.StatusCode, nil
 }
@@ -647,14 +608,9 @@ func (c *Client) GetTree(owner, repository, sha string) (GithubTree, error) {
 		fmt.Println(". github.GetTree .. url = " + url)
 	}
 
-	contents, header, err := c.buildAndExecRequest("GET", url, "link")
+	contents, _, err := c.buildAndExecRequest("GET", url, "link")
 	if err != nil {
 		return tree, fmt.Errorf("github.GetTree: %w", err)
-	}
-
-	if header != "" {
-		fmt.Println(". github.GetTree .. url = " + url)
-		fmt.Println(header)
 	}
 
 	if err := json.Unmarshal(contents, &tree); err != nil {

@@ -8,7 +8,6 @@
 package client
 
 import (
-	//"bytes"
 	"encoding/xml"
 	"io"
 	"net/http"
@@ -22,7 +21,6 @@ import (
 	"crypto/tls"
 	"sync"
 	
-	//"github.com/vadimi/go-http-ntlm"
 )
 
 // Client defines our structure
@@ -94,22 +92,6 @@ func NewSvnClient(verbose bool, uri, domain, user, pw string, proxy string, inse
 	if verbose {
 		fmt.Println(". SvnClient v1.4")
 	}
-	
-	// NTLM 
-	// https://github.com/vadimi/go-http-ntlm
-	//return &Client{verbose, FixSlash(uri), make(http.Header), &http.Client{
-    //    Transport: &httpntlm.NtlmTransport{
-    //        Domain:   domain,
-    //        User:     user,
-    //        Password: pw,
-    //        // Configure RoundTripper if necessary, otherwise DefaultTransport is used
-    //        RoundTripper: &http.Transport{
-    //            // provide tls config
-    //            TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureSkipVerify},
-    //            // other properties RoundTripper, see http.DefaultTransport
-    //        },
-    //    },
-    //}, &NoAuth{user, pw}}
 	
 	var httpClient *http.Client
 	
@@ -484,10 +466,6 @@ func (svnClient *SvnClient) GetListOfDepth(path string, revision string, depth s
 	var requestCommand string
 	var err error
 	
-	// get locks
-	//responseString = "empty response"
-	//requestCommand = `<S:get-locks-report xmlns:S="svn:" depth="infinity"></S:get-locks-report>`
-	   
 	requestCommand = `<S:list-report xmlns:S="svn:">
 	<S:path></S:path>
 	<S:revision>` + revision + `</S:revision>
@@ -505,9 +483,7 @@ func (svnClient *SvnClient) GetListOfDepth(path string, revision string, depth s
 	if err != nil {
 		err = newPathErrorErr("REPORT", path, err)
 	} else {
-	
-		//fmt.Println(responseString)
-	
+
 		b := []byte(responseString)
 		if err := xml.Unmarshal(b, list); err != nil {
 			return list, newPathErrorErr("REPORT", path, err)

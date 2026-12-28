@@ -1,11 +1,8 @@
 package client
 
 import (
-	"bytes"
 	"encoding/xml"
-	"net/http"
 	"net/url"
-	"fmt"
 	"strings"
 	"time"
 	"io"
@@ -74,80 +71,4 @@ func parseXML(data io.Reader, resp interface{}, parse func(resp interface{}) err
 		}
 	}
 	return nil
-}
-
-
-
-// generates ascii representation of a request
-func ToStringRequestFormatted(r *http.Request) string {
-	// create return string
-	var s []string
-	s = append(s, "+ start:request")
-	s = append(s, "++ headers")
-	// Add the request string
-	url := fmt.Sprintf("%v %v %v", r.Method, r.URL, r.Proto)
-	s = append(s, url)
-	// Add the host
-	s = append(s, fmt.Sprintf("Host: %v", r.Host))
-	// Loop through headers
-	for name, headers := range r.Header {
-		name = strings.ToLower(name)
-		for _, h := range headers {
-			s = append(s, fmt.Sprintf("%v: %v", name, h))
-		}
-	}
-
-	if r.Body != nil {
-		s = append(s, "++ body")
-		body, err := io.ReadAll(r.Body)
-		if (err != nil) {
-			s = append(s, err.Error())
-		} else {
-			bodyString := string(body)
-			s = append(s, bodyString)
-		}
-		// sets the body for further reading in the chain
-		r.Body = io.NopCloser(bytes.NewBuffer(body))
-	}
-	
-	s = append(s, "+ end:request")
-	
-	// Return the request as a string
-	return strings.Join(s, "\n")
-}
-
-// generates ascii representation of a response
-func ToStringResponseFormatted(r *http.Response) string {
-	
-	// create return string
-	var s []string
-	s = append(s, "+ start:response")
-	s = append(s, "++ status: " + strconv.Itoa(r.StatusCode))
-	s = append(s, "++ headers")
-	// Loop through headers
-	for name, headers := range r.Header {
-		name = strings.ToLower(name)
-		for _, h := range headers {
-			s = append(s, fmt.Sprintf("%v: %v", name, h))
-		}
-	}
-	 
-	if r.Body != nil {
-		s = append(s, "++ body")
-		body, err := io.ReadAll(r.Body)
-		if (err != nil) {
-			s = append(s, err.Error())
-		} else {
-			bodyString := string(body)
-			s = append(s, bodyString)
-		}
-		// sets the body for further reading in the chain
-		r.Body = io.NopCloser(bytes.NewBuffer(body))
-	}
-	
-	
-	s = append(s, "+ end:response")
-	
-	// Return the response as a string
-	return strings.Join(s, "\n")
 }

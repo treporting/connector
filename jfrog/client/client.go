@@ -21,7 +21,6 @@ import (
 )
 
 var version string = "ArtifactoryClient v1.4"
-var flagShowRequestResponse = false
 
 type Client struct {
 	BaseUrl		string
@@ -109,15 +108,10 @@ func (c *Client) buildAndExecRequest(method string, url string, body io.Reader) 
 	
 	// set cookies
 	for i := range c.Auth.SessionCookies {
-		//fmt.Println("add cookie = " + c.Auth.SessionCookies[i].Name)
 		req.AddCookie(c.Auth.SessionCookies[i])
 	}
 
 	// set headers
-	//
-	//req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:65.0) Gecko/20100101 Firefox/65.0")
-	//req.Header.Set("Accept", "application/json")
-    //req.Header.Set("Content-Type", "application/json")
 	a := c.Auth.Login + ":" + c.Auth.Password
 	req.Header.Add("Authorization","Basic " + base64.StdEncoding.EncodeToString([]byte(a)))
 	
@@ -146,37 +140,6 @@ func (c *Client) buildAndExecRequest(method string, url string, body io.Reader) 
 		}
 		return nil, fmt.Errorf("%s %s answered %s: %s", method, url, resp.Status, strings.TrimSpace(detail))
 	}
-
-	if flagShowRequestResponse {
-		// Loop through req headers
-		fmt.Println(". request headers ..")
-		for name, headers := range req.Header {
-			name = strings.ToLower(name)
-			for _, h := range headers {
-				fmt.Println("header : " + name + " = " + h)
-			}
-		}	
-		// Loop through req cookies
-		fmt.Println(". request cookies ..")
-		for _, cookie := range req.Cookies() {
-			fmt.Println("cookie : " + cookie.Name)
-		}
-		// Loop through resp headers
-		fmt.Println(". response headers ..")
-		for name, headers := range resp.Header {
-			name = strings.ToLower(name)
-			for _, h := range headers {
-				fmt.Println("header : " + name + " = " + h)
-			}
-		}	
-		
-		// Loop through resp headers
-		fmt.Println(". response cookies ..")
-		for _, cookie := range resp.Cookies() {
-			fmt.Println("cookie : " + cookie.Name)
-		}
-	}
-	
 
 	return contents, nil
 }
