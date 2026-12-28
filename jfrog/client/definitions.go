@@ -4,10 +4,6 @@ package client
 // rest api .. https://jfrog.com/help/r/jfrog-rest-apis
 //
 
-import (
-	//"time"
-)
-
 type ArtifactoryStorage struct {
 	Organization	string	`json:"organization"`
 	Project			string	`json:"project"`
