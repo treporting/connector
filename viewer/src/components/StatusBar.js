@@ -4,25 +4,21 @@ import React from 'react';
 //	the band along the bottom that says what is being looked at
 //
 //	The sidebar holds the filters and is often scrolled away or folded, so what
-//	the table on screen is actually showing had to be remembered. This puts it
+//	the table on screen is actually showing would have to be remembered. This puts it
 //	in one line: the ones that say which data is on screen at all, in the order
 //	the sidebar asks for them and under the names it gives them, with an empty
 //	one shown as a dash rather than left out - a filter that is not set is worth
-//	seeing too. The caller decides which; it was five while platform, launch
-//	and stream still stood in the navbar, where they could be read off.
+//	seeing too. The caller decides which.
 //
 //	build is at the very left, before the filters, because that is the lower
 //	left corner of the page: Rail ends at the upper edge of this band, so this
-//	band owns the corner. It was a group at the right edge until 2026-10-11,
-//	and then the foot of Rail for an hour - which is above this band and not in
-//	the corner at all.
+//	band owns the corner.
 //
 //	A node and not a string: what hangs behind it is the caller's. In
 //	viewer-trace that is BuildMark with a label, so the version is on screen
-//	and hovering it says which revision and when it was built - the two rows
-//	that used to hang under the mark in the navbar.
+//	and hovering it says which revision and when it was built.
 //
-//	It went here and not into the navbar for the reason the filters did: the
+//	It is here and not in the navbar for the reason the filters are: the
 //	navbar's brand is the one place that cannot grow, and a version with a
 //	revision on it does not fit beside four tabs and six selects. This band
 //	already wraps and scrolls, and it is the place one looks when one wants to
@@ -72,7 +68,7 @@ const buildStyle = {
 const appliedColor = '#0d6efd';
 
 //	the process in green, apart from the blue of the filters: it is not a
-//	filter but what every column is called - tried on 2026-10-18
+//	filter but what every column is called
 const processColor = '#198754';
 
 //	the process the data is read as, first and apart from the filters
@@ -95,8 +91,8 @@ const processSelectStyle = {
 //	generated data, which carries keys and reads as any process - and the
 //	name alone where it does not. A branch's head names its process, or none.
 //
-//	In the band and not in the offcanvas since 2026-10-18: it decides what
-//	every column is called, so it stands where it is always seen.
+//	In the band and not in the offcanvas: it decides what every column is
+//	called, so it stands where it is always seen.
 function Process({ process }) {
   const name = { ...nameStyle, color: processColor };
   const choices = process.options || [];

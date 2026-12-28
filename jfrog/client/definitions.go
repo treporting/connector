@@ -43,8 +43,7 @@ type ArtifactoryArtifact struct {
 	Properties		map[string][]string	`json:"properties"`
 }
 type ArtifactoryProperties struct {
-	// JFrog's uri of the item; read from "path" until 2026-12-11, which the
-	// answer does not hold
+	// JFrog's uri of the item; the answer holds no "path"
 	Uri     		string `json:"uri"`
 	Properties		map[string][]string	`json:"properties"`
 }

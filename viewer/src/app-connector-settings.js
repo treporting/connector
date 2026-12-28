@@ -64,8 +64,8 @@ export default class App extends Component {
 			//	this page, held here and nowhere else - not in localStorage,
 			//	not in a cookie, so it is gone when the tab is.
 			//
-			//	It used to be a literal in this file, which meant it shipped in
-			//	settings.js to every visitor. See doc/security.md.
+			//	Not a literal in this file: that would ship in settings.js to
+			//	every visitor.
 			passphrase: "",
 			unlocked: false,
 			forbidden: false,
@@ -132,10 +132,10 @@ export default class App extends Component {
 		//console.log(this.state.message);
 	}
 	//	the system chosen is changed on the tab that adds one, with what it
-	//	was added with; its password is not there to show (SR_10), so the
-	//	field is empty, and left empty it keeps the one the reporter holds.
-	//	Until 2026-12-19 this only filled in the fields, and the system went
-	//	in as a new one, or not at all where one with its name and urls was.
+	//	was added with; its password is not there to show, since the
+	//	reporter never answers one, so the field is empty, and left empty it
+	//	keeps the one the reporter holds. Saving changes this system rather
+	//	than adding a new one.
 	onContextMenuChange(selectedID) {
 		const system = this.state.systems.find((each) => each.id === selectedID);
 		if (!system) {
@@ -408,7 +408,7 @@ export default class App extends Component {
 			);
 		}
 
-		//	the tabs, in Rail - they stood in the navbar until the frame of viewer-trace came here
+		//	the tabs, in Rail
 		const tabs = [
 			{ mode: "1", label: "systems", icon: BsListUl },
 			{ mode: "2", label: "new/change", icon: BsPlusSquare },

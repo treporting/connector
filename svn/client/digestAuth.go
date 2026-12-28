@@ -42,8 +42,8 @@ func (d *DigestAuth) Pass() string {
 // Authorize the current request
 //
 //	The uri is the one the request asks, path and query, as the server
-//	checks it - it was the path relative to the root of the repository until
-//	2026-12-11, which no server accepts (SR_17).
+//	checks it - not the path relative to the root of the repository, which
+//	no server accepts.
 func (d *DigestAuth) Authorize(r *http.Request) {
 	parts := make(map[string]string, len(d.digestParts)+5)
 	for k, v := range d.digestParts {
@@ -61,10 +61,10 @@ func (d *DigestAuth) Authorize(r *http.Request) {
 // Digest realm="svn", nonce="abc", qop="auth,auth-int", algorithm=MD5.
 //
 //	The challenge given, which the caller picked out of the
-//	WWW-Authenticate headers - the first of them was read until 2026-12-11,
-//	also where it was Basic's. A quoted value keeps its commas: it was split
-//	at every comma, so qop="auth,auth-int" became "auth and a part with no
-//	name. Of the qops offered auth is taken, the one this client answers.
+//	WWW-Authenticate headers - the digest one, not simply the first, which
+//	may be Basic's. A quoted value keeps its commas: split at every comma,
+//	qop="auth,auth-int" would become "auth and a part with no name. Of the
+//	qops offered auth is taken, the one this client answers.
 func digestParts(challenge string) map[string]string {
 
 	result := map[string]string{}

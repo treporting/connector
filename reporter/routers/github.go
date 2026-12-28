@@ -45,12 +45,8 @@ func GetGithubOrganizations(c *fiber.Ctx) error {
 		githubClient := github.NewGithubClient(thisSystem.UrlBase, thisSystem.UrlRoot, thisSystem.Username, thisSystem.Password, false, false)
 		boundOutbound(githubClient.Client)
 
-		// the first page only
-		//
-		//	Against the public GITHUB this endpoint lists every public organization
-		//	there is. Following it to the end took 77 seconds and 242 pages on
-		//	2026-08-26, which is a minute past what nginx in front of this will
-		//	wait for and a quantity the page could not show anyway.
+		// every page: GetOrganizations lists only the organizations of the
+		// user of the token, so following them to the end stays short
 		organizations, err := githubClient.GetOrganizations(true)
 		return answerFromSystem(c, thisSystem.Name, organizations, err)
 

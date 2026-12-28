@@ -13,9 +13,8 @@ import (
 //	This service answers a browser. A request that never returns costs more
 //	than a request that fails: nginx gives up after 60 seconds and reports 504,
 //	while the handler behind it keeps running - fiber does not cancel it when
-//	the client disconnects. Measured on 2026-08-26, one abandoned call to
-//	/github/organizations went on for 9m31s after nginx had already answered
-//	504, and the container sat at 43 MiB with two of them still running.
+//	the client disconnects. An abandoned call goes on after nginx has
+//	answered 504, and holds its memory while it does.
 //
 //	Both limits are set here rather than in the client packages. The
 //	connectors extractor-trace runs use the same clients to extract for minutes
@@ -97,10 +96,9 @@ func boundOutbound(c *http.Client) {
 //	request that arrived here. The distinction matters to whoever reads the log:
 //	a 500 sends them into this code, a 502 sends them to jira or github.
 //
-//	The alternative these handlers used until 2026-08-26 was to answer 200 with
-//	whatever the client had returned, which for a failure was an empty list. A
-//	page cannot tell that from an empty system, and neither could anyone
-//	reading the log.
+//	Not 200 with whatever the client returned: for a failure that is an empty
+//	list, and neither a page nor anyone reading the log can tell it from an
+//	empty system.
 func answerFromSystem(c *fiber.Ctx, system string, data any, err error) error {
 	if err != nil {
 		return c.Status(http.StatusBadGateway).JSON(fiber.Map{
@@ -110,15 +108,3 @@ func answerFromSystem(c *fiber.Ctx, system string, data any, err error) error {
 	}
 	return c.Status(http.StatusOK).JSON(data)
 }
-
-// What neither limit fixes, and it is the more serious of the three
-//
-//	When a request fails, those loops break and return what they have gathered
-//	so far - so a short list arrives with status 200 and no sign that it is
-//	short. Seen at its worst on 2026-08-26: the first page failed and the
-//	handler answered 200 with `null` in 1.28 seconds, which a page cannot tell
-//	from "this system has no organizations".
-//
-//	The budget above makes that outcome more likely rather than less, since a
-//	spent budget is exactly such a failure. It is being repaired in the client
-//	itself, where the loop is.

@@ -284,7 +284,7 @@ func md5hex(text string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Requests at the same time each carry their own login: it went into the
+// Requests at the same time each carry their own login, not one in the
 // headers every request shares. Run with -race to see the difference.
 //
 // @verifies SR_17@1.2.1
@@ -351,8 +351,8 @@ func Test_GetProperties_EveryOneAsTheSystemHoldsIt(t *testing.T) {
 }
 
 // A login the server refuses is an error with the url asked, the status and
-// the first 200 characters of the answer - it named the root of the
-// repository and the status alone.
+// the first 200 characters of the answer - not the root of the repository
+// and the status alone.
 //
 // @verifies SR_14@1.1.1
 func Test_ARefusedLoginNamesTheUrlAndTheAnswer(t *testing.T) {

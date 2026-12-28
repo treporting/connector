@@ -54,9 +54,9 @@ func svnClientOf(system model.System) *svn.SvnClient {
 //	A path with a / in front is in the form a list of svn shows it, from the
 //	root of the repository: /subversion/branches. The url-base can lie below that
 //	root - <repository>/subversion is the folder subversion of the
-//	repository - and a path was put after it as it stood, which asked for
-//	/subversion/subversion/branches. So the part of
-//	the url-base is taken off, as the server names it.
+//	repository - and a path put after it as it stands would ask for
+//	/subversion/subversion/branches. So the part of the url-base is taken
+//	off, as the server names it.
 //
 //	A path without a / in front counts from the url-root, as a relative path
 //	does in a file system: build, for the url-root /subversion/trunk, is

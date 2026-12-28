@@ -5,10 +5,9 @@ import 'bootstrap/dist/css/bootstrap.css';
 //	step 4 of adding a system, after it answered: the project, the name and
 //	the keys, and the button that adds it
 //
-//	A system carried all three and none could be entered: project and name
-//	stood at the "SVN" the page starts with, whatever was added - a github
-//	system was listed with project SVN - and keys stayed empty. They are
-//	entered here, and each stays empty unless it is.
+//	A system carries all three, and they are entered here: project and name
+//	do not default to the "SVN" the page starts with. Each stays empty
+//	unless it is entered.
 //
 // @implements SR_9@1.1.1
 export default function CardConnectDetails({ msgDetails, onBackDetails, onNextDetails }) {

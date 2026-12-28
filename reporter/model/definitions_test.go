@@ -14,9 +14,7 @@ import (
 // The passphrase has no length the format requires.
 //
 //	OpenPGP derives the session key from it with S2K, so any non-empty string
-//	works. The value that stood in the source until 2026-08-26 was 32 characters,
-//	which looks like someone took it for a 256 bit key; it was not one, and
-//	nothing depended on the length.
+//	works: 32 characters are no 256 bit key, and nothing depends on the length.
 //
 //	Worth having as a test rather than as a note, because it is the question
 //	anyone setting PGP_PASSPHRASE asks first.

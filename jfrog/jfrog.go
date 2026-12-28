@@ -91,7 +91,7 @@ func (j *JFrog) Labels() ([]connector.Label, error) {
 // At is the library named at a folder below the url, with the date the
 // folder was created and its path as its identity; JFROG keeps no
 // revisions, so a revision named is an error. A folder the system does not
-// hold is its error, with the url (SR_6).
+// hold is its error, with the url.
 //
 // @implements SR_28@1.1.1, SR_29@1.1.1, SR_6@1.1.1
 func (j *JFrog) At(name, folder, revision string) (connector.Label, error) {

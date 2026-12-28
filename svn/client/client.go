@@ -440,8 +440,7 @@ func (svnClient *SvnClient) logReport(path string, revisionStart string, revisio
 	
 		b := []byte(responseString)
 		//	an error of the answer or of the end revision is the error of
-		//	the call - both were printed and the call went on until
-		//	2026-12-11
+		//	the call
 		if err := xml.Unmarshal(b, log); err != nil {
 			return log, newPathErrorErr("REPORT", path, err)
 		}
@@ -531,8 +530,8 @@ func (svnClient *SvnClient) GetListOfDepth(path string, revision string, depth s
 //
 //	A PROPFIND with allprop on !svn/rvr/<revision>/<path>. The properties of
 //	WebDAV itself - getlastmodified and the like - are no properties of the
-//	file in SVN and are left out. It asked ten names fixed in code until
-//	2026-12-12, and read no other.
+//	file in SVN and are left out. Every other property is read, not a list
+//	of names fixed in code.
 //
 // @implements SR_22@1.1.1
 func (svnClient *SvnClient) GetProperties(path string, revision string) (map[string]string, error) {

@@ -6,11 +6,6 @@
 // The REST-API is specified here:
 //	https://jfrog.com/help/r/jfrog-rest-apis
 //
-//
-// reminder which shouldn't be here:
-// 	@hint: for getFile '/artifactory', not '/artifactory/api' is used. This is inconsistent!
-//  @hint: there is an inconsistency on the api-endpoint for client.GetArtefacts() .. children.path within children.uri
-//
 package client
 
 import (
@@ -60,14 +55,13 @@ func NewClient(baseUrl string, apiPath string, login string, passw string, verbo
 	
 	var thisAuth Auth
 	thisAuth.State = "not yet"
-	//	Basic is what every request sends; it said OAuth until 2026-12-11
+	//	Basic is what every request sends
 	thisAuth.Type = "Basic"
 	thisAuth.Login = login
 	thisAuth.Password = passw
 	
 	//	a time limit for each request, so that a server that never answers
-	//	does not block for ever - there was none until 2026-12-11. Ten
-	//	minutes, as a file may be large.
+	//	does not block for ever. Ten minutes, as a file may be large.
 	client := &http.Client{
 		Timeout: requestTimeout,
 		Transport: &http.Transport {
@@ -92,11 +86,10 @@ func (c *Client) GetVersion() string {
 	return version
 }
 //
-//	The error since 2026-12-11: it was printed and nil returned, so a
-//	caller could not tell an empty answer from a failed one - and the status
-//	was never read, so an error page came back as the data or the content
-//	of a file (SR_6, SR_11, SR_15). An answer that is not a success is an
-//	error with the url, the status and the first 200 characters of it.
+//	An answer that is not a success is an error with the url, the status and
+//	the first 200 characters of it, so that a caller tells an empty answer
+//	from a failed one, and an error page never comes back as the data or the
+//	content of a file.
 // @implements SR_13@1.1.1, SR_15@1.1.1, SR_19@1.2.1, SR_25@1.1.1
 func (c *Client) buildAndExecRequest(method string, url string, body io.Reader) ([]byte, error) {
 	if c.Verbose {	
@@ -143,8 +136,8 @@ func (c *Client) buildAndExecRequest(method string, url string, body io.Reader) 
 
 	// store cookies
 	//
-	//	the ones this answer sets, each in place of the one of its name: an
-	//	answer that set none dropped every cookie kept until 2026-12-11
+	//	the ones this answer sets, each in place of the one of its name; an
+	//	answer that sets none leaves them as they are
 	c.Auth.SessionCookies = keptCookies(c.Auth.SessionCookies, resp.Cookies())
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
@@ -209,8 +202,8 @@ func keptCookies(kept, set []*http.Cookie) []*http.Cookie {
 }
 
 // escapedPath is a path of the repository as part of a URL: each segment
-// escaped, the slashes kept. A name with a space, a question mark or a hash
-// went in as it was until 2026-12-11, and asked another path.
+// escaped, the slashes kept, so that a name with a space, a question mark or
+// a hash asks its own path.
 func escapedPath(path string) string {
 
 	segments := strings.Split(path, "/")
@@ -221,10 +214,9 @@ func escapedPath(path string) string {
 }
 //
 // get server info
-//	the ping answers whether the server is there (SR_18), and
-//	/api/system/version which version it runs - the version was never set
-//	until 2026-12-11. A server that answers the ping and not the version - an
-//	access that may not ask it - is there, with no version.
+//	the ping answers whether the server is there, and /api/system/version
+//	which version it runs. A server that answers the ping and not the
+//	version - an access that may not ask it - is there, with no version.
 //
 // @implements SR_18@2.1.1
 func (c *Client) GetServerInfo() (ArtifactoryServerInfo, error) {
@@ -299,8 +291,7 @@ func (c *Client) GetRepository(repositoryKey string) (ArtifactoryRepository, err
 //	the path must include the repositoryKey
 //
 //	Each child carries its path in the form the path was given, the
-//	repository first: JFrog names a child by its uri below the folder, and
-//	the path stayed empty until 2026-12-11 (SR_21).
+//	repository first: JFrog names a child by its uri below the folder only.
 //
 func (c *Client) GetArtifacts(path string) (ArtifactoryArtifact, error) {
 	c.Statistic.CountGetArtifacts++

@@ -31,7 +31,7 @@ func FixSlash(s string) string {
 
 // FixSlashes appends and prepends a / if they are missing
 func FixSlashes(s string) string {
-	//	an empty path is the root, and panicked on s[0] until 2026-12-11
+	//	an empty path is the root; s[0] is not read on an empty one
 	if s == "" || s[0] != '/' {
 		s = "/" + s
 	}

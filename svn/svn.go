@@ -148,7 +148,7 @@ func (s *SVN) Labels() ([]connector.Label, error) {
 
 // At is the library named at a folder at a revision, with the date of that
 // revision; a folder the repository does not hold there is the error of the
-// system, with the url and the revision (SR_6).
+// system, with the url and the revision.
 //
 // @implements SR_26@1.1.1, SR_6@1.1.1
 func (s *SVN) At(name, folder, revision string) (connector.Label, error) {

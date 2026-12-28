@@ -376,7 +376,7 @@ type CommitDiffReport struct {
 }
 
 // Versions is the versions of the server and of its REST API as a log names
-// them (SR_19): server=x.y.z, rest-api=yyyy-mm-dd, the server empty where
+// them: server=x.y.z, rest-api=yyyy-mm-dd, the server empty where
 // the system has none, as github.com.
 //
 // @implements SR_19@1.1.1

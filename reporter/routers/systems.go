@@ -55,7 +55,8 @@ func GetStatus(c *fiber.Ctx) error {
 		return c.Status(http.StatusOK).JSON(fiber.Map{"status": "error on decoding request", "reason": err.Error()})
 	}
 	//	a system being changed is tested with the password kept, where none
-	//	is entered: the viewer never gets it back to send it (SR_10)
+	//	is entered: the viewer never gets it back to send it, since no answer
+	//	carries a password
 	if msg.Password == "" && c.Query("systemId") != "" {
 		systemId, _ := strconv.Atoi(c.Query("systemId"))
 		if kept, found := model.GetSystem(systemId); found && kept.System == msg.System {
@@ -332,7 +333,7 @@ func ChangeSystem(c *fiber.Ctx) error {
 // @implements SR_10@1.1.1
 func GetSystem(c *fiber.Ctx) error {
 	//	The pages of the systems name the one they list in the status band,
-	//	and had only its number to name it by: GET /systems is encrypted with
+	//	and have only its number to name it by: GET /systems is encrypted with
 	//	the key the settings page holds. The type and the urls are what the
 	//	user reads to know the system; the credentials stay out.
 	systemId, _ := strconv.Atoi(c.Query("systemId"))

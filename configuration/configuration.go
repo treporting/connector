@@ -84,8 +84,8 @@ type RProject struct {
 // Repository is a repository of the rproject, the system that holds it and
 // its address there, and the levels it holds
 //
-//	System and URL as ARC_20's schema names them: GITHUB, SVN, JFROG, FILE,
-//	BITBUCKET, CONFLUENCE or JIRA, and e.g.
+//	System and URL as the schema of the configuration names them: GITHUB,
+//	SVN, JFROG, FILE, BITBUCKET, CONFLUENCE or JIRA, and e.g.
 //	https://api.github.com/repos/<owner>/<repo>. extractor-trace asks the
 //	connector of that system.
 type Repository struct {
@@ -95,7 +95,7 @@ type Repository struct {
 	Head   []Column `yaml:"head"`
 }
 
-// Systems are the values of system the schema of ARC_20 knows.
+// Systems are the values of system the schema of the configuration knows.
 //
 // @implements SR_1@1.2.1
 var Systems = []string{"GITHUB", "SVN", "JFROG", "FILE", "BITBUCKET", "CONFLUENCE", "JIRA"}
@@ -105,9 +105,10 @@ var Systems = []string{"GITHUB", "SVN", "JFROG", "FILE", "BITBUCKET", "CONFLUENC
 //
 //	Path is the folder of the repository the subsystem is in, where a
 //	repository holds several - trace holds reporter, viewer, mcp, storage and
-//	extractor, each with its own SR_1. A run of such a repository
-//	names the subsystem and reads the files below its folder only. Left out,
-//	the subsystem is the whole repository, which then holds no other.
+//	extractor, each with requirements of its own. A run of such a
+//	repository names the subsystem and reads the files below its folder
+//	only. Left out, the subsystem is the whole repository, which then holds
+//	no other.
 //
 //	Files are files of the repository outside that folder that its runs read
 //	too, each by its path from the root: the object code report at the root
@@ -130,7 +131,7 @@ type LProject struct {
 //
 //	Views is a comma-separated list - sys, swe, risk - as the viewer offers
 //	them. Left out, the column stands where its key puts it (keyColumns of
-//	the storage), so a head written before 2026-12-03 reads as it did.
+//	the storage).
 //
 //	Prefix is one prefix or several: a level may hold objects of several, r3
 //	the requirements of the architecture ARC and its rationale and decisions

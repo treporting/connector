@@ -11,9 +11,8 @@ import (
 )
 
 // GetBlob, GetCommit and GetTree give the error of a request github refused
-// or answered with what is no json - until 2026-12-11 they printed it and
-// handed back an empty result, which the caller could not tell from an empty
-// file or tree.
+// or answered with what is no json, rather than an empty result the caller
+// could not tell from an empty file or tree.
 func Test_GetBlobCommitTree_GiveTheirError(t *testing.T) {
 
 	answers := map[string]string{
