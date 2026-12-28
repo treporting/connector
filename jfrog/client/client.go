@@ -22,7 +22,6 @@ import (
 
 var version string = "ArtifactoryClient v1.4"
 var flagShowRequestResponse = false
-var thisAuth Auth
 
 type Client struct {
 	BaseUrl		string

@@ -24,7 +24,6 @@ import (
 )
 // show header for requests and response, for development
 var flagShowHeader = false
-var thisAuth Auth
 
 type Client struct {
 	BaseUrl	string
