@@ -7,14 +7,14 @@ the tool objectcode (TOOL_35) and not edited by hand.
 
 ## Build
 
-- Label: P0521.0
-- Commit: 54130e5
-- Date: 2026-12-24
+- Label: P053.0
+- Commit: 7646032
+- Date: 2026-12-28
 
 ## reporter
 
 - Binary: reporter (reporter)
-- Go go1.25.0, linux/amd64, commit 54130e5
+- Go go1.25.0, linux/amd64, commit 7646032
 
 | Function | Symbol | In binary | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -264,7 +264,7 @@ the tool objectcode (TOOL_35) and not edited by hand.
 ## encryptsystems
 
 - Binary: encryptsystems (reporter/cmd/encryptsystems)
-- Go go1.25.0, linux/amd64, commit 54130e5
+- Go go1.25.0, linux/amd64, commit 7646032
 
 | Function | Symbol | In binary | Hash | Called by tests | Statements |
 |---|---|---|---|---|---|
@@ -287,3 +287,4 @@ the tool objectcode (TOOL_35) and not edited by hand.
 |---|---|---|---|---|
 | 1.1.1 | 2026-12-23 | P052.1 | #134 | objectcode c8e2941 |
 | 2.1.1 | 2026-12-24 | P0521.0 | #137 | objectcode c0f21d6 |
+| 3.1.1 | 2026-12-28 | P053.0 | #152 | objectcode c0f21d6 |
