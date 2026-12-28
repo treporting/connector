@@ -110,7 +110,7 @@ func rowsOf(t *testing.T, body string, key string) []string {
 // no path: the entries of the url-root of the system, at the youngest
 // revision, which the header names
 //
-// @verifies SR_4@1.2.1
+// @implements TC_16@1.1.1
 func Test_SvnEntries_AreThoseOfTheRootOfTheSystem(t *testing.T) {
 	status, body, header, _ := askSvn(t, "/svn/entries", GetSvnEntries, "")
 	paths := rowsOf(t, body, "path")
@@ -125,7 +125,7 @@ func Test_SvnEntries_AreThoseOfTheRootOfTheSystem(t *testing.T) {
 // a path as the entries name it, from the root of the repository: the part
 // of the url-base is taken off, as the server names it
 //
-// @verifies SR_4@1.2.1
+// @implements TC_17@1.1.1
 func Test_SvnEntries_OfATagAsTheEntriesNameIt(t *testing.T) {
 	status, body, _, asked := askSvn(t, "/svn/entries", GetSvnEntries, "&path=/subversion/tags/1.0/build")
 	paths := rowsOf(t, body, "path")
@@ -144,7 +144,7 @@ func Test_SvnEntries_OfATagAsTheEntriesNameIt(t *testing.T) {
 // a path without a / in front counts from the url-root, and the url read is
 // the three put together
 //
-// @verifies SR_4@1.2.1
+// @implements TC_18@1.1.1
 func Test_SvnEntries_OfAPathFromTheUrlRoot(t *testing.T) {
 	status, body, header, _ := askSvn(t, "/svn/entries", GetSvnEntries, "&path=build")
 	paths := rowsOf(t, body, "path")
@@ -158,7 +158,7 @@ func Test_SvnEntries_OfAPathFromTheUrlRoot(t *testing.T) {
 
 // a path not below the url-base is an error of the request, said as such
 //
-// @verifies SR_4@1.2.1
+// @implements TC_19@1.1.1
 func Test_SvnEntries_RefuseAPathNotBelowTheUrlBase(t *testing.T) {
 	status, body, _, _ := askSvn(t, "/svn/entries", GetSvnEntries, "&path=/other/trunk")
 	if status != 400 || !strings.Contains(body, "not below the url-base") {
@@ -169,7 +169,7 @@ func Test_SvnEntries_RefuseAPathNotBelowTheUrlBase(t *testing.T) {
 // no path: the newest hundred revisions of the system, the newest first,
 // each with its author, its date and the paths it changed
 //
-// @verifies SR_6@2.1.1
+// @implements TC_24@1.1.1
 func Test_SvnRevisions_OfNoPathAreTheNewestOfTheSystem(t *testing.T) {
 	status, body, header, asked := askSvn(t, "/svn/revisions", GetSvnRevisions, "")
 	if status != 200 || strings.Join(rowsOf(t, body, "id"), " ") != "1240 1236" ||
@@ -194,7 +194,7 @@ func Test_SvnRevisions_OfNoPathAreTheNewestOfTheSystem(t *testing.T) {
 
 // a tag: the revisions that changed it, asked of the tag
 //
-// @verifies SR_6@2.1.1
+// @implements TC_25@1.1.1
 func Test_SvnRevisions_OfATag(t *testing.T) {
 	status, _, _, asked := askSvn(t, "/svn/revisions", GetSvnRevisions, "&path=/subversion/tags/1.0/build")
 	report := ""

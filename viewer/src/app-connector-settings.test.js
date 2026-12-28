@@ -94,7 +94,7 @@ async function unsealed(request) {
 const github = { id: 3, system: "GITHUB", urlBase: "https://api.github.com", urlRoot: "", username: "dev",
 	email: "dev@example.com", project: "trace", name: "code", keys: "" };
 
-// @verifies SR_9@1.2.1
+// @implements TC_17@1.1.1
 describe("add a source system with its kind, its address and its access entered", () => {
 
 	it("sends the system with all that was entered, sealed, to be added", async () => {
@@ -122,7 +122,7 @@ describe("add a source system with its kind, its address and its access entered"
 	});
 });
 
-// @verifies SR_12@1.2.1
+// @implements TC_22@1.1.1, TC_23@1.1.1
 describe("show whether a source system can be reached with the address and access entered, before it is added", () => {
 
 	//	the system entered, up to its check
@@ -165,7 +165,7 @@ async function chosen(item) {
 	fireEvent.click(await screen.findByText(item));
 }
 
-// @verifies SR_11@1.2.1
+// @implements TC_21@1.1.1
 describe("remove a source system chosen", () => {
 
 	it("asks the reporter to remove the system chosen, and reads the list anew", async () => {
@@ -179,7 +179,7 @@ describe("remove a source system chosen", () => {
 	});
 });
 
-// @verifies SR_14@1.1.1
+// @implements TC_26@1.1.1, TC_27@1.1.1
 describe("change a source system chosen, with what was entered when it was added but its kind", () => {
 
 	it("shows what it was added with, its kind fixed and no password, and sends the change to the system", async () => {

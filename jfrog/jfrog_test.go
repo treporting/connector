@@ -60,7 +60,7 @@ func server(t *testing.T) (connector.Connector, *[]string) {
 // statistics, and the date of its last change as its identity - with GET
 // requests alone.
 //
-// @verifies SR_28@1.1.1, SR_8@1.1.1, SR_11@1.1.1, SR_13@1.1.1, SR_14@1.1.1, SR_21@1.1.1
+// @implements TC_3@1.1.1, TC_5@1.1.1, TC_6@1.1.1, TC_7@1.1.1, TC_16@1.1.1, TC_25@1.1.1, TC_27@1.1.1
 func Test_At_TheFolderNamed(t *testing.T) {
 
 	conn, asked := server(t)
@@ -105,7 +105,7 @@ func Test_At_TheFolderNamed(t *testing.T) {
 // a folder the system does not hold: an error with its url; a revision
 // named: an error, JFROG keeps none.
 //
-// @verifies SR_6@1.1.1, SR_29@1.1.1
+// @implements TC_1@1.1.1, TC_26@1.1.1
 func Test_At_AFolderNotHeldOrARevision(t *testing.T) {
 
 	conn, _ := server(t)
@@ -118,10 +118,10 @@ func Test_At_AFolderNotHeldOrARevision(t *testing.T) {
 	}
 }
 
-// a library named alone is the folder of its name below the url; oldest
-// first by the date it was created.
+// a library named alone is the folder of its name below the url, with the
+// date it was created, oldest first by that date; a file beside them is none.
 //
-// @verifies SR_27@1.1.1
+// @implements TC_24@1.1.1
 func Test_Labels_TheFoldersBelowTheUrl(t *testing.T) {
 
 	conn, _ := server(t)
@@ -131,14 +131,17 @@ func Test_Labels_TheFoldersBelowTheUrl(t *testing.T) {
 	}
 	var got []string
 	for _, label := range labels {
-		got = append(got, label.Name+" "+label.Folder)
+		got = append(got, label.Name+" "+label.Folder+" "+label.Date.Format("2006-01-02"))
 	}
-	if !slices.Equal(got, []string{"1.2.3 1.2.3", "1.2.4 1.2.4"}) {
+	if !slices.Equal(got, []string{"1.2.3 1.2.3 2026-11-20", "1.2.4 1.2.4 2026-12-01"}) {
 		t.Errorf("labels %v", got)
 	}
 }
 
-// @verifies SR_30@1.1.1
+// A url without /artifactory, one of /artifactory/ with no repository, and
+// one over a scheme other than http or https are refused.
+//
+// @implements TC_28@1.1.1, TC_29@1.1.1, TC_30@1.1.1
 func Test_New_AUrlOfNoRepository(t *testing.T) {
 	for _, address := range []string{"https://jfrog.example.com/libs-release", "https://jfrog.example.com/artifactory/",
 		"ftp://jfrog.example.com/artifactory/libs-release"} {

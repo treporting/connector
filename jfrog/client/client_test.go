@@ -43,7 +43,7 @@ func newJfrog(t *testing.T, answer func(w http.ResponseWriter, r *http.Request, 
 // characters of the answer - and not the data, nor the content of a file.
 // An empty answer is no error.
 //
-// @verifies SR_6@1.1.1, SR_11@1.1.1, SR_15@1.1.1
+// @implements TC_4@1.1.1, TC_8@1.1.1, TC_9@1.1.1
 func Test_AnErrorAnswerIsAnError(t *testing.T) {
 
 	client, _ := newJfrog(t, func(w http.ResponseWriter, r *http.Request, _ string) bool {
@@ -105,7 +105,7 @@ func Test_ARequestHasATimeLimit(t *testing.T) {
 // Each child of a folder carries its path, the repository first, as the
 // path of the folder was given; JFrog names it by its uri below the folder.
 //
-// @verifies SR_21@1.1.1
+// @implements TC_14@1.1.1
 func Test_GetArtifacts_ThePathOfEachChild(t *testing.T) {
 
 	client, _ := newJfrog(t, func(w http.ResponseWriter, _ *http.Request, _ string) bool {
@@ -125,7 +125,7 @@ func Test_GetArtifacts_ThePathOfEachChild(t *testing.T) {
 
 // The server info says whether the server answers, and its version.
 //
-// @verifies SR_18@2.1.1
+// @implements TC_10@1.1.1, TC_11@1.1.1
 func Test_GetServerInfo_ItsVersion(t *testing.T) {
 
 	client, _ := newJfrog(t, func(w http.ResponseWriter, r *http.Request, _ string) bool {
@@ -150,6 +150,8 @@ func Test_GetServerInfo_ItsVersion(t *testing.T) {
 
 // The cookies kept stay where an answer sets none, and one set anew
 // replaces the one of its name; the login says Basic, which it sends.
+//
+// @implements TC_12@1.1.1, TC_21@1.1.1
 func Test_CookiesKeptAndTheLogin(t *testing.T) {
 
 	var cookies []string
@@ -182,7 +184,7 @@ func Test_CookiesKeptAndTheLogin(t *testing.T) {
 // The children of a folder come each with its path, its kind, the date of
 // its last change and who made it - asked of each child's own storage info.
 //
-// @verifies SR_21@1.1.1
+// @implements TC_2@1.1.1, TC_15@1.1.1
 func Test_GetChildren_TheDateAndWhoChangedEach(t *testing.T) {
 
 	answers := map[string]string{
@@ -214,5 +216,139 @@ func Test_GetChildren_TheDateAndWhoChangedEach(t *testing.T) {
 	}
 	if _, err := client.GetChildren("libs/missing"); err == nil {
 		t.Error("a folder the system does not hold gave no error")
+	}
+}
+
+// The repositories of the system, each with its key, its kind and its
+// package type.
+//
+// @implements TC_13@1.1.1
+func Test_GetRepositories_EachWithItsKeyKindAndPackageType(t *testing.T) {
+
+	client, _ := newJfrog(t, func(w http.ResponseWriter, r *http.Request, _ string) bool {
+		if r.URL.Path != "/artifactory/api/repositories" {
+			return false
+		}
+		_, _ = w.Write([]byte(`[{"key": "libs-release", "type": "LOCAL", "packageType": "Generic"},` +
+			`{"key": "npm-remote", "type": "REMOTE", "packageType": "Npm"}]`))
+		return true
+	})
+	repositories, err := client.GetRepositories()
+	want := []ArtifactoryRepository{{Key: "libs-release", Type: "LOCAL", PackageType: "Generic"},
+		{Key: "npm-remote", Type: "REMOTE", PackageType: "Npm"}}
+	if err != nil || fmt.Sprint(repositories) != fmt.Sprint(want) {
+		t.Errorf("GetRepositories = %+v, %v; want %+v", repositories, err, want)
+	}
+}
+
+// A repository named by its key, with its key, its kind and its package
+// type.
+//
+// @implements TC_23@1.1.1
+func Test_GetRepository_ByItsKey(t *testing.T) {
+
+	client, _ := newJfrog(t, func(w http.ResponseWriter, r *http.Request, _ string) bool {
+		if r.URL.Path != "/artifactory/api/repositories/libs-release" {
+			return false
+		}
+		_, _ = w.Write([]byte(`{"key": "libs-release", "rclass": "local", "type": "LOCAL", "packageType": "Generic"}`))
+		return true
+	})
+	repository, err := client.GetRepository("libs-release")
+	if err != nil || repository.Key != "libs-release" || repository.Type != "LOCAL" || repository.PackageType != "Generic" {
+		t.Errorf("GetRepository = %+v, %v", repository, err)
+	}
+}
+
+// The content of a file named by its path, byte for byte, bytes that are
+// no UTF-8 among them.
+//
+// @implements TC_17@1.1.1
+func Test_GetFile_ByteForByte(t *testing.T) {
+
+	content := "a: 1\n\xff\xfe\x00ü"
+	client, _ := newJfrog(t, func(w http.ResponseWriter, r *http.Request, _ string) bool {
+		if r.URL.Path != "/artifactory/libs/1.2.3/a.bin" {
+			return false
+		}
+		_, _ = w.Write([]byte(content))
+		return true
+	})
+	got, err := client.GetFile("libs/1.2.3/a.bin")
+	if err != nil || string(got) != content {
+		t.Errorf("GetFile = %q, %v; want %q", got, err, content)
+	}
+}
+
+// The properties of a file, each with its name and its values as the
+// system holds them.
+//
+// @implements TC_18@1.1.1
+func Test_GetProperties_AsTheSystemHoldsThem(t *testing.T) {
+
+	client, _ := newJfrog(t, func(w http.ResponseWriter, r *http.Request, _ string) bool {
+		if r.URL.Path != "/artifactory/api/storage/libs/1.2.3/a.yaml" || r.URL.RawQuery != "properties" {
+			return false
+		}
+		_, _ = w.Write([]byte(`{"uri": "x/api/storage/libs/1.2.3/a.yaml", "properties": {` +
+			`"build.name": ["motor"], "platform": ["linux", "windows"]}}`))
+		return true
+	})
+	properties, err := client.GetProperties("libs/1.2.3/a.yaml")
+	if err != nil || len(properties.Properties) != 2 ||
+		fmt.Sprint(properties.Properties["build.name"]) != "[motor]" ||
+		fmt.Sprint(properties.Properties["platform"]) != "[linux windows]" {
+		t.Errorf("GetProperties = %+v, %v", properties, err)
+	}
+}
+
+// A cookie set anew with the name of one already sent goes with the next
+// request once, with its new value.
+//
+// @implements TC_22@1.1.1
+func Test_ACookieSetAnewReplacesTheOneOfItsName(t *testing.T) {
+
+	var cookies []string
+	client, _ := newJfrog(t, func(w http.ResponseWriter, r *http.Request, _ string) bool {
+		cookies = append(cookies, r.Header.Get("Cookie"))
+		switch len(cookies) {
+		case 1:
+			http.SetCookie(w, &http.Cookie{Name: "session", Value: "s1", HttpOnly: true, Secure: true,
+				SameSite: http.SameSiteStrictMode})
+		case 2:
+			http.SetCookie(w, &http.Cookie{Name: "session", Value: "s2", HttpOnly: true, Secure: true,
+				SameSite: http.SameSiteStrictMode})
+		}
+		_, _ = w.Write([]byte(`[]`))
+		return true
+	})
+	for range 3 {
+		if _, err := client.GetRepositories(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if fmt.Sprint(cookies) != "[ session=s1 session=s2]" {
+		t.Errorf("cookies sent %q, want none, then s1, then s2 alone", cookies)
+	}
+}
+
+// A server whose certificate no trusted authority signed is an error of the
+// certificate, unless the access asks to skip the check: then its answer.
+//
+// @implements TC_19@1.1.1, TC_20@1.1.1
+func Test_TheCertificateIsChecked(t *testing.T) {
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"key": "libs-release", "type": "LOCAL", "packageType": "Generic"}]`))
+	}))
+	defer server.Close()
+
+	repositories, err := NewClient(server.URL, "/artifactory", "user", "secret", false, false).GetRepositories()
+	if err == nil || !strings.Contains(err.Error(), "certificate") || len(repositories) != 0 {
+		t.Errorf("a certificate not trusted, checked: %+v, %v; want an error of the certificate", repositories, err)
+	}
+	repositories, err = NewClient(server.URL, "/artifactory", "user", "secret", false, true).GetRepositories()
+	if err != nil || len(repositories) != 1 || repositories[0].Key != "libs-release" {
+		t.Errorf("a certificate not trusted, check skipped: %+v, %v; want the answer", repositories, err)
 	}
 }

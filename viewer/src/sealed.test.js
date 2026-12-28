@@ -5,7 +5,7 @@ import { seal, open } from "./sealed";
 //	another, and what reporter-connector sealed - model.Seal, written once in
 //	Go - is opened here
 //
-// @verifies SR_10@1.2.1
+// @implements TC_18@1.1.1, TC_19@1.1.1, TC_20@1.1.1
 describe("sealed", () => {
 
 	it("opens what it sealed with the same passphrase", async () => {

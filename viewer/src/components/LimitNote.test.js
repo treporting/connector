@@ -4,7 +4,7 @@ import LimitNote from "./LimitNote";
 
 //	revisions shown up to a limit say so, with the limit; fewer are all
 //
-// @verifies SR_13@1.1.1
+// @implements TC_24@1.1.1, TC_25@1.1.1
 describe("LimitNote", () => {
 
 	afterEach(cleanup);

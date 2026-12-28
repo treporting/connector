@@ -56,7 +56,7 @@ func confluence(t *testing.T) connector.Connector {
 
 // The url names the system; one that names none is an error.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_6@1.1.1, TC_7@1.1.1
 func Test_New_TheUrlNamesTheSystem(t *testing.T) {
 	conn, err := New("https://motor.example.com/wiki/", connector.Access{})
 	if err != nil || conn.Name() != "CONFLUENCE/motor.example.com/wiki" {
@@ -70,7 +70,7 @@ func Test_New_TheUrlNamesTheSystem(t *testing.T) {
 // Confluence keeps no baselines of its own: there is no library but the one
 // a run names.
 //
-// @verifies SR_8@1.1.1
+// @implements TC_22@1.1.1
 func Test_Labels_None(t *testing.T) {
 	if labels, err := confluence(t).Labels(); err != nil || len(labels) != 0 {
 		t.Errorf("%v %v, want none", labels, err)
@@ -82,7 +82,7 @@ func Test_Labels_None(t *testing.T) {
 // error with the id, or the space and the title; a revision named is an
 // error.
 //
-// @verifies SR_8@1.1.1, SR_9@1.1.1, SR_10@1.1.1
+// @implements TC_23@1.1.1, TC_24@1.1.1, TC_25@1.1.1, TC_26@1.1.1, TC_27@1.1.1
 func Test_At_APageByItsIdOrItsTitle(t *testing.T) {
 	conn := confluence(t)
 	for _, folder := range []string{"1", "MOT/Specs"} {
@@ -108,7 +108,7 @@ func Test_At_APageByItsIdOrItsTitle(t *testing.T) {
 // with its path of page titles from that page down, an attachment with its
 // file name after them.
 //
-// @verifies SR_11@1.1.1
+// @implements TC_28@1.1.1
 func Test_Walk_ThePagesAndTheirAttachments(t *testing.T) {
 	var got []string
 	err := confluence(t).Walk(connector.Label{Name: "R1", ID: "1"}, func(file connector.File) error {
@@ -123,7 +123,7 @@ func Test_Walk_ThePagesAndTheirAttachments(t *testing.T) {
 
 // The text of a page in its storage format, an attachment byte for byte.
 //
-// @verifies SR_13@1.1.1
+// @implements TC_33@1.1.1, TC_34@1.1.1
 func Test_Content_TheTextAndTheBytes(t *testing.T) {
 	conn := confluence(t)
 	for ref, want := range map[string]string{"page:1": "<p>specs</p>", "attachment:11": attachment} {
@@ -137,7 +137,7 @@ func Test_Content_TheTextAndTheBytes(t *testing.T) {
 // The revision of a page or an attachment is its version and the date of
 // that version.
 //
-// @verifies SR_12@1.1.1
+// @implements TC_29@1.1.1, TC_30@1.1.1
 func Test_Revision_TheVersionAndItsDate(t *testing.T) {
 	conn := confluence(t)
 	for ref, want := range map[string]string{"page:2": "3@2026-12-02T10:00:00Z", "attachment:11": "2@2026-12-03T10:00:00Z"} {

@@ -58,7 +58,7 @@ func (s *system) cloud() *Jira {
 // The url says which of the two the system is, and so the REST API: 3 of a
 // site of Jira Cloud, 2 of a Data Center at a host of its own.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_1@1.1.1, TC_2@1.1.1
 func Test_TheUrlNamesTheAPI(t *testing.T) {
 
 	for address, want := range map[string]string{
@@ -82,7 +82,7 @@ func Test_TheUrlNamesTheAPI(t *testing.T) {
 // Each request is a GET; the user and the token go as a basic login, a token
 // alone as a bearer, and without an access no login is sent.
 //
-// @verifies SR_1@1.1.1, SR_2@1.1.1
+// @implements TC_3@1.1.1, TC_4@1.1.1, TC_5@1.1.1, TC_6@1.1.1
 func Test_GetWithTheLogin(t *testing.T) {
 
 	s := newSystem(t, map[string]string{"/rest/api/2/project": `[]`})
@@ -99,7 +99,7 @@ func Test_GetWithTheLogin(t *testing.T) {
 // The certificate of the system is checked; a server whose certificate is not
 // trusted answers nothing, unless the client is made to skip the check.
 //
-// @verifies SR_6@1.1.1
+// @implements TC_13@1.1.1, TC_14@1.1.1
 func Test_TheCertificateIsChecked(t *testing.T) {
 
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -118,7 +118,7 @@ func Test_TheCertificateIsChecked(t *testing.T) {
 // names itself, from its manifest where it does not answer its server info,
 // and the REST API the client speaks.
 //
-// @verifies SR_7@1.1.1
+// @implements TC_15@1.1.1, TC_16@1.1.1, TC_17@1.1.1, TC_18@1.1.1
 func Test_GetServerInfo_TheVersions(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -143,7 +143,7 @@ func Test_GetServerInfo_TheVersions(t *testing.T) {
 // The projects the access sees: of a Data Center in one answer, of Jira Cloud
 // every page.
 //
-// @verifies SR_12@1.1.1
+// @implements TC_29@1.1.1, TC_30@1.1.1
 func Test_TheProjects(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -166,7 +166,7 @@ func Test_TheProjects(t *testing.T) {
 // release date and whether it is released, oldest first by that date; those
 // without one after.
 //
-// @verifies SR_8@1.1.1
+// @implements TC_19@1.1.1
 func Test_TheVersionsOldestFirst(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -193,7 +193,7 @@ func Test_TheVersionsOldestFirst(t *testing.T) {
 // summary and the date of its last change: a Data Center pages by start,
 // Jira Cloud by a token.
 //
-// @verifies SR_13@1.1.1
+// @implements TC_31@1.1.1, TC_32@1.1.1
 func Test_TheIssuesOfAProject(t *testing.T) {
 
 	issue := func(key, kind, summary, updated string) string {
@@ -225,7 +225,7 @@ func Test_TheIssuesOfAProject(t *testing.T) {
 // change; a version named in quotes, so that a space or a quote in its name
 // does not break the query.
 //
-// @verifies SR_11@1.1.1
+// @implements TC_28@1.1.1
 func Test_TheIssuesOfAVersion(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -242,7 +242,7 @@ func Test_TheIssuesOfAVersion(t *testing.T) {
 // changed, from what to what: of Jira Cloud every page, of a Data Center as
 // it holds them with the issue.
 //
-// @verifies SR_15@1.1.1
+// @implements TC_33@1.1.1, TC_34@1.1.1
 func Test_TheChangesOfAnIssue(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -278,7 +278,7 @@ func Test_TheChangesOfAnIssue(t *testing.T) {
 // the others four at once, and hands every issue in its order: the issues of
 // a project as those of a version; Jira Cloud is read page after page.
 //
-// @verifies SR_21@1.1.1
+// @implements TC_47@1.1.1, TC_48@1.1.1
 func Test_TheIssuesInParallel(t *testing.T) {
 
 	for name, search := range map[string]struct {
@@ -353,7 +353,7 @@ func Test_TheIssuesInParallel(t *testing.T) {
 // url, its status and the first 200 characters of the answer; a system that
 // cannot be reached with what the network said.
 //
-// @verifies SR_3@1.1.1
+// @implements TC_7@1.1.1, TC_8@1.1.1
 func Test_AnErrorIsSaid(t *testing.T) {
 
 	answer := strings.Repeat("ä", 150) + strings.Repeat("x", 100)
@@ -417,7 +417,7 @@ func answering(t *testing.T, answers ...answer) (*Jira, *int) {
 // A request the system answers with 401 or 5xx is made three times in all,
 // one second longer apart each time; another error is said at once.
 //
-// @verifies SR_4@2.1.1
+// @implements TC_9@1.1.1, TC_10@1.1.1, TC_11@1.1.1, TC_12@1.1.1
 func Test_A401Or5xxIsAskedAgain(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -447,7 +447,7 @@ func Test_A401Or5xxIsAskedAgain(t *testing.T) {
 // after as long as the answer asks, or else twice as long as the time before,
 // from one second on.
 //
-// @verifies SR_19@1.1.1
+// @implements TC_37@1.1.1, TC_38@1.1.1, TC_39@1.1.1, TC_40@1.1.1
 func Test_A429IsAskedAgain(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -477,7 +477,7 @@ func Test_A429IsAskedAgain(t *testing.T) {
 
 // Each wait after a 429 is up to a fifth longer at random.
 //
-// @verifies SR_19@1.1.1
+// @implements TC_41@1.1.1
 func Test_AWaitUpToAFifthLonger(t *testing.T) {
 
 	longer := false
@@ -505,7 +505,7 @@ func (b bounded) Deadline() time.Time { return b.deadline }
 // A wait that would end after the deadline of the transport is not waited:
 // the 429 is said at once.
 //
-// @verifies SR_19@1.1.1
+// @implements TC_42@1.1.1
 func Test_NoWaitPastTheDeadline(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -520,7 +520,7 @@ func Test_NoWaitPastTheDeadline(t *testing.T) {
 // Where an answer says no request is left, the next request waits as long as
 // it asks; where one is left, or it asks for no time, it does not.
 //
-// @verifies SR_20@1.1.1
+// @implements TC_43@1.1.1, TC_44@1.1.1, TC_45@1.1.1, TC_46@1.1.1
 func Test_NoRequestLeft(t *testing.T) {
 
 	waits := keepWaits(t)
@@ -572,7 +572,7 @@ func must[T any](value T, err error) T {
 // whether it is archived - named by a Data Center, not by Jira Cloud - and its
 // assignee where it has one.
 //
-// @verifies SR_18@1.1.1
+// @implements TC_35@1.1.1, TC_36@1.1.1
 func Test_TheComponentsOfAProject(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -603,7 +603,7 @@ func Test_TheComponentsOfAProject(t *testing.T) {
 // of Jira Cloud and on a Data Center below a path of its own; what follows
 // the key is the browser's. A url that names no project is an error.
 //
-// @verifies SR_24@1.1.1
+// @implements TC_55@1.1.1, TC_56@1.1.1, TC_57@1.1.1
 func Test_TheProjectFromTheUrl(t *testing.T) {
 
 	for address, want := range map[string]string{
@@ -629,7 +629,7 @@ func Test_TheProjectFromTheUrl(t *testing.T) {
 
 // A version a run names, by its id or by its name, with its release date.
 //
-// @verifies SR_9@1.1.1
+// @implements TC_21@1.1.1, TC_22@1.1.1, TC_23@1.1.1
 func Test_TheVersionNamed(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -648,7 +648,7 @@ func Test_TheVersionNamed(t *testing.T) {
 // A version or a project Jira does not hold is an error with the project and
 // the name or the id it was named by.
 //
-// @verifies SR_10@1.1.1
+// @implements TC_24@1.1.1, TC_25@1.1.1, TC_26@1.1.1, TC_27@1.1.1
 func Test_AVersionOrAProjectNotHeld(t *testing.T) {
 
 	s := newSystem(t, map[string]string{
@@ -674,7 +674,7 @@ func Test_AVersionOrAProjectNotHeld(t *testing.T) {
 // made among them, unmapped, and its links - each issue link with its type,
 // its direction and the key it points to, and the parent of a subtask.
 //
-// @verifies SR_22@1.1.1, SR_23@1.1.1
+// @implements TC_52@1.1.1, TC_53@1.1.1, TC_54@1.1.1
 func Test_AnIssueWithEveryField(t *testing.T) {
 
 	issue := `{"key": "MOT-2", "fields": {"summary": "new pads", "customfield_10009": "REQ-7",

@@ -61,7 +61,7 @@ func github(t *testing.T) connector.Connector {
 // GitHub Enterprise Server below /api/v3; one without /repos/<owner>/<repo>
 // is an error.
 //
-// @verifies SR_35@1.1.1
+// @implements TC_38@1.1.1, TC_39@1.1.1, TC_40@2.1.1, TC_42@1.1.1, TC_43@1.1.1
 func Test_New_TheRepositoryOfTheUrl(t *testing.T) {
 
 	for _, address := range []string{"https://api.github.com/repos/treporting/tools",
@@ -82,7 +82,7 @@ func Test_New_TheRepositoryOfTheUrl(t *testing.T) {
 // The libraries are the tags, each with the commit it names and its date,
 // oldest first.
 //
-// @verifies SR_5@1.3.1
+// @implements TC_1@1.1.1
 func Test_Labels_TheTagsOldestFirst(t *testing.T) {
 
 	labels, err := github(t).Labels()
@@ -107,7 +107,7 @@ func Test_Labels_TheTagsOldestFirst(t *testing.T) {
 // sha and the date of that commit; a tag the repository does not hold is an
 // error that names the owner and the repository, and so is no commit.
 //
-// @verifies SR_32@1.1.1, SR_7@1.2.1
+// @implements TC_2@1.1.1, TC_34@1.1.1, TC_35@1.1.1
 func Test_At_AFolderAtACommit(t *testing.T) {
 
 	conn := github(t)
@@ -130,9 +130,9 @@ func Test_At_AFolderAtACommit(t *testing.T) {
 
 // A library hands every file below its folder - no folder, no submodule,
 // nothing outside it - with its path below the folder; a folder the tree
-// does not hold is an error.
+// does not hold is an error naming the folder and the commit.
 //
-// @verifies SR_9@2.1.1, SR_33@1.1.1
+// @implements TC_3@1.1.1, TC_36@1.1.1
 func Test_Walk_TheFilesBelowTheFolder(t *testing.T) {
 
 	conn := github(t)
@@ -151,15 +151,16 @@ func Test_Walk_TheFilesBelowTheFolder(t *testing.T) {
 		t.Errorf("files %v, want %v", files, want)
 	}
 	label.Folder = "design"
-	if err := conn.Walk(label, func(connector.File) error { return nil }); err == nil {
-		t.Error("a folder the tree does not hold gave no error")
+	err = conn.Walk(label, func(connector.File) error { return nil })
+	if err == nil || !strings.Contains(err.Error(), "design") || !strings.Contains(err.Error(), "c1") {
+		t.Errorf("a folder the tree does not hold: %v, want an error naming the folder and the commit", err)
 	}
 }
 
 // The content of a file is the blob, decoded from base64 byte for byte;
 // another encoding is an error.
 //
-// @verifies SR_12@1.3.1
+// @implements TC_5@1.1.1, TC_6@1.1.1
 func Test_Content_TheBlobDecoded(t *testing.T) {
 
 	conn := github(t)
@@ -175,12 +176,32 @@ func Test_Content_TheBlobDecoded(t *testing.T) {
 // The revision of a file is the commit that last changed it, up to the
 // commit of the library.
 //
-// @verifies SR_34@1.1.1
+// @implements TC_37@1.1.1
 func Test_Revision_TheLastCommitOfTheFile(t *testing.T) {
 
 	revision, err := github(t).Revision(connector.Label{ID: "c1"},
 		connector.File{InRepository: "requirements/software-requirements.yaml"})
 	if err != nil || revision != "c0" {
 		t.Errorf("revision %q, %v; want c0", revision, err)
+	}
+}
+
+// A library that names no folder hands every file of the tree of its
+// commit, each with its path in the tree.
+//
+// @implements TC_41@1.1.1
+func Test_Walk_EveryFileWhereNoFolderIsNamed(t *testing.T) {
+
+	var paths []string
+	err := github(t).Walk(connector.Label{Name: "T046.0", ID: "c1"}, func(file connector.File) error {
+		paths = append(paths, file.InRepository)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"README.md", "requirements/software-requirements.yaml"}
+	if strings.Join(paths, ",") != strings.Join(want, ",") {
+		t.Errorf("files %v, want %v", paths, want)
 	}
 }

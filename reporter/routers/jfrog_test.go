@@ -56,7 +56,7 @@ func askJfrog(t *testing.T, route string, handler fiber.Handler, query string) (
 // the repositories of the system, each with its key, its kind and its
 // package type
 //
-// @verifies SR_2@1.2.1
+// @implements TC_7@1.1.1
 func Test_JfrogRepositories(t *testing.T) {
 	status, body, _ := askJfrog(t, "/jfrog/repositories", GetJfrogRepositories, "")
 	if status != 200 || strings.Join(rowsOf(t, body, "key"), " ") != "libs-release" ||
@@ -69,7 +69,7 @@ func Test_JfrogRepositories(t *testing.T) {
 // below a folder of it, each with its path from the repository on - asked
 // with GET only, one folder at a time
 //
-// @verifies SR_4@1.2.1
+// @implements TC_14@1.1.1, TC_15@1.1.1
 func Test_JfrogItems_OneFolderAtATime(t *testing.T) {
 	status, body, asked := askJfrog(t, "/jfrog/items", GetJfrogItems, "&repository=libs-release")
 	if status != 200 || strings.Join(rowsOf(t, body, "path"), " ") != "libs-release/library libs-release/README.md" ||

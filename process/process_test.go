@@ -77,7 +77,7 @@ func started(t *testing.T, kind string, configuration []byte) *Extractor {
 // Two kinds of content, two packages: each a program of its own, each
 // handed the configuration with hello, and each named by its answer.
 //
-// @verifies SR_1@1.1.1
+// @implements TC_1@1.1.1
 func Test_New_APackagePerKindAsAProgramOfItsOwn(t *testing.T) {
 
 	configuration := []byte("organization: o\n")

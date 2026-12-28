@@ -102,7 +102,7 @@ func serve(t *testing.T, folder string, answers map[string]string) (connector.Co
 // gone at the latest; each file with its path below trunk, the revision that
 // last changed it, and its content at 1234.
 //
-// @verifies SR_26@1.1.1, SR_8@1.1.1, SR_11@1.1.1, SR_18@1.1.1
+// @implements TC_15@1.1.1, TC_17@1.1.1, TC_26@1.1.1, TC_33@1.1.1
 func Test_At_TheFolderAtTheRevisionNamed(t *testing.T) {
 
 	conn, _ := server(t)
@@ -140,7 +140,7 @@ func Test_At_TheFolderAtTheRevisionNamed(t *testing.T) {
 // with the url and the revision; a revision that is no number: an error
 // before the system is asked.
 //
-// @verifies SR_6@1.1.1
+// @implements TC_13@1.1.1, TC_14@1.1.1
 func Test_At_AFolderNotHeld(t *testing.T) {
 
 	conn, asked := server(t)
@@ -155,9 +155,10 @@ func Test_At_AFolderNotHeld(t *testing.T) {
 }
 
 // a library named alone is the folder of its name below the url, at the
-// revision that last changed it; oldest first.
+// revision that last changed it and with the date of that revision; oldest
+// first.
 //
-// @verifies SR_27@1.1.1
+// @implements TC_34@1.1.1
 func Test_Labels_TheFoldersBelowTheUrl(t *testing.T) {
 
 	conn, _ := server(t)
@@ -167,9 +168,9 @@ func Test_Labels_TheFoldersBelowTheUrl(t *testing.T) {
 	}
 	var got []string
 	for _, label := range labels {
-		got = append(got, label.Name+"@"+label.ID+" "+label.Folder)
+		got = append(got, label.Name+"@"+label.ID+" "+label.Folder+" "+label.Date.Format("2006-01-02T15:04"))
 	}
-	if !slices.Equal(got, []string{"L050.0@1236 L050.0", "L050.1@1240 L050.1"}) {
+	if !slices.Equal(got, []string{"L050.0@1236 L050.0 2026-12-02T09:00", "L050.1@1240 L050.1 2026-12-03T08:00"}) {
 		t.Errorf("labels %v", got)
 	}
 }
