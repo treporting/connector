@@ -121,3 +121,235 @@ testcases:
   status: approved
   verification_method:
   - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'a library at a folder the repository does not hold at the revision named: an error
+    with the url of the folder at that revision and the status the system answered'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'a library at a revision that is no number, e.g. HEAD: an error, and the system is not
+    asked'
+  design_technique: error guessing
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'the folder of a library at its revision, holding a file directly in it and one in a
+    folder below it: both files, each with its path below that folder'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'a folder that holds no file: no files, and no error'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'a file whose content ends with a carriage return and a line feed: its content byte
+    for byte, the carriage return kept'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_11@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'a file, a list, a log or the options the system answers with an error page: an
+    error, and the page is not handed back as content'
+  design_technique: error guessing
+  target_ids:
+  - SR_11@1.1.1
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'every kind of request the client makes - the options, a log, a list, the properties
+    and the content of a file - to a server that records the method of each: each method is
+    OPTIONS, PROPFIND, REPORT or GET'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'a file, a list, a log or the options the system answers 404 with a page of 300
+    characters: an error with the url, the status and the first 200 characters of the page, and
+    not the 201st'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'a login the server refuses with 401, asking for basic or for Negotiate, with a page
+    of 300 characters: an error with the url asked, the status and the first 200 characters of the
+    page'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'a server that asks for basic, and 20 requests at the same time: each carries the
+    login of the user, and each reads its file'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_17@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'a server that asks for basic and for digest, digest with qop auth and auth-int, and
+    two requests: each carries a digest login over the uri it asks, with qop auth and the nonce
+    count 00000001, then 00000002, and both read the file'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_17@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_24
+  object_version: '1.1.1'
+  object_text: 'a server that asks for NTLM, an access with a domain and a user: the negotiation
+    names the domain, the answer to the challenge names the user, and the file is read'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_17@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_25
+  object_version: '1.1.1'
+  object_text: 'a folder at a revision holding a folder and two files, by two authors: each folder
+    and file with its path, its kind, the revision that last changed it and its author'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_26
+  object_version: '1.1.1'
+  object_text: 'a file of a library at revision 1234 that was last changed at revision 1200: its
+    revision is 1200'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_27
+  object_version: '1.1.1'
+  object_text: 'a file with two properties of the user, one of SVN and one of WebDAV: the two of the
+    user by their names and the one of SVN with svn: in front, each with its value, and none of
+    WebDAV'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_28
+  object_version: '1.1.1'
+  object_text: 'the properties of a file the server does not hold: an error'
+  design_technique: error guessing
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_29
+  object_version: '1.1.1'
+  object_text: 'an access that names a proxy: a request reaches the system through that proxy'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_30
+  object_version: '1.1.1'
+  object_text: 'an access that names no proxy: a request reaches the system directly'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_31
+  object_version: '1.1.1'
+  object_text: 'a server whose certificate no authority the client trusts has signed, and an access
+    that does not ask to skip the check: an error, and no content'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_25@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_32
+  object_version: '1.1.1'
+  object_text: 'a server whose certificate no authority the client trusts has signed, and an access
+    that asks to skip the check: the content is read'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_25@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_33
+  object_version: '1.1.1'
+  object_text: 'a library named at the folder trunk and revision 1234, trunk gone at the newest
+    revision: the library is trunk at revision 1234, with the date of revision 1234'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_26@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_34
+  object_version: '1.1.1'
+  object_text: 'two folders directly below the url, last changed at revisions 1236 and 1240: both,
+    each at the revision that last changed it and with the date of that revision,
+    the older first'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_27@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_35
+  object_version: '1.1.1'
+  object_text: 'a file whose content differs between two revisions, read at the older: its content at that revision, byte for byte'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review

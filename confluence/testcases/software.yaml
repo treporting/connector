@@ -1,0 +1,558 @@
+# Test cases of the software requirements of connector-confluence (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'a url https://<site>.atlassian.net/wiki, in small or capital letters, with or without
+    a slash at its end: the client speaks the REST API of Confluence Cloud, at the url without the
+    slash at its end'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a url of a host of its own, with or without a path, and one of a host that only begins
+    with atlassian.net: the client speaks the REST API of a Data Center, at the url without a slash
+    at its end'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'an access with a user and a token, and four lists asked: each request is a GET, with
+    the user and the token as basic login'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  - SR_2@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'an access with a token and no user: the request carries the token as a bearer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'an access with neither a user nor a token: the request carries no login, neither basic
+    nor bearer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'the url https://motor.example.com/wiki/: a connector named
+    CONFLUENCE/motor.example.com/wiki'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'a url without a scheme: an error, and no connector'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'a request the system answers with 403 and 250 characters, the first 150 of them of
+    two bytes each: an error naming the method, the url, the status and the first 200 characters of
+    the answer, not 200 bytes'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_3@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'a system that cannot be reached: an error naming its url and what the network said'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a request answered with 401 once and then with the answer: asked twice, one second
+    apart, and the answer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a request answered with 503, then 500, then the answer: asked three times, after one
+    second and then after two, and the answer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a request answered with 502 three times: asked three times in all, after one second
+    and then after two, and an error'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_4@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'a request answered with 403: asked once, with no wait, and an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'four requests, the first answered with a cookie session=s1, the second with route=r1,
+    the third with session=s2: the first carries no cookie, the second session=s1, the third
+    session=s1 and route=r1, the fourth session=s2 and route=r1'
+  design_technique: state transition testing
+  target_ids:
+  - SR_5@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'a request answered with a cookie session=s1, then one answered with 503 and asked
+    again, then a third: the request answered with 503 carries the cookie, the one asked again
+    none, the third the cookie again'
+  design_technique: state transition testing
+  target_ids:
+  - SR_5@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'a request answered with a cookie session=s1, then one answered with 429 and asked
+    again, then a third: the request answered with 429 carries the cookie, the one asked again
+    none, the third the cookie again'
+  design_technique: state transition testing
+  target_ids:
+  - SR_5@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'a system whose certificate is not trusted, and an access that does not ask to skip
+    the check: an error, and no spaces'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'a system whose certificate is not trusted, and an access that asks to skip the check:
+    the spaces it answers'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'a Data Center whose manifest names the version 8.5.4, asked twice: ok and
+    server=8.5.4, rest-api=1 each time, the system asked each time'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'Confluence Cloud, asked twice: ok and server=, rest-api=1 each time, the system asked
+    each time'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'a system that does not answer the manifest asked: an error, and a status other than
+    ok'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'Confluence asked for the libraries it keeps: none, as there is no library but the page
+    a run names'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'a page named by its id 1, whose version is of 2026-12-01: the library at the page 1,
+    of 2026-12-01'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_24
+  object_version: '1.1.1'
+  object_text: 'a page named by its title Specs in the space MOT, the page 1 of 2026-12-01: the
+    library at the page 1, of 2026-12-01'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_25
+  object_version: '1.1.1'
+  object_text: 'a page named by the id 9, which Confluence does not hold: an error naming 9'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_26
+  object_version: '1.1.1'
+  object_text: 'a page named by the title Gone in the space MOT, which Confluence does not hold: an
+    error naming MOT and Gone'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_27
+  object_version: '1.1.1'
+  object_text: 'a page named by its id with the revision 5 named: an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_28
+  object_version: '1.1.1'
+  object_text: 'the page Specs, with the attachment plan.pdf and the page SYS below it: Specs,
+    Specs/plan.pdf and Specs/SYS, each with its path of page titles from Specs down'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_11@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_29
+  object_version: '1.1.1'
+  object_text: 'a page at its version 3 of 2026-12-02: the revision 3 with the date 2026-12-02'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_30
+  object_version: '1.1.1'
+  object_text: 'an attachment at its version 2 of 2026-12-03: the revision 2 with the date 2026-12-03'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_31
+  object_version: '1.1.1'
+  object_text: 'the pages of a space, two at the top, one of them with two pages below it and one of
+    these with a page below it: the pages as that tree, each below its parent, each with its id,
+    its title, the number of its version and the date of it'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  - SR_15@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_32
+  object_version: '1.1.1'
+  object_text: 'a page with the attachments plan.pdf at version 2 and logo.png at version 1: both,
+    each with its id, its file name, the number of its version and the date of it'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  - SR_16@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_33
+  object_version: '1.1.1'
+  object_text: 'the file of a page, whose text in the storage format is <p>specs</p>: that text'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_34
+  object_version: '1.1.1'
+  object_text: 'the file of an attachment whose bytes hold a zero byte and the byte 0xff, which no
+    text carries: the bytes, byte for byte'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_35
+  object_version: '1.1.1'
+  object_text: 'a page named by its id, whose newest text in the storage format holds a macro element:
+    that text as Confluence holds it'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  - SR_17@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_36
+  object_version: '1.1.1'
+  object_text: 'an attachment named by its id, an image whose bytes no text carries: the bytes of its
+    download, byte for byte'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  - SR_17@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_37
+  object_version: '1.1.1'
+  object_text: 'Confluence Cloud, which answers the spaces on two pages, the second by the url of the
+    next: the spaces of both pages, in their order'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_38
+  object_version: '1.1.1'
+  object_text: 'Confluence Cloud, which answers the pages of a space on two pages, the second by the
+    url of the next: the pages of both, each with its id and its title'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_15@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_39
+  object_version: '1.1.1'
+  object_text: 'Confluence Cloud, which answers the attachments of a page on two pages, the second by
+    the url of the next: the attachments of both, each with its id and its file name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_16@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_40
+  object_version: '1.1.1'
+  object_text: 'a page named by its id and its version 2: the text of that version, not the newest'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_17@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_41
+  object_version: '1.1.1'
+  object_text: 'an attachment named by an id Confluence does not hold: an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_17@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_42
+  object_version: '1.1.1'
+  object_text: 'a Data Center that answers the versions 3 of ben and 2 of anna of a page on two pages:
+    both, each with its number, its author by user name and display name, and its date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_43
+  object_version: '1.1.1'
+  object_text: 'Confluence Cloud, which answers the versions 3 of Ben and 2 of Anna of a page: both,
+    each with its number, its author by account id and display name, and its date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_44
+  object_version: '1.1.1'
+  object_text: 'a page with the labels sys and approved and the content property status, whose value
+    is a json object: both labels, and the property with its key and its value as Confluence holds
+    it'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_21@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_45
+  object_version: '1.1.1'
+  object_text: 'an attachment plan.pdf with the media type application/pdf and the label draft: the
+    attachment with that media type and that label'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_21@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_46
+  object_version: '1.1.1'
+  object_text: 'a request answered with 429 twice, each answer asking for 3 seconds, then with the
+    answer: asked three times, 3 seconds apart each time, and the answer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_47
+  object_version: '1.1.1'
+  object_text: 'a request answered with 429 three times, no answer asking for a time, then with the
+    answer: asked four times, after 1, 2 and 4 seconds, and the answer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_48
+  object_version: '1.1.1'
+  object_text: 'a request answered with 429 asking for 3 seconds, then with 429 asking for none, then
+    with the answer: asked three times, after 3 seconds and then after 6, and the answer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_49
+  object_version: '1.1.1'
+  object_text: 'a request answered with 429 five times, no answer asking for a time: asked five times
+    in all, four of them again, after 1, 2, 4 and 8 seconds, and an error'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_50
+  object_version: '1.1.1'
+  object_text: 'a request answered with 429 asking for 60 seconds, by a client whose requests must end
+    within 10: asked once, with no wait, and an error naming the 429'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_51
+  object_version: '1.1.1'
+  object_text: 'a wait of 10 seconds after a 429, a thousand times: each up to 2 seconds longer, never
+    shorter, and at least one of them longer'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_52
+  object_version: '1.1.1'
+  object_text: 'an answer that says no request is left and asks for 7 seconds: the next request after
+    7 seconds'
+  design_technique: decision table testing
+  target_ids:
+  - SR_23@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_53
+  object_version: '1.1.1'
+  object_text: 'an answer that says no request is left until a reset an hour later: the next request
+    after about an hour, at the reset'
+  design_technique: decision table testing
+  target_ids:
+  - SR_23@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_54
+  object_version: '1.1.1'
+  object_text: 'an answer that says no request is left and asks for 0 seconds: the next request with no
+    wait'
+  design_technique: decision table testing
+  target_ids:
+  - SR_23@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_55
+  object_version: '1.1.1'
+  object_text: 'an answer that says one request is left and asks for 7 seconds: the next request with
+    no wait'
+  design_technique: decision table testing
+  target_ids:
+  - SR_23@1.1.1
+  status: draft
+  verification_method:
+  - review

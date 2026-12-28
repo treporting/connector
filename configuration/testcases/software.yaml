@@ -1,0 +1,121 @@
+# Test cases of the software requirements of connector-configuration (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'a column of the head naming the prefixes ARC, ARCR and ARCD, and another naming SR:
+    each of the three stands in the first column, and SR in the second'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a prefix no column of the head names, an empty one, and one that is only the
+    beginning of a prefix named: none of them stands in a column'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'a column of the head named a second time with other prefixes: the configuration is
+    refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'a column whose prefix is neither one prefix nor a list of prefixes: the
+    configuration is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'an lproject naming two files of its repository outside its folder: it has these two
+    files, in the order named'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'the rproject: it has no files'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'an lproject naming no files: it has none'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'an lproject naming an empty list of files: the configuration is refused'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'an lproject naming a file with an empty name: the configuration is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'an lproject naming the same file twice: the configuration is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a repository held by each system the schema of the configuration offers, GITHUB,
+    SVN, JFROG, FILE, BITBUCKET, CONFLUENCE and JIRA: it is read, with that system'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a repository held by a system the schema does not offer, DOORS: the configuration is
+    refused with an error naming that system'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review

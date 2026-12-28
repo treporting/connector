@@ -1,0 +1,393 @@
+# Test cases of the software requirements of connector-bitbucket (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'a url <api>/2.0/repositories/<workspace>/<repository>: the client speaks the REST API
+    of Bitbucket Cloud at <api>, for the workspace and the repository the url names, with the user
+    and the token given'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a url <host>/rest/api/1.0/projects/<project>/repos/<repository>, with or without a
+    path before rest and a slash at its end: the client speaks the REST API of a Data Center at
+    that host and path, for the project and the repository the url names, with the user and the
+    token given'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'a url without a scheme, one without the REST API, and one that names a project or a
+    workspace but no repository: an error for each, and no client'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'a repository on a Data Center and one on Bitbucket Cloud: the connector of each is
+    named BITBUCKET/<project or workspace>/<repository>'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'an access with neither a user nor a token, on a system where reading is open to
+    anyone: the repositories, asked with no login sent'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'an access with a user and a token, and four lists asked: each request is a GET, with
+    the user and the token as basic login'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  - SR_2@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'a request the system answers with 403 and 250 characters, the first 150 of them of
+    two bytes each: an error naming the method, the url, the status and the first 200 characters of
+    the answer, not 200 bytes'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_3@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'a system that cannot be reached: an error naming its url and what the network said'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'four requests, the first answered with a cookie session=s1, the second with route=r1,
+    the third with session=s2: the first carries no cookie, the second session=s1, the third
+    session=s1 and route=r1, the fourth session=s2 and route=r1'
+  design_technique: state transition testing
+  target_ids:
+  - SR_5@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a system whose certificate is not trusted, and an access that does not ask to skip
+    the check: an error, and no projects'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a system whose certificate is not trusted, and an access that asks to skip the check:
+    the projects it answers'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a Data Center that answers the version 8.19.1, asked twice: ok and server=8.19.1,
+    rest-api=1.0 each time, the system asked each time'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'Bitbucket Cloud, asked twice: ok and server=, rest-api=2.0 each time, the system asked
+    each time'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'a system that does not answer the REST API asked: an error, and a status other than
+    ok'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'a repository on a Data Center and one on Bitbucket Cloud, each with the tag L050.1 on
+    the commit c2 and the tag L050.0 on the older commit c1, answered newest first: L050.0 with c1
+    and the date of c1, then L050.1 with c2 and the date of c2'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  - SR_17@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'the connector of a repository on a Data Center and of one on Bitbucket Cloud, each
+    with the tag v2 on the commit c2 and the tag v1 on the older commit c1: the libraries v1 at c1
+    with its date, then v2 at c2 with its date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'a tag v9 the repository does not hold: an error naming the repository, with its
+    project or workspace, and the tag'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'the folder /requirements/ at the tag v1, which names the commit c1 of 2026-12-01: the
+    library at c1, of 2026-12-01, in the folder requirements'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'a folder with no commit, tag or branch named: an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'a folder gone, which the tree of the commit c1 does not hold: an error naming the
+    folder and the commit'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_11@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'a tree with the files README.md and requirements/sr.yaml, and no folder named: both
+    files, each with its path in the tree'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'a tree with the files README.md and requirements/sr.yaml, and the folder requirements
+    named: only sr.yaml, with its path below the folder'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'a file last changed by the commit c0, asked up to the later commit c1: the commit c0'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_24
+  object_version: '1.1.1'
+  object_text: 'a file whose content holds a zero byte and the byte 0xff, which no text carries: the
+    content byte for byte'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_25
+  object_version: '1.1.1'
+  object_text: 'a Data Center that answers its projects on two pages: the projects of both pages, in
+    their order'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_15@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_26
+  object_version: '1.1.1'
+  object_text: 'Bitbucket Cloud, which answers the workspaces of the access on two pages, the second by
+    the url of the next: the workspaces of both pages, each with its slug and its name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_15@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_27
+  object_version: '1.1.1'
+  object_text: 'a Data Center that answers the repositories of a project on two pages: the
+    repositories of both pages, in their order'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_16@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_28
+  object_version: '1.1.1'
+  object_text: 'Bitbucket Cloud, which answers the repositories of a workspace on two pages, the second
+    by the url of the next: the repositories of both pages, in their order'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_16@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_29
+  object_version: '1.1.1'
+  object_text: 'a Data Center that answers the branches of a repository on two pages: the branches of
+    both pages, each with its latest commit'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_17@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_30
+  object_version: '1.1.1'
+  object_text: 'Bitbucket Cloud, which answers the branches of a repository on two pages, the second by
+    the url of the next: the branches of both pages, each with its latest commit'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_17@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_31
+  object_version: '1.1.1'
+  object_text: 'a tag whose tree holds the files README.md and requirements/sr.yaml: both files, each
+    with its path in the repository'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_32
+  object_version: '1.1.1'
+  object_text: 'a branch whose tree holds the files README.md and requirements/sr.yaml: both files,
+    each with its path in the repository'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_33
+  object_version: '1.1.1'
+  object_text: 'the path requirements/sr.yaml at a tag that holds it: the content of the file at that
+    tag'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_34
+  object_version: '1.1.1'
+  object_text: 'the path requirements/sr.yaml at a branch that holds it: the content of the file at
+    that branch'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_35
+  object_version: '1.1.1'
+  object_text: 'a branch feature/x on a Data Center and on Bitbucket Cloud with the commit c3 of ben,
+    which changed src/a.c, after the commit c2 of anna, which added src/b.c: c3 and then c2, each
+    with its id, the name and the address of its author, its date, and each file it changed with
+    its path and how'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_20@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_36
+  object_version: '1.1.1'
+  object_text: 'the same branch with a limit of 1: only the newest commit, c3'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_20@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_37
+  object_version: '1.1.1'
+  object_text: 'two commits of a repository on a Data Center and on Bitbucket Cloud, between which
+    src/a.c was changed and src/old.c removed: both files, each with its path and how it changed,
+    modified and deleted'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_21@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_38
+  object_version: '1.1.1'
+  object_text: 'a request answered with a cookie, then a request the system answers with 503 and that is asked again: the request asked again carries no cookie'
+  design_technique: state transition testing
+  target_ids:
+  - SR_5@1.1.1
+  status: draft
+  verification_method:
+  - review

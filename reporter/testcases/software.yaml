@@ -1,0 +1,479 @@
+# Test cases of the software requirements of reporter-connector (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'a github system holding an organization: the organizations of that system, the
+    organization among them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a bitbucket system holding a project: the projects of that system, that project
+    among them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'a confluence system holding a space: the spaces of that system, that space among
+    them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'a jira system holding a project: the projects of that system, that project among
+    them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'an organization of a github system holding a repository: the repositories of that
+    organization, the repository among them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'a project of a bitbucket system holding a repository: the repositories of that
+    project, the repository among them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'a jfrog system holding a repository: its repositories, each with its key, its kind
+    and its package type'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'a repository of a github system whose branches github answers on two pages: the
+    branches of both pages, the one of the second page last'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'a repository of a github system holding a tag: the tags of that repository, the tag
+    among them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a repository of a bitbucket system holding a branch and a tag: the branch, and the
+    tag with its date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a project of a jira system holding two versions: both versions, the older first'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a tag of a repository of a github system holding a file: the files of that tag, the
+    file among them with its path in the repository'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'a space of a confluence system holding a page with a child that has a child: each
+    page with its path of page titles from the top of the space, its version and its author, in the
+    order of the tree'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'a repository of a jfrog system holding a folder and a file directly below it: both,
+    each with its path from the repository on and who changed it last'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'a folder of a repository of a jfrog system holding a folder: that folder with its
+    path, asked of that folder alone and with GET only'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'an svn system and no path: the entries of the root the system names, at the newest
+    revision, and that revision named in the header of the answer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'an svn system and a path from the root of the repository, e.g. of a tag: the entries
+    of that path, asked of the path below the url-base of the system'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'an svn system and a path without a slash in front: the entries of that path below
+    the root the system names, read at the url of the three put together'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'an svn system and a path not below its url-base: the request refused with 400, and
+    why'
+  design_technique: error guessing
+  target_ids:
+  - SR_4@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'a branch of a repository of a github system with a commit: the commits of that
+    branch, each with its author and its date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'a commit of a repository of a github system: the commit with the files it changed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'a branch of a repository of a bitbucket system with a commit: the commits of that
+    branch, each with its author and its date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'a commit of a repository of a bitbucket system: the files it changed, each with how
+    it changed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_24
+  object_version: '1.1.1'
+  object_text: 'an svn system and no path: at most the newest 100 revisions of the system, the
+    newest first, each with its author, its date and the paths it changed, and the newest revision
+    named in the header'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_6@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_25
+  object_version: '1.1.1'
+  object_text: 'an svn system and the path of a tag: the revisions that changed the tag, asked of
+    the tag'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_26
+  object_version: '1.1.1'
+  object_text: 'a system sent sealed with its kind, its address and its access: it is added, and the
+    answer says so'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_27
+  object_version: '1.1.1'
+  object_text: 'the same system sent a second time: it is not added again, and the answer says it
+    exists'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_28
+  object_version: '1.1.1'
+  object_text: 'a system sealed by the Web Crypto API of the browser with the passphrase: it is
+    opened as it was sent'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_29
+  object_version: '1.1.1'
+  object_text: 'the systems asked after one was added with a password: that system with its number,
+    its kind, its address and its user, and its password empty'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_30
+  object_version: '1.1.1'
+  object_text: 'one system asked by its number: its number, its kind and its urls, and nothing else'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_31
+  object_version: '1.1.1'
+  object_text: 'one system asked by a number no system has: not found, and the number named'
+  design_technique: error guessing
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_32
+  object_version: '1.1.1'
+  object_text: 'an answer sealed with the passphrase: it holds a salt, an iv and a ciphertext, it
+    opens with that passphrase as sent, and not with another'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_33
+  object_version: '1.1.1'
+  object_text: 'the one system kept, named by its number to be removed: no system is left'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_11@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_34
+  object_version: '1.1.1'
+  object_text: 'a github system that answers the address and the access asked: ok'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_35
+  object_version: '1.1.1'
+  object_text: 'a bitbucket, a confluence and a jira system that answer the address and the access
+    asked: ok, with the version each answers'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_36
+  object_version: '1.1.1'
+  object_text: 'a system of every kind whose server refuses the access with 401: a connection error,
+    and why, with the status'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_37
+  object_version: '1.1.1'
+  object_text: 'a system of every kind whose server is not there: a connection error, and why, with
+    what the network said'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_38
+  object_version: '1.1.1'
+  object_text: 'a system of a kind it does not connect to: that it is not implemented, named by its
+    kind and not by the name it was given'
+  design_technique: error guessing
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_39
+  object_version: '1.1.1'
+  object_text: 'a request that is no system sealed with the passphrase: an error of the request, and
+    why'
+  design_technique: error guessing
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_40
+  object_version: '1.1.1'
+  object_text: 'what is no sealed message - plain text, a salt, an iv and a ciphertext that are
+    none, or an empty object: an error'
+  design_technique: error guessing
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_41
+  object_version: '1.1.1'
+  object_text: 'systems kept with a user and a password: the file they are kept in holds neither in
+    plain and is a PGP message, and the same passphrase reads them back with their access'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_42
+  object_version: '1.1.1'
+  object_text: 'access kept encrypted with a passphrase: another passphrase and an empty one do not
+    read it'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_43
+  object_version: '1.1.1'
+  object_text: 'a system changed by its number with a new address and the password left empty: the
+    new address, and the password kept'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_44
+  object_version: '1.1.1'
+  object_text: 'a system changed by its number with a password: the new password'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_45
+  object_version: '1.1.1'
+  object_text: 'a system changed by its number to another kind: refused with 400, and its kind kept'
+  design_technique: error guessing
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_46
+  object_version: '1.1.1'
+  object_text: 'a change of a number no system has: not found'
+  design_technique: error guessing
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_47
+  object_version: '1.1.1'
+  object_text: 'the check of a system being changed, the password left empty: the system is asked
+    with the password kept'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_48
+  object_version: '1.1.1'
+  object_text: 'the check of a system being changed, a password entered: the system is asked with
+    the password entered'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_14@1.1.1
+  status: draft
+  verification_method:
+  - review

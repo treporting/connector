@@ -1,0 +1,578 @@
+# Test cases of the software requirements of connector-jira (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'the url of a site of Jira Cloud, https://motor.atlassian.net, also in capitals or
+    with a closing slash: the REST API 3 is spoken, at the url without the closing slash'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'the url of a Jira Data Center at a host of its own, also below a path, and one whose
+    host only begins with atlassian.net: the REST API 2 is spoken, at the url without the closing
+    slash'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'an access with a user and a token: every request carries them as a basic login'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'an access with a token and no user: every request carries the token as a bearer'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'an access with neither a user nor a token: no request carries a login'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'the projects read with each of the three kinds of access: every request the system
+    receives is a GET'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'a request the system answers with 403 and an answer of 250 characters, the first 150
+    of them of two bytes each: an error with the method, the url, the status and the first 200
+    characters of the answer, followed by two dots'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_3@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'a system that cannot be reached: an error with its url and what the network said'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'a request answered with 401 once and then with the answer: it is asked twice, one
+    second apart, and the answer is handed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'a request answered with 503, then with 500, and then with the answer: it is asked
+    three times, waiting one second and then two, and the answer is handed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'a request answered with 502 three times: it is asked three times in all, waiting one
+    second and then two, and the 502 is said as an error'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_4@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a request answered with 403: it is asked once, without a wait, and the 403 is said
+    as an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@2.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'a system whose certificate is not trusted, and an access that does not ask to skip
+    the check: an error, and no projects'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'a system whose certificate is not trusted, and an access that asks to skip the
+    check: its projects'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'a Jira Data Center whose server info names the version 9.12.2, asked twice: both
+    times server=9.12.2, rest-api=2'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'a site of Jira Cloud whose server info names the version 1001.0.0-SNAPSHOT, asked
+    twice: both times server=1001.0.0-SNAPSHOT, rest-api=3'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'a Jira Data Center that answers no server info and whose manifest names the version
+    8.20.1, asked twice: both times server=8.20.1, rest-api=2'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'a server that answers neither a server info nor a manifest: an error, and no
+    versions'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'a project of four versions on two pages, two of them released with a release date,
+    answered newest first, and two without one: all four, each with its id, its name, its release
+    date and whether it is released, the two with a date oldest first and those without one after
+    them'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'a project of the versions 2.0 released on 2026-11-02 and 1.0 on 2026-10-01, answered
+    in that order: the libraries 1.0 and then 2.0, each with the id and the release date of its
+    version'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'a run naming a version of the project by its name, 1.0: that version, with its id
+    and its release date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'a run naming a version of the project by its id: that version, with its name and its
+    release date'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'a run naming a value that is the id of one version of the project and the name of
+    another: the version of that id'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_9@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_24
+  object_version: '1.1.1'
+  object_text: 'a run naming a version the project does not hold: an error with the project and the
+    version named'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_25
+  object_version: '1.1.1'
+  object_text: 'a run naming a version of a project Jira does not hold: an error with the project,
+    said as not held'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_26
+  object_version: '1.1.1'
+  object_text: 'a project Jira does not hold, asked for alone: an error with the project'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_27
+  object_version: '1.1.1'
+  object_text: 'a project Jira holds, asked for alone: the project with its name, and no error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_28
+  object_version: '1.1.1'
+  object_text: 'a version whose name holds a space and quotes, Release 2 "final", with one issue
+    fixed in it: that issue, with its key and the date of its last change'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_11@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_29
+  object_version: '1.1.1'
+  object_text: 'a Jira Data Center answering the projects the access sees in one answer: every
+    project, with its id and its key'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_30
+  object_version: '1.1.1'
+  object_text: 'a site of Jira Cloud answering the projects the access sees on two pages: every
+    project of both pages, with its id and its key'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_31
+  object_version: '1.1.1'
+  object_text: 'a Jira Data Center answering the issues of a project on two pages, paged by their
+    start: every issue, with its key, its type and its summary'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_32
+  object_version: '1.1.1'
+  object_text: 'a site of Jira Cloud answering the issues of a project on two pages, paged by a
+    token: every issue, with its key, its type and its summary'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_13@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_33
+  object_version: '1.1.1'
+  object_text: 'an issue of a Jira Data Center with two changes, held with the issue: each change
+    with its author, its date and the field it changed, from what to what'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_15@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_34
+  object_version: '1.1.1'
+  object_text: 'an issue of Jira Cloud with two changes on two pages: each change of both pages with
+    its author, its date and the field it changed, from what to what'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_15@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_35
+  object_version: '1.1.1'
+  object_text: 'a project of a Jira Data Center with a component that has an assignee and an
+    archived one without: each with its id, its name, its description, whether it is archived, and
+    the assignee of the first'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_36
+  object_version: '1.1.1'
+  object_text: 'a project of Jira Cloud, which names no archived, with a component that has an
+    assignee and one without: each with its id, its name and its description, as not archived, and
+    the assignee of the first'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_18@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_37
+  object_version: '1.1.1'
+  object_text: 'a request answered twice with 429 asking to wait 3 seconds, and then with the
+    answer: it is asked three times, waiting 3 seconds each time, and the answer is handed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_38
+  object_version: '1.1.1'
+  object_text: 'a request answered three times with 429 asking no time, and then with the answer: it
+    is asked four times, waiting 1, 2 and 4 seconds, and the answer is handed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_39
+  object_version: '1.1.1'
+  object_text: 'a request answered with 429 asking to wait 3 seconds, then with 429 asking no time,
+    and then with the answer: it waits 3 seconds and then 6, and the answer is handed'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_40
+  object_version: '1.1.1'
+  object_text: 'a request answered five times with 429 asking no time: it is asked again four times,
+    waiting 1, 2, 4 and 8 seconds, and the 429 is said as an error'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_41
+  object_version: '1.1.1'
+  object_text: 'a wait of 10 seconds, a thousand times: each time the share at random lies between
+    none and 2 seconds, and not every time is it none'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_42
+  object_version: '1.1.1'
+  object_text: 'a request answered with 429 asking to wait 60 seconds, where the request must end
+    within 10: it is not asked again and not waited for, and the 429 is said as an error at once'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_19@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_43
+  object_version: '1.1.1'
+  object_text: 'an answer saying no request is left and asking to wait 7 seconds: the next request
+    waits 7 seconds'
+  design_technique: decision table testing
+  target_ids:
+  - SR_20@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_44
+  object_version: '1.1.1'
+  object_text: 'an answer saying no request is left until a reset in an hour: the next request waits
+    until the reset, about an hour'
+  design_technique: decision table testing
+  target_ids:
+  - SR_20@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_45
+  object_version: '1.1.1'
+  object_text: 'an answer saying no request is left and asking to wait no time: the next request
+    does not wait'
+  design_technique: decision table testing
+  target_ids:
+  - SR_20@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_46
+  object_version: '1.1.1'
+  object_text: 'an answer saying one request is left and asking to wait 7 seconds: the next request
+    does not wait'
+  design_technique: decision table testing
+  target_ids:
+  - SR_20@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_47
+  object_version: '1.1.1'
+  object_text: 'a search for the 650 issues of a project on a Jira Data Center, seven pages of 100:
+    the first page is asked alone, the other six after it at most four at once, and every issue is
+    handed in its order'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_21@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_48
+  object_version: '1.1.1'
+  object_text: 'a search for the 650 issues of a version on a Jira Data Center, seven pages of 100:
+    the first page is asked alone, the other six after it at most four at once, and every issue is
+    handed in its order'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_21@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_49
+  object_version: '1.1.1'
+  object_text: 'a run naming no version of a project of two issues: both issues, each with its key
+    as its path and the date of its last change as its revision'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_50
+  object_version: '1.1.1'
+  object_text: 'a run naming a version of a project of two issues, one of them fixed in it: only
+    that issue, with its key as its path and the date of its last change as its revision'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_51
+  object_version: '1.1.1'
+  object_text: 'an issue not handed as a file of the library: it has no revision, an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_52
+  object_version: '1.1.1'
+  object_text: 'an issue of a Jira Data Center with a field the customer made: the issue byte for
+    byte as Jira answers it with every field, that field among them, unmapped'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_53
+  object_version: '1.1.1'
+  object_text: 'an issue of Jira Cloud with a field the customer made: the issue byte for byte as
+    Jira answers it with every field, that field among them, unmapped'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_22@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_54
+  object_version: '1.1.1'
+  object_text: 'a subtask with an outward and an inward issue link: the issue with each link, its
+    type, its direction and the key of the issue it points to, and with the key of its parent'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_23@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_55
+  object_version: '1.1.1'
+  object_text: 'the url https://example.atlassian.net/projects/MOT of a site of Jira Cloud: the
+    site, the project MOT, and Jira Cloud'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_56
+  object_version: '1.1.1'
+  object_text: 'the url https://issues.example.com/jira/projects/MOT/issues of a Jira Data Center
+    below a path of its own: https://issues.example.com/jira, the project MOT, and a Data Center'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_57
+  object_version: '1.1.1'
+  object_text: 'a url that names no project, without /projects/, with /projects/ and no key, or
+    without a scheme: an error saying it names no project'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_24@1.1.1
+  status: draft
+  verification_method:
+  - review

@@ -1,0 +1,228 @@
+# Test cases of the software requirements of connector-file (r5tc).
+# Format: formats.md of specs-and-deploy-process, section Test cases
+schema: schemas/test-cases.schema.json
+type: testcases
+level: r5tc
+testcases:
+- object_key: TC_1
+  object_version: '1.1.1'
+  object_text: 'below the url two folders, 1.2.3 changed last a day after 1.2.4, and a file beside
+    them: the two folders, 1.2.4 before 1.2.3, and not the file'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_2
+  object_version: '1.1.1'
+  object_text: 'a folder named that the file system does not hold below the url: an error naming its
+    path'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_3
+  object_version: '1.1.1'
+  object_text: 'a file named as the folder of a library: an error saying the url holds no folder of
+    that name'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_4
+  object_version: '1.1.1'
+  object_text: 'a folder named above the url, ../other: an error saying it is not below the url'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_2@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_5
+  object_version: '1.1.1'
+  object_text: 'a folder held below the url, named with a revision: an error saying a file system
+    keeps no revisions'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_3@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_6
+  object_version: '1.1.1'
+  object_text: 'a library at the folder 1.2.3, holding a file and a folder with a file in it, beside
+    a file and another folder below the url: the two files of 1.2.3, each with its path below 1.2.3,
+    and no file outside it'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_7
+  object_version: '1.1.1'
+  object_text: 'a file of a library last changed on 2026-12-01 at 08:00 UTC: its revision is
+    2026-12-01T08:00:00Z'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_5@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_8
+  object_version: '1.1.1'
+  object_text: 'a file whose content ends with a carriage return and a line feed: its content byte
+    for byte, the carriage return kept'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_6@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_9
+  object_version: '1.1.1'
+  object_text: 'a folder of a library read in full, its folders listed, every file walked, its
+    content and its revision read: every file and folder below the url unchanged afterwards, its
+    content and the date of its last change the same, and none added'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_7@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_10
+  object_version: '1.1.1'
+  object_text: 'an access with no user, no password and no token, and a folder the process may read:
+    the folders and the files of the library are read'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_11
+  object_version: '1.1.1'
+  object_text: 'an access with no user, no password and no token, and a file the process may not
+    read: an error naming the file, and no access asked for'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_8@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_12
+  object_version: '1.1.1'
+  object_text: 'a file named by its path below the folder of a library: its content'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'a path below the folder of a library that names no file: an error naming the path'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_10@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'a library named at the folder 1.2.3 below the url, last changed on 2026-12-05: the
+    library names the folder 1.2.3 with the date 2026-12-05'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_11@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'the file url file:///data/motor/: the folder /data/motor'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'the file url file://localhost/data/motor: the folder /data/motor'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'the file url file:///C:/data/motor: the folder C:/data/motor'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: 'the file url file://server/share/motor on Windows: the share \\server\share\motor'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: 'the file url file://server/share/motor on a system other than Windows, which mounts
+    a share at a folder: the url is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: 'an address that is no file url, https://example.com/data or /data/motor: the address
+    is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: 'the file url file:/// that names no folder: the url is refused'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_22
+  object_version: '1.1.1'
+  object_text: 'the file url of a folder that is not there: the url is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_12@1.1.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_23
+  object_version: '1.1.1'
+  object_text: 'a library whose folder holds a file and a link to a folder outside it with a file in it: the file of the library alone, and nothing below the link'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_4@1.1.1
+  status: draft
+  verification_method:
+  - review
