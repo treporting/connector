@@ -2,22 +2,19 @@
 
 import { OverlayTrigger, Tooltip } from 'react-bootstrap';
 
-//	the mark at the left of the navbar, where the version used to be written
+//	the mark of the viewer, in the head of Rail
 //
-//	The version stood here as text and cost the width of five characters in the
-//	one place of the band that cannot grow: the brand sits before the tabs and
-//	the six filter selects. The mark is 20px, so it is narrower than the text it
-//	replaces, and it says more - what the band had no room for now hangs under
-//	the mark.
+//	20px, so it is narrower than the version as text, and it says more - what
+//	the band has no room for hangs under the mark.
 //
 //	The shape is this project's trace and not a borrowed symbol: one node with
 //	two children, which is SWE.1 <- SWE.2, SWE.3. Three elements survive the
 //	20px; the other drafts did not - a hub with four spokes reads as a cog, so
 //	as "settings".
 //
-//	It sits outside Navbar.Collapse, so it is the one thing left on the band
-//	when a narrow window folds the rest away. That is why the viewer's own
-//	identity hangs here rather than beside the filters.
+//	It sits outside Navbar.Collapse, so it is the one thing left when a narrow
+//	window folds the rest away. That is why the viewer's own identity hangs
+//	here rather than beside the filters.
 function TraceGlyph({ size }) {
   return (
     <svg
@@ -40,11 +37,9 @@ function TraceGlyph({ size }) {
 
 //	no margin of its own
 //
-//	It carried marginRight: 8px while it sat in the navbar, to set it apart
-//	from the tabs that followed it. The tabs are in Rail since 2026-10-11 and
-//	the mark is in Rail's head, where a right margin puts it 4px off centre.
-//	Spacing belongs to the call site: a component that carries the margin of
-//	one of them cannot be centred in another.
+//	In Rail's head a right margin puts it off centre. Spacing belongs to the
+//	call site: a component that carries the margin of one of them cannot be
+//	centred in another.
 const markStyle = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -87,16 +82,15 @@ const rowValueStyle = { fontFamily: 'monospace' };
 //	BuildMark is what the build says about itself, behind something to hover.
 //
 //	entries is [{ name, value }] - whatever the caller knows. A value that is a
-//	list stands a line each, since 2026-10-22: the counts of the data were one
-//	line four times as long as the build time beside them. A value it does
-//	not know yet is left out rather than invented: the reporter's own identity
-//	joins this list once the api answers one.
+//	list stands a line each: as one line, the counts of the data would be four
+//	times as long as the build time beside them. A value it does not know yet
+//	is left out rather than invented: the reporter's own identity joins this
+//	list once the api answers one.
 //
-//	label is what is hovered. Without it that is the glyph, which is how this
-//	started: the mark replaced the version where it stood as text in the
-//	navbar. With it, the version is on screen again - in the foot of Rail,
-//	bottom left - and the glyph at the top is the mark and nothing else. The
-//	two jobs are a trigger and a panel, and either trigger does.
+//	label is what is hovered. Without it that is the glyph. With it, the
+//	version is on screen - in the status band, bottom left - and the glyph at
+//	the top is the mark and nothing else. The two jobs are a trigger and a
+//	panel, and either trigger does.
 //
 //	OverlayTrigger rather than a css :hover, because it answers the keyboard
 //	too: the trigger is a real button, so Tab reaches it and focus opens the

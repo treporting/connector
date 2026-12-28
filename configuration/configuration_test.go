@@ -325,8 +325,8 @@ func Test_Parse_TheFilesOfAnLProject(t *testing.T) {
 	}
 }
 
-// a repository is held by any system the schema of ARC_20 offers, and by no
-// other
+// a repository is held by any system the schema of the configuration offers,
+// and by no other
 //
 // @verifies SR_1@1.2.1
 func Test_Parse_TheSystemsOfTheSchema(t *testing.T) {

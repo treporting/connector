@@ -3,21 +3,18 @@
 
 //	the band along the left edge that holds the tabs
 //
-//	The tabs stood in the navbar as words, where seven of them took the room
-//	the filters needed: the band carries two view icons, up to four selects and
-//	three buttons beside them, and on a narrow window the lot folded away
+//	Not in the navbar as words, where seven of them would take the room the
+//	filters need: the band carries two view icons, up to four selects and
+//	three buttons beside them, and on a narrow window the lot folds away
 //	behind the hamburger. Here they are an icon each, and the band keeps what
 //	is left.
 //
 //	Ours and not a package. Every measurement is a value in this file - the
 //	width, the padding, the icon, the label - so nothing has to be overridden
-//	and nothing is keyed on a class name somebody else hands out. react-sidebar
-//	went with this: 3.0.2, last published in 2022, and it imports a babel
-//	helper that current @babel/runtime no longer exports.
+//	and nothing is keyed on a class name somebody else hands out.
 //
-//	A button and a piece of state, not a link. A tab is a view of this page,
-//	which is what it was in the navbar too - there is no url to route and no
-//	popstate to listen for.
+//	A button and a piece of state, not a link. A tab is a view of this page -
+//	there is no url to route and no popstate to listen for.
 
 //	bottom is where the status band begins, not the edge of the window
 //
@@ -27,11 +24,9 @@
 //	one line across the page instead of two that nearly meet.
 //	as quiet as it can be and still be a band
 //
-//	It had a background of its own, a border down its right side, the names
-//	under the icons and the chosen one marked by a bar and a second
-//	background - four signals for one piece of information, in the eye the
-//	whole time one reads a table. The user put it as: everything in it is a
-//	distraction.
+//	A background of its own, a border, the names under the icons and a bar
+//	on the chosen one would be four signals for one piece of information, in
+//	the eye the whole time one reads a table.
 //
 //	So: no background, no border, no names, and the chosen tab is the colour
 //	alone. What is left is seven grey glyphs in a 3.4rem strip, and the page
@@ -82,10 +77,9 @@ const homeStyle = {
 
 //	the chosen tab is the colour, and nothing else
 //
-//	It was a left bar plus a background plus a darker glyph. One of the three
-//	is enough at icon size, and the other two were what made the band loud:
-//	the project's own colour against grey reads at a glance, and nothing moves
-//	when the choice changes.
+//	At icon size that is enough, and a bar or a background beside it would
+//	make the band loud: the project's own colour against grey reads at a
+//	glance, and nothing moves when the choice changes.
 const itemStyle = (chosen) => ({
 	display: 'flex',
 	flexDirection: 'column',
@@ -114,14 +108,12 @@ const labelStyle = { fontSize: '0.72rem', marginTop: '2px', whiteSpace: 'nowrap'
 //	bottom is the height of the status band, so this one ends where that one
 //	begins. Undefined reaches the edge of the window and runs behind it.
 //
-//	No foot. It carried the build for an hour on 2026-10-11, which put it above
-//	the status band rather than in the corner - the corner belongs to the band
-//	this one ends on, so the build went there.
+//	No foot: the build is in the corner, and the corner belongs to the status
+//	band this one ends on.
 //
 //	onHome makes the head a button back to the start - the picture of the
-//	model and the hint to choose a tab. The user's wish of 2026-10-22: once a
-//	tab was chosen there was no way back to it. Without onHome the head is
-//	what it was, a mark.
+//	model and the hint to choose a tab, so that a chosen tab is no dead end.
+//	Without onHome the head is a mark.
 export default function Rail({ tabs, chosen, onPick, onHome, labels, width, bottom, head, headHeight }) {
 	return (
 		<div style={bandStyle(width, bottom)}>

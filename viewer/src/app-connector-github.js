@@ -164,8 +164,8 @@ export default class App extends Component {
 	}
 	//	the answer of the reporter for a list, or null where it refused the
 	//	request: the reason is then kept under the list and shown above the
-	//	tables. Until 2026-12-19 a refused list was read as an empty one, and a
-	//	system the reporter could not read showed no organization and no word.
+	//	tables, so that a system the reporter cannot read does not look like
+	//	one without organizations.
 	async answer(list, reqUrl) {
 		const response = await fetch(reqUrl);
 		const text = await response.text();
@@ -417,7 +417,7 @@ export default class App extends Component {
 			)
 		}, this);
 		
-		//	the tabs, in Rail - they stood in the navbar until the frame of viewer-trace came here
+		//	the tabs, in Rail
 		const tabs = [
 			{ mode: "1", label: "organizations", icon: BsBuilding },
 			{ mode: "2", label: "repositories", icon: BsArchive },

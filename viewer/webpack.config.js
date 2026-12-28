@@ -5,10 +5,9 @@ module.exports = {
   // development, and only for `npm run dev`
   //
   //	`npm run build` passes --mode production, which the cli takes over
-  //	this. Until 2026-09-12 it did not, so the container served the
-  //	development build: unminified, every module wrapped in eval, and
-  //	the whole of bootstrap and react in readable source. That is 15 MB
-  //	over the wire for a page whose production build is under 2.
+  //	this, so the container serves the production build: under 2 MB, where
+  //	the development build is 15 MB - unminified, every module wrapped in
+  //	eval, bootstrap and react in readable source.
   mode: "development",
   entry: {
 	settings: "./src/app-connector-settings.js",

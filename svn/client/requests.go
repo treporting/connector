@@ -45,8 +45,8 @@ func (svnClient *SvnClient) req(method, path string, body io.Reader, intercept f
 	}
 
 	//	the login into this request's headers, and not into the ones every
-	//	request shares: two requests at the same time each wrote the other's
-	//	there until 2026-12-11 - and the uri of digest is the one requested
+	//	request shares: two requests at the same time would each write the
+	//	other's there - and the uri of digest is the one requested
 	auth := svnClient.authenticator()
 	auth.Authorize(r)
 
@@ -147,7 +147,6 @@ func (svnClient *SvnClient) propfind(path string, self bool, body string, resp i
 		rq.Header.Add("Content-Type", "application/xml;charset=UTF-8")
 		rq.Header.Add("Accept", "application/xml,text/xml")
 		rq.Header.Add("Accept-Charset", "utf-8")
-		// TODO add support for 'gzip,deflate;q=0.8,q=0.7'
 		rq.Header.Add("Accept-Encoding", "")
 	})
 	if err != nil {
@@ -182,7 +181,6 @@ func (svnClient *SvnClient) command(method string, path string, body string, dep
 		//rq.Header.Add("Content-Type", "application/xml;charset=UTF-8")
 		rq.Header.Add("Accept", "application/xml,text/xml")
 		//rq.Header.Add("Accept-Charset", "utf-8")
-		// TODO add support for 'gzip,deflate;q=0.8,q=0.7'
 		//rq.Header.Add("Accept-Encoding", "gzip")
 	})
 	if err != nil {
@@ -190,8 +188,7 @@ func (svnClient *SvnClient) command(method string, path string, body string, dep
 	}
 	defer func() { _ = rs.Body.Close() }()
 
-	//	an error page is an error, not the content asked for (SR_14) - it
-	//	came back as content with no error until 2026-12-11
+	//	an error page is an error, not the content asked for
 	if err := svnClient.statusError(method, path, rs); err != nil {
 		return "", err
 	}
@@ -217,7 +214,6 @@ func (svnClient *SvnClient) execCmdGetResponseAsByte(method string, path string)
 		//rq.Header.Add("Content-Type", "application/xml;charset=UTF-8")
 		//rq.Header.Add("Accept", "application/xml,text/xml")
 		//rq.Header.Add("Accept-Charset", "utf-8")
-		// TODO add support for 'gzip,deflate;q=0.8,q=0.7'
 		//rq.Header.Add("Accept-Encoding", "gzip")
 	})
 	
@@ -245,7 +241,7 @@ func (svnClient *SvnClient) urlOf(path string) string {
 }
 
 // statusError is the error of an answer that is not a success - with the
-// url, the status and the first 200 characters of the answer (SR_14) - and
+// url, the status and the first 200 characters of the answer - and
 // nil for one that is.
 // @implements SR_14@1.1.1
 func (svnClient *SvnClient) statusError(method, path string, rs *http.Response) error {
@@ -263,8 +259,7 @@ func (svnClient *SvnClient) statusError(method, path string, rs *http.Response) 
 
 // refused is the error of a request the system refused the login for: the
 // url asked, the status and the first 200 characters of the answer, as for
-// every other error (SR_14). It named the root of the repository and the
-// status alone until 2026-12-12. The answer is closed.
+// every other error. The answer is closed.
 // @implements SR_14@1.1.1
 func (svnClient *SvnClient) refused(method, path string, rs *http.Response) error {
 

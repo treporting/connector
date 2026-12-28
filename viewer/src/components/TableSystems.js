@@ -60,8 +60,7 @@ export default function TableSystems ({ initialRows, onContextMenuChange, onCont
 			
 				//
 				//	This one builds a page url, not an api one, so it carries
-				//	no /api/v1 - the prefix went onto every baseUrl in this
-				//	viewer on 2026-08-26 and should not have come here.
+				//	no /api/v1.
 				//
 				var baseUrl = apiBase(window.location);
 

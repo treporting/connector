@@ -16,10 +16,9 @@ import { apiBase, systemUrl, versionUrl } from '../urls';
 //	set to - the panel is shut most of the time, so nothing else says it. The
 //	build stands at the left end of that band.
 //
-//	One component and not six copies: the six pages of this viewer each had a
-//	navbar of their own, with the tabs, the selects and a version written in by
-//	hand. A page now hands its tabs, its filters and the values of its band in,
-//	and the frame keeps the measuring, the panel and the version in one place.
+//	One component and not six copies: a page hands its tabs, its filters and
+//	the values of its band in, and the frame keeps the measuring, the panel
+//	and the version in one place.
 //
 //	tabs     [{ mode, label, icon }], as Rail takes them
 //	chosen   the mode of the tab in view

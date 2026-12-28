@@ -160,8 +160,8 @@ export default class App extends Component {
 					(value) => this.choose("commitID", value, ["6"]))}
 			</Form>
 		);
-		//	type and url filled in by the frame: placing type here alone left
-		//	the url out of the band until 2026-12-19
+		//	type and url filled in by the frame: type alone here would leave the
+		//	url out of the band
 		const items = [
 			{ name: "type" },
 			{ name: "url" },

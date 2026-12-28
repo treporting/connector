@@ -9,11 +9,6 @@
 // The go-type-structure is autogenerate from json-response using:
 //	https://mholt.github.io/json-to-go/
 //
-//
-// reminder which shouldn't be here:
-// 	@todo: move handling of pagination to buildAndExecRequest
-// 	@todo: check if pagination is used at GetTree
-//
 package client
 
 import (
@@ -77,15 +72,9 @@ func NewGithubClient(baseUrl string, apiPath string, login string, passw string,
 
 // buildAndExecRequest performs one request and reports why it failed.
 //
-//	It used to return nil and an empty header on every failure, and print the
-//	reason. A caller could not tell "this system has nothing" from "this
-//	request did not happen", and the paging loops below cannot tell either -
-//	they see no next link and stop, which is how an empty list came to be
-//	returned with status 200. See GetOrganizations.
-//
-//	Only GetOrganizations reads the error so far. The other nine callers
-//	discard it explicitly and keep the old behaviour, so that the ones that
-//	still swallow failures are visible as `_` rather than hidden in here.
+//	The error tells "this system has nothing" from "this request did not
+//	happen": a paging loop below sees no next link after a failed request
+//	either, and would stop as if the list were whole. See GetOrganizations.
 func (c *Client) buildAndExecRequest(method string, url string, headerRequested string) (contents []byte, headerContent string, err error) {
 
 	contents, header, err := c.requestWithHeader(method, url)
@@ -108,8 +97,8 @@ func (c *Client) requestAccepting(method string, url string, accept string) (con
 
 	//	github answers now and then 401 "Bad credentials" to a token it took a
 	//	moment before, and 5xx under load - one file of several hundred, never
-	//	the same twice (2026-11-25, the import of tools T048.0). The file was
-	//	then missing from the walk, or its revision, and the run failed. Such an
+	//	the same twice. Without a second request the file would be missing
+	//	from the walk, or its revision, and the run would fail. Such an
 	//	answer is asked again, without the cookies of the answer before, which
 	//	the api does not need; a second no is the answer.
 	for attempt := 1; ; attempt++ {
@@ -174,28 +163,23 @@ func (c *Client) execRequest(method string, url string, accept string) (contents
 		return nil, nil, resp.StatusCode, fmt.Errorf("reading the response from %s: %w", url, err)
 	}
 
-	// the status, which nothing here used to look at
+	// the status
 	//
 	//	A rate-limited github answers 403 with a json object explaining itself.
-	//	That object unmarshals into none of the slices below, so the failure
-	//	arrived as an empty list - which is what made a spent rate limit look
-	//	like an account with no organizations. The body is worth carrying into
-	//	the error for exactly that reason.
+	//	That object unmarshals into none of the slices below, so without the
+	//	status the failure would arrive as an empty list, and a spent rate
+	//	limit would look like an account with no organizations. The body is
+	//	worth carrying into the error for exactly that reason.
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		//	the first 200 characters, not bytes: a cut in the middle of
-		//	a character left half of it, an invalid string - since
-		//	2026-12-11 (SR_15)
+		//	a character leaves half of it, an invalid string
 		detail := string(contents)
 		if runes := []rune(detail); len(runes) > 200 {
 			detail = string(runes[:200]) + " .."
 		}
-		// Printed as well as returned, like the three failures above it. The
-		// nine callers that discard the error would otherwise leave a 404 or a
-		// spent rate limit with no trace at all - what reached the log instead
-		// was "unexpected end of JSON input" from the caller, which says
-		// nothing about what happened. This print is the same fmt.Println the
-		// rest of this package uses: they are replaced all together, not by a
-		// second mechanism here.
+		// Printed as well as returned, like the three failures above it. This
+		// print is the same fmt.Println the rest of this package uses: they
+		// are replaced all together, not by a second mechanism here.
 		fmt.Println(". error: on url = " + url)
 		fmt.Println(resp.Status + ": " + detail)
 		return nil, nil, resp.StatusCode, fmt.Errorf("%s answered %s: %s", url, resp.Status, detail)
@@ -254,8 +238,7 @@ func (c *Client) execRequest(method string, url string, accept string) (contents
 // header : x-github-media-type = github.v3; format=json 
 //
 //
-//	The error since 2026-12-11 (SR_19): it was discarded, and a server that
-//	did not answer was told from one that did only by the status the info
+//	A server that does not answer is an error, not only a status the info
 //	carries.
 //
 // @implements SR_19@1.1.1
@@ -279,8 +262,8 @@ func (c *Client) GetServerInfo() (GithubServerInfo, error) {
 		return serverInfo, fmt.Errorf("github.GetServerInfo: %w", err)
 	}
 	//	only a user of the API is an answer of the API: github.com itself
-	//	answers /user with 200 and a page of HTML, and was taken as reached
-	//	until 2026-12-19, its organizations then refused with 404
+	//	answers /user with 200 and a page of HTML, and refuses its
+	//	organizations with 404
 	var user struct {
 		Login string `json:"login"`
 	}
@@ -292,32 +275,29 @@ func (c *Client) GetServerInfo() (GithubServerInfo, error) {
 	serverInfo.Status = "ok"
 	serverInfo.ID = "generated"
 	serverInfo.Name = header.Get("server")
-	//	the versions GitHub names in each answer (SR_19): of the REST API it
+	//	the versions GitHub names in each answer: of the REST API it
 	//	answered with, and of the server where it is a GitHub Enterprise
-	//	Server - github.com names none. Since 2026-12-11; it read the server
-	//	header alone, "GitHub.com".
+	//	Server - github.com names none
 	serverInfo.Version = header.Get("X-GitHub-Enterprise-Version")
 	serverInfo.RestAPI = header.Get("X-GitHub-Api-Version-Selected")
 	return serverInfo, nil
 }
 
-// GetOrganizations lists the organizations the access sees (SR_20): those
-// the user of the token is a member of, GET /user/orgs.
+// GetOrganizations lists the organizations the access sees: those the user
+// of the token is a member of, GET /user/orgs.
 //
-//	It asked GET /organizations until 2026-12-11, every organization of the
-//	server - against github.com every public one there is, 242 pages and
-//	still going when it was measured on 2026-08-26.
+//	Not GET /organizations: that is every organization of the server -
+//	against github.com every public one there is, hundreds of pages.
 //
 //	allPages says whether to follow the rel="next" links to the end or to stop
 //	after the first page.
 //
 //	The error is returned rather than printed, and any page failing is enough
-//	to produce one. It used to return the organizations gathered so far and
-//	nothing else, so a spent rate limit arrived at the caller as an empty list
-//	and was shown as "this server has no organizations". The gathered
-//	organizations still come back alongside the error - they are real, and a
-//	caller that would rather have a partial list than none can say so - but it
-//	now has to decide that, instead of not being told.
+//	to produce one: without it a spent rate limit would arrive at the caller
+//	as an empty list, shown as "this server has no organizations". The
+//	gathered organizations come back alongside the error - they are real, and
+//	a caller that would rather have a partial list than none can say so - but
+//	it has to decide that, instead of not being told.
 //
 // @implements SR_20@1.3.1
 func (c *Client) GetOrganizations(allPages bool) ([]GithubOrganization, error) {
@@ -382,8 +362,7 @@ func (c *Client) GetRepositories(key string, mode string, allPages bool) ([]Gith
 	
 	var url string
 
-	//	a mode it does not know is refused: it asked an empty url until
-	//	2026-12-11
+	//	a mode it does not know is refused, rather than an empty url asked
 	switch mode {
 	case "organization":
 		url = c.BaseUrl + c.ApiPath + "/orgs/" + neturl.PathEscape(key) + "/repos"
@@ -655,9 +634,9 @@ func (c *Client) GetLastCommitOfPath(owner, repository, ref, path string) (Githu
 //
 //
 //
-//	The error since 2026-12-11: it was printed and an empty tree handed back,
-//	so a tag github did not answer for - a spent rate limit - was walked as a
-//	tag without files, and nothing said the import missed it.
+//	An error, not an empty tree: a tag github does not answer for - a spent
+//	rate limit - would otherwise be walked as a tag without files, and
+//	nothing would say the import missed it.
 // @implements SR_23@1.3.1
 func (c *Client) GetTree(owner, repository, sha string) (GithubTree, error) {
 
@@ -674,7 +653,6 @@ func (c *Client) GetTree(owner, repository, sha string) (GithubTree, error) {
 		return tree, fmt.Errorf("github.GetTree: %w", err)
 	}
 
-	// @todo: catch pagination
 	if header != "" {
 		fmt.Println(". github.GetTree .. url = " + url)
 		fmt.Println(header)
@@ -683,8 +661,7 @@ func (c *Client) GetTree(owner, repository, sha string) (GithubTree, error) {
 	if err := json.Unmarshal(contents, &tree); err != nil {
 		return tree, fmt.Errorf("github.GetTree: reading the answer from %s: %w", url, err)
 	}
-	//	a tree github cut short lists not every file (SR_9, SR_23); it was
-	//	used as if it were whole until 2026-12-11
+	//	a tree github cut short lists not every file
 	if tree.Truncated {
 		return tree, fmt.Errorf("github.GetTree: %s answered a truncated tree, %d entries and not every file", url, len(tree.Tree))
 	}
@@ -701,7 +678,7 @@ func (c *Client) GetTree(owner, repository, sha string) (GithubTree, error) {
 // Each page contains the static commit information, and the only changes are to the file listing.
 //
 //
-// The error since 2026-12-11, as GetTree's.
+// An error, not an empty commit, as GetTree's.
 func (c *Client) GetCommit(owner, repository, sha string) (commit GithubCommit, err error) {
 	
 	url := c.BaseUrl + c.ApiPath + "/repos/" + repo(owner, repository) + "/commits/" + sha
@@ -715,9 +692,9 @@ func (c *Client) GetCommit(owner, repository, sha string) (commit GithubCommit, 
 		}
 		
 		//	a value of its own for each page: decoded into the same one, a
-		//	page with fewer files left the files of the page before in the
-		//	rest of the slice, and a commit of more than 300 files lost some
-		//	and repeated others - until 2026-12-11 (SR_25)
+		//	page with fewer files would leave the files of the page before in
+		//	the rest of the slice, and a commit of more than 300 files would
+		//	lose some and repeat others
 		var thisCommit GithubCommit
 		contents, header, err := c.buildAndExecRequest("GET", url, "link")
 		if err != nil {
@@ -761,8 +738,8 @@ func (c *Client) GetCommit(owner, repository, sha string) (commit GithubCommit, 
 // get blob for owner, repository and commit-sha
 //
 //
-// The error since 2026-12-11, as GetTree's: an empty blob went on as a file
-// with no content.
+// An error, as GetTree's: an empty blob would go on as a file with no
+// content.
 func (c *Client) GetBlob(owner, repository, sha string) (GithubBlob, error) {
 
 	url := c.BaseUrl + c.ApiPath + "/repos/" + repo(owner, repository) + "/git/blobs/" + sha
@@ -786,14 +763,11 @@ func (c *Client) GetBlob(owner, repository, sha string) (GithubBlob, error) {
 //
 // get diff for owner, repository and two commit-sha
 //
-// @todo: where is the pagination?
-//
 // example:
 // https://api.github.com/repos/git/git/compare/v2.2.0-rc1...v2.2.0-rc2
-// githubClient.GetDiff("HCA", repository, "14982ce375c8e3d05b8e927d792ce70d4c95b5b0", "1a0b3894de685342fc846285d19c21a00356d39f")
+// githubClient.GetDiff("git", "git", "v2.2.0-rc1", "v2.2.0-rc2")
 //
-// The error since 2026-12-11: it was discarded, and a failed request came
-// back as an empty diff.
+// An error, not an empty diff, where the request fails.
 // @implements SR_28@1.1.1
 func (c *Client) GetDiff(owner, repository, shaOld string, shaNew string) (CommitDiffReport, error) {
 
@@ -815,14 +789,14 @@ func (c *Client) GetDiff(owner, repository, shaOld string, shaNew string) (Commi
 }
 
 // repo is the owner and the repository as a path of the API, each escaped:
-// a name with a space, a slash or a question mark went into the URL as it
-// was until 2026-12-11, and asked another path than the one it named.
+// a name with a space, a slash or a question mark would otherwise ask another
+// path than the one it names.
 func repo(owner, repository string) string {
 	return neturl.PathEscape(owner) + "/" + neturl.PathEscape(repository)
 }
 
 // GetContent is the content of a file named by its path, at a branch or a
-// tag (SR_24), as the repository holds it, byte for byte (SR_12).
+// tag, as the repository holds it, byte for byte.
 //
 //	GET /repos/{owner}/{repo}/contents/{path}?ref= in the raw media type,
 //	which answers the bytes themselves - up to 100 MB, where the json of the
@@ -852,7 +826,7 @@ func (c *Client) GetContent(owner, repository, ref, path string) ([]byte, error)
 }
 
 // GetCommitsWithFiles is the commits of a branch, each with its SHA, its
-// author, its date and the files it changed (SR_25).
+// author, its date and the files it changed.
 //
 //	GetCommits answers the commits without their files, so each commit is
 //	asked once more with GetCommit - one request per commit. What was read
@@ -877,7 +851,7 @@ func (c *Client) GetCommitsWithFiles(owner, repository, branch string) ([]Github
 
 // GetCommitAuthors is the authors of the commits of a branch of a
 // repository - the default branch where it is empty - each once, by name and
-// email, in the order of their first commit in the answer (SR_27).
+// email, in the order of their first commit in the answer.
 //
 // @implements SR_27@1.2.1
 func (c *Client) GetCommitAuthors(owner, repository, branch string) ([]GithubUser, error) {
