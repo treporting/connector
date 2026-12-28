@@ -216,7 +216,6 @@ func AddSystem(c *fiber.Ctx) error {
 	fmt.Println(string(encrypted))
 
 	decrypted, _ := model.Open(encrypted, model.PgpPassword)
-	//fmt.Println("\n\nDecrypted:", string(decrypted))
 
 	var msg model.System
 	if err := json.Unmarshal(decrypted, &msg); err != nil {
@@ -238,7 +237,6 @@ func AddSystem(c *fiber.Ctx) error {
 		msg.ID = model.Systems.LastUsedSystemID
 		model.Systems.List = append(model.Systems.List, msg)
 
-		//fmt.Println("systems = ", Systems.List)
 		//model.SystemsWriteToFile(model.FileForSystems)
 		model.SystemsWriteToFileEncrypted(model.FileForSystems + ".pgp")
 

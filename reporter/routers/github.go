@@ -29,7 +29,6 @@ import (
 //
 // @implements SR_1@1.2.1
 func GetGithubOrganizations(c *fiber.Ctx) error {
-	//fmt.Println(". GetGithubOrganizations")
 
 	vars := c.Queries()
 	systemId := 0
@@ -77,7 +76,6 @@ func GetGithubOrganizations(c *fiber.Ctx) error {
 //
 // @implements SR_2@1.2.1
 func GetGithubRepositories(c *fiber.Ctx) error {
-	//fmt.Println(". GetGithubRepositories")
 
 	vars := c.Queries()
 	var organization string
@@ -131,7 +129,6 @@ func GetGithubRepositories(c *fiber.Ctx) error {
 //
 // @implements SR_3@1.2.1
 func GetGithubBranches(c *fiber.Ctx) error {
-	//fmt.Println(". GetGithubBranches")
 
 	vars := c.Queries()
 	var organization string
@@ -189,7 +186,6 @@ func GetGithubBranches(c *fiber.Ctx) error {
 //
 // @implements SR_3@1.2.1
 func GetGithubTags(c *fiber.Ctx) error {
-	//fmt.Println(". GetGithubTags")
 
 	vars := c.Queries()
 	var organization string
@@ -251,7 +247,6 @@ func GetGithubTags(c *fiber.Ctx) error {
 //
 // @implements SR_6@2.1.1
 func GetGithubCommits(c *fiber.Ctx) error {
-	//fmt.Println(". GetGithubCommits")
 
 	vars := c.Queries()
 	var organization string
@@ -317,7 +312,6 @@ func GetGithubCommits(c *fiber.Ctx) error {
 //
 // @implements SR_6@2.1.1
 func GetGithubCommit(c *fiber.Ctx) error {
-	//fmt.Println(". GetGithubCommit")
 
 	vars := c.Queries()
 	var organization string
@@ -383,7 +377,6 @@ func GetGithubCommit(c *fiber.Ctx) error {
 //
 // @implements SR_4@1.2.1
 func GetGithubFiles(c *fiber.Ctx) error {
-	//fmt.Println(". GetGithubFiles")
 
 	vars := c.Queries()
 	systemId := 0
