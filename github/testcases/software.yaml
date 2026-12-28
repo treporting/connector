@@ -391,13 +391,12 @@ testcases:
   verification_method:
   - review
 - object_key: TC_40
-  object_version: '1.1.1'
-  object_text: 'a url without /repos, one with an owner and no repository, and one with an empty
-    owner: an error for each'
+  object_version: '2.1.1'
+  object_text: 'a url without /repos: an error'
   design_technique: equivalence partitioning
   target_ids:
   - SR_35@1.1.1
-  status: draft
+  status: approved
   verification_method:
   - review
 - object_key: TC_41
@@ -406,6 +405,24 @@ testcases:
   design_technique: equivalence partitioning
   target_ids:
   - SR_9@2.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_42
+  object_version: '1.1.1'
+  object_text: 'a url with an owner and no repository: an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_35@1.1.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_43
+  object_version: '1.1.1'
+  object_text: 'a url with an empty owner: an error'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_35@1.1.1
   status: approved
   verification_method:
   - review
