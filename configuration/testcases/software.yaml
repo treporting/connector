@@ -119,3 +119,49 @@ testcases:
   status: approved
   verification_method:
   - review
+- object_key: TC_13
+  object_version: '1.1.1'
+  object_text: 'a column of the head naming two paths, testcases/software.yaml and *_test.go: it has
+    these two paths, in the order named'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_14
+  object_version: '1.1.1'
+  object_text: 'a column of the head naming no paths: it has none'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_15
+  object_version: '1.1.1'
+  object_text: 'a column of the head naming an empty list of paths: the configuration is refused'
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_16
+  object_version: '1.1.1'
+  object_text: 'a column of the head naming an empty path: the configuration is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
+- object_key: TC_17
+  object_version: '1.1.1'
+  object_text: 'a column of the head naming the same path twice: the configuration is refused'
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: draft
+  verification_method:
+  - review
