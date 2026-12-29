@@ -126,8 +126,8 @@ type LProject struct {
 
 // Column is a column of the head: the key the reporter knows the level by,
 // the name it is shown with, the prefixes of the keys of its objects, the
-// views it stands in, and the level the files say where it is another -
-// rules for r1
+// views it stands in, the level the files say where it is another - rules
+// for r1 - and the paths of its files
 //
 //	Views is a comma-separated list - sys, swe, risk - as the viewer offers
 //	them. Left out, the column stands where its key puts it (keyColumns of
@@ -143,12 +143,18 @@ type LProject struct {
 //	their merge (formats.md of specs-and-deploy-process). Left out, it is
 //	true. Said here and not read off an empty verification_method of the
 //	data: the converter takes what the files say and interprets nothing.
+//
+//	Paths are the files of the level, each a pattern of the path from the
+//	folder of the lproject, as configuration.schema.json gives its form:
+//	testcases/software.yaml, *_test.go. Left out, the level holds no files;
+//	named, at least one, none empty and none twice.
 type Column struct {
 	Key    string   `yaml:"key"`
 	Name   string   `yaml:"name"`
 	Prefix Prefixes `yaml:"prefix"`
 	Views  string   `yaml:"views"`
 	Level  string   `yaml:"level"`
+	Paths  []string `yaml:"paths"`
 
 	VerificationMethod *bool `yaml:"verification_method"`
 }
@@ -365,6 +371,16 @@ func Parse(content []byte) (*Configuration, error) {
 			if column.Key == "" || inThisHead[column.Key] || (named && !sameColumn(before, column)) {
 				problems = append(problems, fmt.Sprintf("head column %q named twice or without a key", column.Key))
 			}
+			if column.Paths != nil && len(column.Paths) == 0 {
+				problems = append(problems, fmt.Sprintf("head column %q names paths and none", column.Key))
+			}
+			seen := map[string]bool{}
+			for _, path := range column.Paths {
+				if path == "" || seen[path] {
+					problems = append(problems, fmt.Sprintf("head column %q: path %q empty or named twice", column.Key, path))
+				}
+				seen[path] = true
+			}
 			inThisHead[column.Key] = true
 			if !named {
 				keys[column.Key] = column
@@ -430,7 +446,7 @@ func (c *Configuration) StorageMode() (mode, place string, err error) {
 func sameColumn(a, b Column) bool {
 
 	return a.Key == b.Key && a.Name == b.Name && slices.Equal(a.Prefix, b.Prefix) && a.Level == b.Level &&
-		a.Verified() == b.Verified()
+		slices.Equal(a.Paths, b.Paths) && a.Verified() == b.Verified()
 }
 
 // ProjectOf is the project a run of a repository reads, and whether it is a
