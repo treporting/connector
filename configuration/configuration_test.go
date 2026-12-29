@@ -325,6 +325,44 @@ func Test_Parse_TheFilesOfAnLProject(t *testing.T) {
 	}
 }
 
+// a column of the head names the paths of its files, in their order; a
+// column naming none has none, and paths named but none, an empty one or
+// one named twice are refused
+//
+// @implements TC_13@1.1.1, TC_14@1.1.1, TC_15@1.1.1, TC_16@1.1.1, TC_17@1.1.1
+func Test_Parse_ThePathsOfAColumn(t *testing.T) {
+
+	columnOf := func(c *Configuration, key string) Column {
+		for _, column := range c.Head {
+			if column.Key == key {
+				return column
+			}
+		}
+		t.Fatalf("no column %s", key)
+		return Column{}
+	}
+
+	named := strings.Replace(architecture, "{key: r6, name: SA}",
+		"{key: r6, name: SA, paths: [testcases/software.yaml, '*_test.go']}", 1)
+	c, err := Parse([]byte(named))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := columnOf(c, "r6").Paths; !slices.Equal(got, []string{"testcases/software.yaml", "*_test.go"}) {
+		t.Errorf("the paths of r6 are %q", got)
+	}
+	if got := columnOf(c, "r5").Paths; got != nil {
+		t.Errorf("r5 names none and has %q", got)
+	}
+
+	for _, paths := range []string{"[]", `[""]`, "[a.md, a.md]"} {
+		wrong := strings.Replace(architecture, "{key: r6, name: SA}", "{key: r6, name: SA, paths: "+paths+"}", 1)
+		if _, err := Parse([]byte(wrong)); err == nil {
+			t.Errorf("paths: %s was taken", paths)
+		}
+	}
+}
+
 // a repository is held by any system the schema of the configuration offers,
 // and by no other
 //
