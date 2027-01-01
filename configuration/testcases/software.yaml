@@ -165,3 +165,43 @@ testcases:
   status: approved
   verification_method:
   - review
+- object_key: TC_18
+  object_version: '1.1.1'
+  object_text: The column d1 of the head names the category Verificationresult with the paths
+    verifications/*.jpg and verifications/*.md. It has this category with these two paths, in the
+    order named.
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_19
+  object_version: '1.1.1'
+  object_text: The column d1 of the head names no categories. It has none.
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_20
+  object_version: '1.1.1'
+  object_text: The column d1 of the head names an empty list of categories. The configuration is
+    refused.
+  design_technique: boundary value analysis
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
+- object_key: TC_21
+  object_version: '1.1.1'
+  object_text: The column d1 of the head names a category without paths. The configuration is
+    refused.
+  design_technique: equivalence partitioning
+  target_ids:
+  - SR_1@1.2.1
+  status: approved
+  verification_method:
+  - review
