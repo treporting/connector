@@ -127,7 +127,7 @@ type LProject struct {
 // Column is a column of the head: the key the reporter knows the level by,
 // the name it is shown with, the prefixes of the keys of its objects, the
 // views it stands in, the level the files say where it is another - rules
-// for r1 - and the paths of its files
+// for r1 - the paths of its files and, on d1, the categories of its files
 //
 //	Views is a comma-separated list - sys, swe, risk - as the viewer offers
 //	them. Left out, the column stands where its key puts it (keyColumns of
@@ -148,6 +148,12 @@ type LProject struct {
 //	folder of the lproject, as configuration.schema.json gives its form:
 //	testcases/software.yaml, *_test.go. Left out, the level holds no files;
 //	named, at least one, none empty and none twice.
+//
+//	Categories are named on d1: the category of a file on d1 whose own type
+//	names none, by the paths of its files, in the form of Paths, as
+//	configuration.schema.json gives it: Verificationresult for
+//	verifications/*.jpg. Left out, there are none; named, at least one, each
+//	with a category and at least one path.
 type Column struct {
 	Key    string   `yaml:"key"`
 	Name   string   `yaml:"name"`
@@ -156,7 +162,15 @@ type Column struct {
 	Level  string   `yaml:"level"`
 	Paths  []string `yaml:"paths"`
 
-	VerificationMethod *bool `yaml:"verification_method"`
+	Categories         []Category `yaml:"categories"`
+	VerificationMethod *bool      `yaml:"verification_method"`
+}
+
+// Category is a category of the files on d1 and the paths of its files, each
+// a pattern as a path of a column is.
+type Category struct {
+	Category string   `yaml:"category"`
+	Paths    []string `yaml:"paths"`
 }
 
 // Prefixes are the prefixes of the keys of the objects of a column, written
@@ -381,6 +395,14 @@ func Parse(content []byte) (*Configuration, error) {
 				}
 				seen[path] = true
 			}
+			if column.Categories != nil && len(column.Categories) == 0 {
+				problems = append(problems, fmt.Sprintf("head column %q names categories and none", column.Key))
+			}
+			for _, category := range column.Categories {
+				if category.Category == "" || len(category.Paths) == 0 {
+					problems = append(problems, fmt.Sprintf("head column %q: category %q without a name or without paths", column.Key, category.Category))
+				}
+			}
 			inThisHead[column.Key] = true
 			if !named {
 				keys[column.Key] = column
@@ -446,7 +468,15 @@ func (c *Configuration) StorageMode() (mode, place string, err error) {
 func sameColumn(a, b Column) bool {
 
 	return a.Key == b.Key && a.Name == b.Name && slices.Equal(a.Prefix, b.Prefix) && a.Level == b.Level &&
-		slices.Equal(a.Paths, b.Paths) && a.Verified() == b.Verified()
+		slices.Equal(a.Paths, b.Paths) && slices.EqualFunc(a.Categories, b.Categories, sameCategory) &&
+		a.Verified() == b.Verified()
+}
+
+// sameCategory says whether two categories of a column are named alike: the
+// same name and the same paths, in their order.
+func sameCategory(a, b Category) bool {
+
+	return a.Category == b.Category && slices.Equal(a.Paths, b.Paths)
 }
 
 // ProjectOf is the project a run of a repository reads, and whether it is a

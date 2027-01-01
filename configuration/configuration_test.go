@@ -363,6 +363,49 @@ func Test_Parse_ThePathsOfAColumn(t *testing.T) {
 	}
 }
 
+// the column d1 of the head names categories, each with the paths of its
+// files, in their order; a column naming none has none, and categories named
+// but none or a category without paths are refused
+//
+// @implements TC_18@1.1.1, TC_19@1.1.1, TC_20@1.1.1, TC_21@1.1.1
+func Test_Parse_TheCategoriesOfTheColumnD1(t *testing.T) {
+
+	withD1 := func(d1 string) string {
+		return strings.Replace(architecture, "{key: r6, name: SA}", "{key: r6, name: SA}\n        - "+d1, 1)
+	}
+
+	c, err := Parse([]byte(withD1("{key: d1, name: DOC, categories: [{category: Verificationresult, paths: ['verifications/*.jpg', 'verifications/*.md']}]}")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d1 Column
+	for _, column := range c.Head {
+		if column.Key == "d1" {
+			d1 = column
+		}
+	}
+	want := []Category{{Category: "Verificationresult", Paths: []string{"verifications/*.jpg", "verifications/*.md"}}}
+	if !slices.EqualFunc(d1.Categories, want, sameCategory) {
+		t.Errorf("the categories of d1 are %v", d1.Categories)
+	}
+
+	c, err = Parse([]byte(withD1("{key: d1, name: DOC}")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, column := range c.Head {
+		if column.Categories != nil {
+			t.Errorf("%s names none and has %v", column.Key, column.Categories)
+		}
+	}
+
+	for _, categories := range []string{"[]", "[{category: Verificationresult}]", "[{category: Verificationresult, paths: []}]"} {
+		if _, err := Parse([]byte(withD1("{key: d1, name: DOC, categories: " + categories + "}"))); err == nil {
+			t.Errorf("categories: %s was taken", categories)
+		}
+	}
+}
+
 // a repository is held by any system the schema of the configuration offers,
 // and by no other
 //
